@@ -10,7 +10,11 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-type applyHold struct{ plan Plan }
+type applyHold struct {
+	plan             Plan
+	localUnavailable bool
+	localPartial     bool
+}
 
 // Only a denied new reservation is an apply capacity hold. Errors inspecting
 // existing files, plans or reservations must retain their own classification.
@@ -23,6 +27,9 @@ func (e *applyCapacityError) Unwrap() error        { return e.cause }
 func (e *applyCapacityError) Is(target error) bool { return target == errApplyCapacity }
 
 func (h *applyHold) Error() string {
+	if h.localUnavailable {
+		return fmt.Sprintf("%s: %q (plan %s, %s)", ErrConflict, h.plan.Path, h.plan.ID, candidateChanged)
+	}
 	return fmt.Sprintf("%s: %q (plan %s)", ErrConflict, h.plan.Path, h.plan.ID)
 }
 func (h *applyHold) Unwrap() error { return ErrConflict }
@@ -340,6 +347,15 @@ func (e *engine) retainConflict(p Plan) error {
 			if err != nil {
 				return err
 			}
+			// There is no reserved copy to recover. Check the live source
+			// before assigning it a reservation or reporting a budget hold.
+			matches, err := sourceMatches(e.destination, p.Path, p.Local)
+			if err != nil {
+				return err
+			}
+			if !matches {
+				return e.unavailableLocal(p)
+			}
 			if err := checkCopyBudget(count+1, size+p.Local.Size); err != nil {
 				return &applyCapacityError{err}
 			}
@@ -350,6 +366,9 @@ func (e *engine) retainConflict(p Plan) error {
 		}
 		local, err := e.acquire(p, p.LocalCopy(), p.Local, e.destination)
 		if err != nil {
+			if !p.Saved && candidateSourceChanged(err) {
+				return e.unavailableLocal(p)
+			}
 			return err
 		}
 		defer local.close()
@@ -367,6 +386,31 @@ func (e *engine) retainConflict(p Plan) error {
 		}
 	}
 	return &applyHold{plan: p}
+}
+
+func (e *engine) unavailableLocal(p Plan) error {
+	stage := e.db.manager.Stage
+	_, _, err := stage.Info(p.LocalCopy())
+	if err != nil && !missing(err) {
+		return err
+	}
+	if err == nil && !p.LocalReserved {
+		return errors.New("local candidate has no live reservation")
+	}
+	if syncErr := stage.Sync(); syncErr != nil {
+		return syncErr
+	}
+	return &applyHold{plan: p, localUnavailable: true, localPartial: err == nil}
+}
+
+const candidateChanged = "candidate_changed_or_missing"
+
+func sourceMatches(from *safefs.Dir, path string, want safefs.Digest) (bool, error) {
+	actual, _, err := from.Observe(path)
+	if errors.Is(err, safefs.ErrStructure) {
+		return false, nil
+	}
+	return actual == want, err
 }
 
 // A missing or changed user source can leave a newly observed conflict
@@ -409,6 +453,16 @@ func (e *engine) acquire(p Plan, name string, want safefs.Digest, from *safefs.D
 		_, _ = data.Write(body)
 	} else {
 		actual, _, err := from.ReadUser(p.Path, &data)
+		if errors.Is(err, safefs.ErrType) || errors.Is(err, unix.ENOTDIR) {
+			// ReadUser rejects all non-files. Only a verified namespace
+			// change can explain an unavailable user candidate.
+			_, _, observed := from.Observe(p.Path)
+			if errors.Is(observed, safefs.ErrStructure) {
+				err = observed
+			} else if observed != nil {
+				return nil, errors.Join(err, observed)
+			}
+		}
 		if err != nil {
 			return nil, &candidateSourceError{fmt.Errorf("read source of %s: %w", name, err)}
 		}

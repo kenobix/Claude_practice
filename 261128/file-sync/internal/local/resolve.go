@@ -155,22 +155,16 @@ func (n *networkSync) conflictContext() (protocol.Manifest, safefs.Snapshot, err
 
 func (n *networkSync) choose(c *Conflict, selection ResolveRequest, s safefs.Snapshot) error {
 	current := localCandidate(c.Path, s, Base{Revision: c.Base.Revision, Digest: c.Base.Digest})
-	if current.Kind != c.Local.Kind || current.Digest != c.Local.Digest {
-		seen := false
-		for _, e := range c.Edits {
-			seen = seen || (e.Kind == current.Kind && e.Digest == current.Digest)
+	changed, err := c.noteLocalEdit(current)
+	if err != nil {
+		return err
+	}
+	if changed {
+		if err := n.writeConflict(c); err != nil {
+			return err
 		}
-		if !seen {
-			if len(c.Edits) >= planLimit {
-				return safefs.ErrLimit
-			}
-			c.Edits = append(c.Edits, current)
-			if err := n.writeConflict(c); err != nil {
-				return err
-			}
-			if err := n.saveCandidate(c, &c.Edits[len(c.Edits)-1], n.destination, nil); err != nil {
-				return err
-			}
+		if err := n.saveCandidate(c, &c.Edits[len(c.Edits)-1], n.destination, nil); err != nil {
+			return err
 		}
 	}
 	if !c.Saved {
@@ -397,33 +391,18 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 	}
 	if i >= 0 {
 		p := plans[i]
+		var err error
 		switch p.Status {
 		case "pending":
-			err := apply.apply(p, true)
-			if _, held := err.(*applyHold); held {
-				return n.reopenAfterAcceptance(c, base, target, p.ID)
-			}
-			if applyStructureHold(err) {
-				return resolutionHold(err)
-			}
-			if err == nil {
-				return n.finishConflict(c, nil)
-			}
-			return n.holdResolutionApply(c, err)
+			err = apply.apply(p, true)
 		case "conflict":
-			if !p.Saved {
-				if err := apply.retainConflict(p); err != nil {
-					if _, saved := err.(*applyHold); !saved {
-						return n.holdResolutionApply(c, err)
-					}
-				}
-			}
-			return n.reopenAfterAcceptance(c, base, target, p.ID)
+			err = apply.retainConflict(p)
 		case "rejected":
 			return fmt.Errorf("resolution apply candidate needs inspection: %w", ErrHash)
 		default:
 			return errors.New("invalid accepted resolution plan status")
 		}
+		return n.finishResolutionApply(c, base, target, err)
 	}
 	s, err := n.scan()
 	if err != nil {
@@ -431,7 +410,7 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 	}
 	actual := s.Files[c.Path]
 	if s.Dirs[c.Path] || actual != r.Before {
-		return n.reopenAfterAcceptance(c, base, target)
+		return n.reopenAfterAcceptance(c, base, target, nil)
 	}
 	if actual == target.Digest {
 		if err := n.adopt(c.Path, base, target); err != nil {
@@ -449,13 +428,20 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 	}
 	p := Plan{ID: r.Change.Operation, Path: c.Path, Source: n.sourceKey, BaseRevision: base.Revision,
 		Before: r.Before, Target: target, Status: "pending", Resolution: true}
-	if err := apply.installPlan(p); err != nil {
-		if _, held := err.(*applyHold); held {
-			return n.reopenAfterAcceptance(c, base, target, p.ID)
-		}
-		return n.holdResolutionApply(c, err)
+	return n.finishResolutionApply(c, base, target, apply.installPlan(p))
+}
+
+func (n *networkSync) finishResolutionApply(c *Conflict, base, target Base, err error) error {
+	if h, held := err.(*applyHold); held {
+		return n.reopenAfterAcceptance(c, base, target, h)
 	}
-	return n.finishConflict(c, nil)
+	if applyStructureHold(err) {
+		return resolutionHold(err)
+	}
+	if err == nil {
+		return n.finishConflict(c, nil)
+	}
+	return n.holdResolutionApply(c, err)
 }
 
 func (n *networkSync) holdResolutionApply(c *Conflict, err error) error {
@@ -472,25 +458,38 @@ func (n *networkSync) holdResolutionApply(c *Conflict, err error) error {
 	return resolutionHold(err)
 }
 
-func (n *networkSync) reopenAfterAcceptance(c *Conflict, previous, target Base, plans ...string) error {
-	s, err := n.scan()
-	if err != nil {
-		return err
-	}
+func (n *networkSync) reopenAfterAcceptance(c *Conflict, previous, target Base, h *applyHold) error {
 	id, err := newID()
 	if err != nil {
 		return err
 	}
 	next := &Conflict{ID: id, Path: c.Path, Generation: c.Generation, Reason: "post_resolution_edit", State: "pending",
-		Base: baseCandidate(target), Local: localCandidate(c.Path, s, target), Hub: []ConflictCandidate{hubCandidate(c.Resolution.Receipt.Entry)}}
+		Base: baseCandidate(target)}
+	if h != nil {
+		if err := n.useApplyCandidates(next, h, target); err != nil {
+			return err
+		}
+	} else {
+		s, err := n.scan()
+		if err != nil {
+			return err
+		}
+		next.Local = localCandidate(c.Path, s, target)
+		remote := hubCandidate(c.Resolution.Receipt.Entry)
+		if remote.Hash != "" {
+			remote.Copy, remote.Saved = c.Resolution.Selected.Copy, true
+		}
+		next.Hub = []ConflictCandidate{remote}
+	}
+	next.updateSaved()
 	err = n.finishConflict(c, func(tx *sql.Tx) error {
 		if previous != target {
 			if err := putBase(n.ctx, tx, c.Path, previous.Revision, target); err != nil {
 				return err
 			}
 		}
-		for _, id := range plans {
-			if err := settlePlan(n.ctx, tx, id); err != nil {
+		if h != nil {
+			if err := settleApplyConflict(n.ctx, tx, h); err != nil {
 				return err
 			}
 		}

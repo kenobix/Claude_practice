@@ -204,7 +204,17 @@ func (n *networkSync) saveCandidate(c *Conflict, v *ConflictCandidate, from *saf
 	if v.Saved {
 		return nil
 	}
+	path := c.Path
+	if v.Source != "" {
+		path = v.Source
+	}
 	if v.Copy == "" {
+		if from != nil && rejected == nil && v.Failure == candidateChanged {
+			matches, err := sourceMatches(from, path, v.Digest)
+			if err != nil || !matches {
+				return err
+			}
+		}
 		plans, err := n.db.plans(n.ctx)
 		if err != nil {
 			return err
@@ -232,10 +242,7 @@ func (n *networkSync) saveCandidate(c *Conflict, v *ConflictCandidate, from *saf
 		}
 	}
 	e := n.engine
-	p := Plan{Path: c.Path}
-	if v.Source != "" {
-		p.Path = v.Source
-	}
+	p := Plan{Path: path, Saved: v.Failure == "retained_copy_unverified"}
 	if from == nil {
 		e.fetch = func(want safefs.Digest) ([]byte, error) {
 			data, err := n.fetch(want)
@@ -258,7 +265,7 @@ func (n *networkSync) saveCandidate(c *Conflict, v *ConflictCandidate, from *saf
 		case errors.As(err, &unavailable):
 			v.Failure = "blob_unavailable"
 		case candidateSourceChanged(err):
-			v.Failure = "candidate_changed_or_missing"
+			return n.markCandidateUnavailable(c, v)
 		default:
 			return err
 		}
@@ -273,6 +280,35 @@ func (n *networkSync) saveCandidate(c *Conflict, v *ConflictCandidate, from *saf
 	}
 	v.Saved, v.Failure = true, ""
 	return n.writeConflict(c)
+}
+
+func (n *networkSync) markCandidateUnavailable(c *Conflict, v *ConflictCandidate) error {
+	stage := n.db.manager.Stage
+	_, _, err := stage.Info(v.Copy)
+	if err == nil {
+		// Keep partial bytes and their reservation until the original
+		// source is available and the prefix can be verified.
+		if v.Failure == candidateChanged {
+			return nil
+		}
+		v.Failure = candidateChanged
+		return n.writeConflict(c)
+	}
+	if !missing(err) {
+		return err
+	}
+	if err := stage.Sync(); err != nil {
+		return err
+	}
+	name := v.Copy
+	v.Copy, v.Failure = "", candidateChanged
+	c.updateSaved()
+	return n.db.write(n.ctx, func(tx *sql.Tx) error {
+		if err := mutateOne(n.ctx, tx, "DELETE FROM saved_copies WHERE name=?", name); err != nil {
+			return err
+		}
+		return putConflict(n.ctx, tx, c)
+	})
 }
 
 type unavailableCandidate struct{ error }
@@ -299,30 +335,78 @@ func (n *networkSync) handleApplyHold(failure error) error {
 	if err != nil {
 		return err
 	}
-	local := candidateOf(p.Local, 0, "deleted")
-	remote := baseCandidate(p.Target)
-	if local.Hash != "" {
-		local.Copy, local.Saved = p.LocalCopy(), p.Saved
-	}
-	if remote.Hash != "" {
-		remote.Copy, remote.Saved = p.Incoming(), p.Saved
-	}
 	c := &Conflict{ID: id, Path: p.Path, Generation: n.reg.Generation, Reason: "apply_local_edit", State: "pending",
-		Base: baseCandidate(base), Local: local, Hub: []ConflictCandidate{remote}}
+		Base: baseCandidate(base)}
+	if err := n.useApplyCandidates(c, h, base); err != nil {
+		return err
+	}
 	c.updateSaved()
-	return n.db.write(n.ctx, func(tx *sql.Tx) error {
+	if err := n.db.write(n.ctx, func(tx *sql.Tx) error {
 		if err := putConflict(n.ctx, tx, c); err != nil {
 			return err
 		}
 		if err := putHold(n.ctx, tx, c.Path, c.Reason); err != nil {
 			return err
 		}
-		return settlePlan(n.ctx, tx, p.ID)
-	})
+		return settleApplyConflict(n.ctx, tx, h)
+	}); err != nil {
+		return err
+	}
+	return n.saveCandidates(c, nil)
 }
 
-func settlePlan(ctx context.Context, tx *sql.Tx, id string) error {
-	return mutateOne(ctx, tx, "UPDATE plans SET settled=1 WHERE id=? AND status='conflict' AND settled=0", id)
+func (n *networkSync) useApplyCandidates(c *Conflict, h *applyHold, base Base) error {
+	p := h.plan
+	absent := "deleted"
+	if base.Revision == 0 {
+		absent = "unregistered"
+	}
+	c.Local = candidateOf(p.Local, 0, absent)
+	remote := baseCandidate(p.Target)
+	if remote.Hash != "" {
+		remote.Copy, remote.Saved = p.Incoming(), true
+	}
+	c.Hub = []ConflictCandidate{remote}
+	if c.Local.Hash != "" {
+		c.Local.Copy, c.Local.Saved = p.LocalCopy(), true
+		if h.localUnavailable {
+			c.Local.Saved, c.Local.Failure = false, candidateChanged
+			if !h.localPartial {
+				c.Local.Copy = ""
+			}
+		}
+	}
+	s, err := n.scan()
+	if err != nil {
+		return err
+	}
+	_, err = c.noteLocalEdit(localCandidate(c.Path, s, base))
+	return err
+}
+
+func (c *Conflict) noteLocalEdit(current ConflictCandidate) (bool, error) {
+	same := func(v ConflictCandidate) bool { return v.Kind == current.Kind && v.Digest == current.Digest }
+	if same(c.Local) || slices.ContainsFunc(c.Edits, same) {
+		return false, nil
+	}
+	if len(c.Edits) >= planLimit {
+		return false, safefs.ErrLimit
+	}
+	c.Edits = append(c.Edits, current)
+	return true, nil
+}
+
+func settleApplyConflict(ctx context.Context, tx *sql.Tx, h *applyHold) error {
+	p := h.plan
+	if h.localPartial {
+		// Transfer ownership of the existing reservation to the conflict.
+		// A later retry uses the same file name and the same reserved size.
+		if _, err := tx.ExecContext(ctx, "INSERT INTO saved_copies VALUES (?,?)", p.LocalCopy(), p.Local.Size); err != nil {
+			return err
+		}
+	}
+	return mutateOne(ctx, tx, "UPDATE plans SET settled=1, local_reserved=? WHERE id=? AND status='conflict' AND settled=0",
+		p.LocalReserved && !h.localUnavailable, p.ID)
 }
 
 func (n *networkSync) verifyRetained(c *Conflict) error {

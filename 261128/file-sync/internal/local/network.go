@@ -471,6 +471,17 @@ func (n *networkSync) compare(rejected map[string]Outgoing, only map[string]Outg
 					if err != nil {
 						return nil, err
 					}
+					if c.State == "pending" && (c.Reason == "apply_local_edit" || c.Reason == "post_resolution_edit") {
+						changed, err := c.noteLocalEdit(localCandidate(path, snapshot, base))
+						if err != nil {
+							return nil, err
+						}
+						if changed {
+							if err := n.writeConflict(c); err != nil {
+								return nil, err
+							}
+						}
+					}
 					if err := n.saveCandidates(c, item); err != nil {
 						return nil, err
 					}

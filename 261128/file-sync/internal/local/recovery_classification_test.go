@@ -30,7 +30,9 @@ func TestRecoveryCLI(t *testing.T) {
 	}
 
 	for _, route := range []string{"ordinary", "accepted"} {
-		for _, fault := range []string{"capacity", "conflict", "hash", "io", "db"} {
+		for _, fault := range []string{"capacity", "conflict", "hash", "io", "db",
+			"reedit_same", "reedit_removed", "reedit_directory", "reedit_reserved",
+			"reedit_partial", "reedit_complete", "reedit_synced", "reedit_pressure", "reedit_corrupt"} {
 			if route == "accepted" && fault == "capacity" {
 				// The accepted-capacity routes already have dedicated coverage.
 				continue
@@ -98,6 +100,10 @@ func testRecoveryCLI(t *testing.T, binary string, accepted bool, fault string) {
 	}
 
 	writeAt(t, n.b, notes, r)
+	if strings.HasPrefix(fault, "reedit_") {
+		checkRecoveryReedit(t, binary, n, a, b, initial, acceptedConflictID, fault)
+		return
+	}
 	writeAt(t, n.a, separate, e)
 	must(t, Sync(t.Context(), a))
 	history, err := a.Remote.Manifest(t.Context())
