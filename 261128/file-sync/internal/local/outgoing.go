@@ -132,7 +132,7 @@ func (n *networkSync) send(item Outgoing) error {
 				}
 				return errors.Join(errRejudge, err)
 			case "generation_mismatch", "op_id_reused":
-				return errors.Join(ErrConflict, err)
+				return &conflictWithCause{err}
 			}
 		}
 		if attempt == 0 && protocol.Retryable(err) && n.ctx.Err() == nil {

@@ -178,11 +178,14 @@ func (n *networkSync) recoverFiles() error {
 		} else {
 			err = n.cleanupBackup(p)
 		}
+		reason := applyCapacityReason(err)
 		switch {
-		case errors.Is(err, safefs.ErrStructure) && p.Status == "pending":
+		case applyStructureHold(err) && p.Status == "pending":
 			err = n.db.setHold(n.ctx, p.Path, "apply_structure")
-		case n.reg.Complete && p.Status == "pending" && incomingLimitReason(err) != "":
-			err = n.db.setHold(n.ctx, p.Path, incomingLimitReason(err))
+		case n.reg.Complete && reason != "":
+			err = n.db.setHold(n.ctx, p.Path, reason)
+		case reason == "apply_pending":
+			err = &conflictWithCause{err}
 		default:
 			err = n.handleApplyHold(err)
 		}
@@ -291,7 +294,7 @@ func (n *networkSync) checkManifestHistory(m protocol.Manifest) error {
 		return err
 	}
 	for _, p := range plans {
-		if p.Status != "pending" || p.Source != n.sourceKey {
+		if p.Source != n.sourceKey || p.Settled || (p.Status != "pending" && p.Status != "conflict") {
 			continue
 		}
 		e := entries[p.Path]
@@ -342,9 +345,12 @@ func (n *networkSync) compare(rejected map[string]Outgoing, only map[string]Outg
 		if p.Status == "rejected" && !p.Settled {
 			badApply[p.Path] = "apply_rejected"
 		}
-		if !p.Resolution && p.Status == "pending" {
-			switch reason := holds[p.Path]; reason {
-			case "apply_structure", "incoming_file_limit", "incoming_directory_limit":
+		if !p.Resolution && !p.Settled {
+			reason := holds[p.Path]
+			switch {
+			case reason == "apply_pending" && (p.Status == "pending" || p.Status == "conflict"):
+				badApply[p.Path] = reason
+			case p.Status == "pending" && (reason == "apply_structure" || reason == "incoming_file_limit" || reason == "incoming_directory_limit"):
 				badApply[p.Path] = reason
 			}
 		}
@@ -371,10 +377,10 @@ func (n *networkSync) compare(rejected map[string]Outgoing, only map[string]Outg
 		base, l, h := bases[path], snapshot.Files[path], hubEntries[path]
 		var action string
 		switch {
-		case active[path] != nil:
-			action = active[path].Reason
 		case badApply[path] != "":
 			action = badApply[path]
+		case active[path] != nil:
+			action = active[path].Reason
 		case deferred[path]:
 			action = "send_capacity"
 		case holds[path] == "registration_local_edit" && l != base.Digest:
@@ -451,7 +457,7 @@ func (n *networkSync) compare(rejected map[string]Outgoing, only map[string]Outg
 			switch action {
 			case "none", "adopt", "send", "receive":
 			default:
-				if action == "both_changed" || active[path] != nil {
+				if action == "both_changed" || (active[path] != nil && badApply[path] == "") {
 					c := active[path]
 					var item *Outgoing
 					if rejudged {
@@ -545,7 +551,7 @@ func (n *networkSync) compare(rejected map[string]Outgoing, only map[string]Outg
 				if _, held := actionErr.(*applyHold); held {
 					actionErr = n.handleApplyHold(actionErr)
 					decisions[path], holds[path], protected[path] = "apply_local_edit", "apply_local_edit", true
-				} else if errors.Is(actionErr, errApplyCapacity) {
+				} else if applyCapacityReason(actionErr) == "apply_pending" {
 					actionErr = n.db.setHold(n.ctx, path, "apply_pending")
 					decisions[path], holds[path], protected[path] = "apply_pending", "apply_pending", true
 				} else if actionErr == nil && !h.Deleted {
@@ -611,7 +617,7 @@ func (n *networkSync) installPlan(p Plan) error {
 		return err
 	}
 	if len(plans) >= planLimit {
-		return errors.Join(errApplyCapacity, safefs.ErrLimit)
+		return &applyCapacityError{safefs.ErrLimit}
 	}
 	count, used, err := n.db.usage(n.ctx, plans)
 	if err != nil {
@@ -632,7 +638,7 @@ func (n *networkSync) installPlan(p Plan) error {
 		used += p.Before.Size
 	}
 	if err := checkCopyBudget(count, used); err != nil {
-		return errors.Join(errApplyCapacity, err)
+		return &applyCapacityError{err}
 	}
 	if err := n.db.add(n.ctx, p); err != nil {
 		return err
@@ -676,6 +682,30 @@ func incomingLimitReason(err error) string {
 	default:
 		return ""
 	}
+}
+
+func applyCapacityReason(err error) string {
+	if _, denied := err.(*applyCapacityError); denied {
+		return "apply_pending"
+	}
+	switch err {
+	case errIncomingFiles, errIncomingDirs:
+		return incomingLimitReason(err)
+	default:
+		return ""
+	}
+}
+
+func applyStructureHold(err error) bool {
+	// A structural observation can be joined with a failed backup or another
+	// hard error. Only an isolated structural observation is a hold.
+	for err != nil {
+		if err == safefs.ErrStructure {
+			return true
+		}
+		err = errors.Unwrap(err)
+	}
+	return false
 }
 
 func recordInstallation(s safefs.Snapshot, path string, digest safefs.Digest) {

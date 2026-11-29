@@ -16,6 +16,38 @@ var (
 	ErrRevision = errors.New("invalid target revision")
 )
 
+// conflictWithCause carries the reason for a deliberate hold, such as a hub
+// rejection or a denied prospective reservation.
+type conflictWithCause struct{ cause error }
+
+func (e *conflictWithCause) Error() string        { return fmt.Sprintf("%s: %v", ErrConflict, e.cause) }
+func (e *conflictWithCause) Unwrap() error        { return e.cause }
+func (e *conflictWithCause) Is(target error) bool { return target == ErrConflict }
+
+// IsHold reports whether err represents only holds. A separate failure, for
+// example closing the database after a hold, takes precedence.
+func IsHold(err error) bool {
+	if err == ErrConflict {
+		return true
+	}
+	switch e := err.(type) {
+	case *applyHold, *conflictWithCause:
+		return true
+	case interface{ Unwrap() []error }:
+		causes := e.Unwrap()
+		for _, cause := range causes {
+			if !IsHold(cause) {
+				return false
+			}
+		}
+		return len(causes) > 0
+	case interface{ Unwrap() error }:
+		return IsHold(e.Unwrap())
+	default:
+		return false
+	}
+}
+
 type Request struct {
 	Volume      string
 	Source      string
@@ -295,6 +327,9 @@ func (e *engine) recover(plans []Plan) (bool, error) {
 			err = e.cleanupBackup(p)
 		}
 		if err != nil {
+			if applyCapacityReason(err) == "apply_pending" {
+				err = &conflictWithCause{err}
+			}
 			return false, fmt.Errorf("recover %q: %w", p.Path, err)
 		}
 	}
@@ -389,6 +424,9 @@ func (e *engine) copy(input, output safefs.Snapshot, existing []Plan) error {
 			return err
 		}
 		if err := e.apply(p, false); err != nil {
+			if applyCapacityReason(err) == "apply_pending" {
+				err = &conflictWithCause{err}
+			}
 			return fmt.Errorf("apply %q: %w", p.Path, err)
 		}
 	}

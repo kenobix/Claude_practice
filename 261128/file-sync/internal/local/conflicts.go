@@ -257,7 +257,7 @@ func (n *networkSync) saveCandidate(c *Conflict, v *ConflictCandidate, from *saf
 		switch {
 		case errors.As(err, &unavailable):
 			v.Failure = "blob_unavailable"
-		case errors.Is(err, ErrHash), errors.Is(err, safefs.ErrStructure), missing(err):
+		case candidateSourceChanged(err):
 			v.Failure = "candidate_changed_or_missing"
 		default:
 			return err
@@ -341,11 +341,11 @@ func (n *networkSync) verifyRetained(c *Conflict) error {
 		if err == nil && d == v.Digest {
 			continue
 		}
-		v.Saved, v.Failure = false, "retained_copy_unverified"
-		if writeErr := n.writeConflict(c); writeErr != nil {
-			return writeErr
+		if err == nil {
+			err = ErrHash
 		}
-		return errors.Join(ErrConflict, ErrHash, err)
+		v.Saved, v.Failure = false, "retained_copy_unverified"
+		return errors.Join(fmt.Errorf("retained candidate %q: %w", v.Copy, err), n.writeConflict(c))
 	}
 	return nil
 }

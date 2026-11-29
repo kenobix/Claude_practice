@@ -173,7 +173,11 @@ func (n *networkSync) resumeSeed(items []registrationItem) error {
 		switch item.Status {
 		case "staging":
 			if err := n.stageOutgoing(item); err != nil {
-				return fmt.Errorf("%w: seed body %q: %w", ErrConflict, item.Change.Path, err)
+				bodyErr := fmt.Errorf("seed body %q: %w", item.Change.Path, err)
+				if candidateSourceChanged(err) {
+					return &conflictWithCause{bodyErr}
+				}
+				return bodyErr
 			}
 		case "rejected":
 			return fmt.Errorf("%w: seed no longer matches the hub", ErrConflict)
@@ -187,7 +191,7 @@ func (n *networkSync) resumeSeed(items []registrationItem) error {
 		}
 		if err != nil {
 			if errors.Is(err, errRejudge) {
-				return errors.Join(ErrConflict, err)
+				return &conflictWithCause{err}
 			}
 			return err
 		}

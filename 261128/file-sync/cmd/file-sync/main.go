@@ -41,7 +41,7 @@ func main() {
 	if err := run(ctx, os.Args[1:], os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		switch {
-		case errors.Is(err, local.ErrConflict):
+		case local.IsHold(err):
 			os.Exit(3)
 		case errors.Is(err, flag.ErrHelp):
 			return

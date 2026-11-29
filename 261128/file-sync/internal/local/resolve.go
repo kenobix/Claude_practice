@@ -270,7 +270,7 @@ func (n *networkSync) resumeResolutions() error {
 		if c.Resolution == nil || (c.Resolution.State != "ready" && c.Resolution.State != "accepted") {
 			continue
 		}
-		if err := n.runResolution(c); err != nil && !errors.Is(err, errResolutionHeld) {
+		if err := n.runResolution(c); err != nil && !(errors.Is(err, errResolutionHeld) && IsHold(err)) {
 			return err
 		}
 	}
@@ -278,6 +278,10 @@ func (n *networkSync) resumeResolutions() error {
 }
 
 var errResolutionHeld = errors.New("resolution remains held")
+
+func resolutionHold(cause error) error {
+	return &conflictWithCause{errors.Join(errResolutionHeld, cause)}
+}
 
 func (n *networkSync) runResolution(c *Conflict) error {
 	r := c.Resolution
@@ -293,7 +297,7 @@ func (n *networkSync) runResolution(c *Conflict) error {
 					return err
 				}
 			}
-			return errors.Join(ErrConflict, errResolutionHeld, err)
+			return resolutionHold(err)
 		}
 		if err != nil {
 			var p *protocol.Problem
@@ -318,7 +322,7 @@ func (n *networkSync) runResolution(c *Conflict) error {
 			if err := n.saveCandidates(c, nil); err != nil {
 				return err
 			}
-			return errors.Join(ErrConflict, errResolutionHeld, p)
+			return resolutionHold(p)
 		}
 		r.Receipt, r.State = &result, "accepted"
 		r.WaitingForCapacity = false
@@ -359,10 +363,6 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 	if r.Receipt == nil || r.State != "accepted" {
 		return errors.New("resolution has no confirmed receipt")
 	}
-	// The chosen bytes are already durable locally. Recovery uses that
-	// immutable candidate even after the hub has advanced or is unreadable.
-	apply := *n
-	apply.fetch = func(want safefs.Digest) ([]byte, error) { return n.readSaved(r.Selected.Copy, want) }
 	target := Base{Revision: r.Receipt.Entry.Revision, Digest: r.Selected.Digest}
 	base, err := n.db.lookup(n.ctx, c.Path)
 	if err != nil {
@@ -372,23 +372,39 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 	if err != nil {
 		return err
 	}
-	for _, p := range plans {
-		if p.ID != r.Change.Operation {
-			continue
+	i := slices.IndexFunc(plans, func(p Plan) bool { return p.ID == r.Change.Operation })
+	if i >= 0 && plans[i].Status == "complete" {
+		if err := n.cleanupBackup(plans[i]); err != nil {
+			return err
 		}
-		switch p.Status {
-		case "complete":
-			if err := n.cleanupBackup(p); err != nil {
-				return err
+		return n.finishConflict(c, nil)
+	}
+
+	// Verify the accepted candidate before reporting capacity or recording
+	// a subsequent edit. Use those bytes even if the hub has advanced.
+	apply := *n
+	if target.Hash != "" {
+		body, err := n.readSaved(r.Selected.Copy, target.Digest)
+		if err != nil {
+			return fmt.Errorf("accepted candidate %q: %w", r.Selected.Copy, err)
+		}
+		apply.fetch = func(want safefs.Digest) ([]byte, error) {
+			if want != target.Digest {
+				return nil, ErrHash
 			}
-			return n.finishConflict(c, nil)
+			return body, nil
+		}
+	}
+	if i >= 0 {
+		p := plans[i]
+		switch p.Status {
 		case "pending":
 			err := apply.apply(p, true)
 			if _, held := err.(*applyHold); held {
 				return n.reopenAfterAcceptance(c, base, target, p.ID)
 			}
-			if errors.Is(err, safefs.ErrStructure) {
-				return errors.Join(ErrConflict, errResolutionHeld, err)
+			if applyStructureHold(err) {
+				return resolutionHold(err)
 			}
 			if err == nil {
 				return n.finishConflict(c, nil)
@@ -403,8 +419,10 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 				}
 			}
 			return n.reopenAfterAcceptance(c, base, target, p.ID)
+		case "rejected":
+			return fmt.Errorf("resolution apply candidate needs inspection: %w", ErrHash)
 		default:
-			return fmt.Errorf("%w: resolution apply candidate needs inspection", ErrConflict)
+			return errors.New("invalid accepted resolution plan status")
 		}
 	}
 	s, err := n.scan()
@@ -422,7 +440,7 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 		return n.finishConflict(c, nil)
 	}
 	if structurallyAbsent(s, c.Path) {
-		return errors.Join(ErrConflict, errResolutionHeld, safefs.ErrStructure)
+		return resolutionHold(safefs.ErrStructure)
 	}
 	if target.Hash != "" {
 		if err := checkIncomingSpace(s, []string{c.Path}); err != nil {
@@ -441,10 +459,7 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 }
 
 func (n *networkSync) holdResolutionApply(c *Conflict, err error) error {
-	reason := incomingLimitReason(err)
-	if errors.Is(err, errApplyCapacity) {
-		reason = "apply_pending"
-	}
+	reason := applyCapacityReason(err)
 	if reason == "" {
 		return err
 	}
@@ -454,7 +469,7 @@ func (n *networkSync) holdResolutionApply(c *Conflict, err error) error {
 			return err
 		}
 	}
-	return errors.Join(ErrConflict, errResolutionHeld, err)
+	return resolutionHold(err)
 }
 
 func (n *networkSync) reopenAfterAcceptance(c *Conflict, previous, target Base, plans ...string) error {
@@ -490,7 +505,7 @@ func (n *networkSync) reopenAfterAcceptance(c *Conflict, previous, target Base, 
 	if err := n.saveCandidates(next, nil); err != nil {
 		return err
 	}
-	return errors.Join(ErrConflict, errResolutionHeld)
+	return resolutionHold(nil)
 }
 
 func (n *networkSync) finishConflict(c *Conflict, after func(*sql.Tx) error) error {

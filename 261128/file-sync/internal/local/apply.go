@@ -16,6 +16,12 @@ type applyHold struct{ plan Plan }
 // existing files, plans or reservations must retain their own classification.
 var errApplyCapacity = errors.New("no room for apply reservation")
 
+type applyCapacityError struct{ cause error }
+
+func (e *applyCapacityError) Error() string        { return fmt.Sprintf("%s: %v", errApplyCapacity, e.cause) }
+func (e *applyCapacityError) Unwrap() error        { return e.cause }
+func (e *applyCapacityError) Is(target error) bool { return target == errApplyCapacity }
+
 func (h *applyHold) Error() string {
 	return fmt.Sprintf("%s: %q (plan %s)", ErrConflict, h.plan.Path, h.plan.ID)
 }
@@ -85,12 +91,21 @@ func (e *engine) apply(p Plan, restart bool) error {
 		if actual != p.Before || (p.Before != base.Digest && !p.Resolution) {
 			p.Status, p.Local = "conflict", actual
 			if err := e.db.update(e.ctx, p); err != nil {
-				return errors.Join(ErrConflict, err)
+				return err
 			}
 			return e.retainConflict(p)
 		}
 		if actual.Hash == "" {
 			if err := e.checkRecoveryCapacity(p.Path); err != nil {
+				if incomingLimitReason(err) != "" {
+					digest, _, inspectErr := stage.ReadPrivate(p.Incoming(), nil)
+					if inspectErr != nil && !missing(inspectErr) {
+						return inspectErr
+					}
+					if inspectErr == nil && digest.Size >= p.Target.Size && digest != p.Target.Digest {
+						return fmt.Errorf("%w: %s", ErrHash, p.Incoming())
+					}
+				}
 				return err
 			}
 		}
@@ -293,67 +308,77 @@ func (e *engine) finishPublished(p Plan, id safefs.Identity) error {
 func (e *engine) recordConflict(p Plan, local safefs.Digest, incoming *candidate) error {
 	p.Status, p.Local = "conflict", local
 	if err := e.db.update(e.ctx, p); err != nil {
-		return errors.Join(ErrConflict, err)
+		return err
 	}
 	if err := incoming.syncClose(); err != nil {
-		return errors.Join(ErrConflict, err)
+		return err
 	}
 	if err := e.db.manager.Stage.Sync(); err != nil {
-		return errors.Join(ErrConflict, err)
+		return err
 	}
 	return e.retainConflict(p)
 }
 
 func (e *engine) retainConflict(p Plan) error {
-	hold := &applyHold{plan: p}
 	if p.Target.Hash != "" {
 		incoming, err := e.acquire(p, p.Incoming(), p.Target.Digest, e.source)
 		if err != nil {
-			return errors.Join(hold, err)
+			return err
 		}
 		defer incoming.close()
 		if err := incoming.syncClose(); err != nil {
-			return errors.Join(hold, err)
+			return err
 		}
 	}
 	if p.Local.Hash != "" {
 		if !p.LocalReserved {
 			plans, err := e.db.plans(e.ctx)
 			if err != nil {
-				return errors.Join(hold, err)
+				return err
 			}
 			count, size, err := e.db.usage(e.ctx, plans)
 			if err != nil {
-				return errors.Join(hold, err)
+				return err
 			}
 			if err := checkCopyBudget(count+1, size+p.Local.Size); err != nil {
-				return errors.Join(hold, errApplyCapacity, err)
+				return &applyCapacityError{err}
 			}
 			p.LocalReserved = true
 			if err := e.db.update(e.ctx, p); err != nil {
-				return errors.Join(hold, err)
+				return err
 			}
 		}
 		local, err := e.acquire(p, p.LocalCopy(), p.Local, e.destination)
 		if err != nil {
-			return errors.Join(hold, err)
+			return err
 		}
 		defer local.close()
 		if err := local.syncClose(); err != nil {
-			return errors.Join(hold, err)
+			return err
 		}
 	}
 	if err := e.db.manager.Stage.Sync(); err != nil {
-		return errors.Join(hold, err)
+		return err
 	}
 	if !p.Saved {
 		p.Saved = true
 		if err := e.db.update(e.ctx, p); err != nil {
-			return errors.Join(hold, err)
+			return err
 		}
 	}
-	hold.plan = p
-	return hold
+	return &applyHold{plan: p}
+}
+
+// A missing or changed user source can leave a newly observed conflict
+// unsaved. An error in a managed copy instead requires inspection.
+type candidateSourceError struct{ cause error }
+
+func (e *candidateSourceError) Error() string { return e.cause.Error() }
+func (e *candidateSourceError) Unwrap() error { return e.cause }
+
+func candidateSourceChanged(err error) bool {
+	var source *candidateSourceError
+	return errors.As(err, &source) && (errors.Is(source, ErrHash) || errors.Is(source, safefs.ErrStructure) || missing(source))
 }
 
 // acquire either verifies an existing stage or creates it from a verified
@@ -373,7 +398,6 @@ func (e *engine) acquire(p Plan, name string, want safefs.Digest, from *safefs.D
 		return nil, err
 	}
 	var data bytes.Buffer
-	var actual safefs.Digest
 	if from == nil {
 		if e.fetch == nil {
 			return nil, errors.New("missing candidate source")
@@ -383,16 +407,17 @@ func (e *engine) acquire(p Plan, name string, want safefs.Digest, from *safefs.D
 			return nil, fetchErr
 		}
 		_, _ = data.Write(body)
-		actual = want // The protocol client validated the full response.
-		err = nil
 	} else {
-		actual, _, err = from.ReadUser(p.Path, &data)
+		actual, _, err := from.ReadUser(p.Path, &data)
+		if err != nil {
+			return nil, &candidateSourceError{fmt.Errorf("read source of %s: %w", name, err)}
+		}
+		if actual != want {
+			return nil, &candidateSourceError{fmt.Errorf("%w: source of %s", ErrHash, name)}
+		}
 	}
-	if err != nil {
-		return nil, fmt.Errorf("read source of %s: %w", name, err)
-	}
-	if actual != want || !bytes.HasPrefix(data.Bytes(), partial.Bytes()) {
-		return nil, fmt.Errorf("%w: source or partial bytes of %s", ErrHash, name)
+	if !bytes.HasPrefix(data.Bytes(), partial.Bytes()) {
+		return nil, fmt.Errorf("%w: partial bytes of %s", ErrHash, name)
 	}
 	if id != (safefs.Identity{}) {
 		if err := stage.Remove(name, id); err != nil {
