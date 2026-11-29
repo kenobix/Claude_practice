@@ -56,6 +56,7 @@ func testRecoveryCLI(t *testing.T, binary string, accepted bool, fault string) {
 	writeAt(t, n.a, notes, q)
 	must(t, Sync(t.Context(), a))
 	var selected resolution
+	var acceptedConflictID string
 	if accepted {
 		must(t, os.Remove(filepath.Join(n.b, notes)))
 		if err := Sync(t.Context(), b); !IsHold(err) {
@@ -91,6 +92,7 @@ func testRecoveryCLI(t *testing.T, binary string, accepted bool, fault string) {
 			t.Fatalf("missing accepted receipt: %+v", c)
 		}
 		selected = *c.Resolution
+		acceptedConflictID = c.ID
 		assertFile(t, n.stage(""), selected.Selected.Copy, q, qd)
 		assertResolutionReceipt(t, n, initial.ID, 1)
 	}
@@ -214,8 +216,12 @@ BEGIN SELECT RAISE(ABORT, 'injected recovery DB failure'); END`)
 			assertFile(t, n.stage(""), current.Incoming(), q, qd)
 		}
 		if accepted {
-			c := findConflict(s.Conflicts, notes)
-			if c == nil || c.Resolution == nil || !reflect.DeepEqual(c.Resolution.Receipt, selected.Receipt) || !reflect.DeepEqual(c.Resolution.Change, selected.Change) {
+			i := slices.IndexFunc(s.Conflicts, func(c Conflict) bool { return c.ID == acceptedConflictID })
+			if i < 0 {
+				t.Fatalf("lost original conflict %s: %+v", acceptedConflictID, s.Conflicts)
+			}
+			c := s.Conflicts[i]
+			if c.Resolution == nil || !reflect.DeepEqual(c.Resolution.Receipt, selected.Receipt) || !reflect.DeepEqual(c.Resolution.Change, selected.Change) {
 				t.Fatalf("lost accepted receipt: %+v", c)
 			}
 			if wantCode == 1 && (c.State == "resolved" || c.Resolution.State != "accepted" || s.Holds[notes] == "apply_pending") {
