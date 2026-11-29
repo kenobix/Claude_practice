@@ -7,7 +7,7 @@ export CGO_ENABLED=1 GOTOOLCHAIN=local GOWORK=off
 go mod download all
 go mod verify
 result=$(mktemp -d)
-product=d68fd358e5927fa9521492c1058dbeaa71f288c4
+product=a075fb948dd35eed5b5db9da50444e006553f8ea
 python3 -B tools/verify_mvp.py demo --product-sha "$product" --output "$result/demo.json"
 ```
 
