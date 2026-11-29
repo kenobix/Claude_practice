@@ -122,8 +122,13 @@ ON CONFLICT(id) DO UPDATE SET active=excluded.active,data=excluded.data`,
 func (n *networkSync) writeConflict(c *Conflict) error {
 	c.updateSaved()
 	reason := c.Reason
-	if r := c.Resolution; r != nil && r.State == "ready" && r.WaitingForCapacity {
-		reason = "resolution_capacity"
+	if r := c.Resolution; r != nil {
+		switch {
+		case r.State == "ready" && r.WaitingForCapacity:
+			reason = "resolution_capacity"
+		case r.State == "accepted" && r.ApplyCapacityReason != "":
+			reason = r.ApplyCapacityReason
+		}
 	}
 	return n.db.write(n.ctx, func(tx *sql.Tx) error {
 		if err := putConflict(n.ctx, tx, c); err != nil {

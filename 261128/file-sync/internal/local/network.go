@@ -545,7 +545,7 @@ func (n *networkSync) compare(rejected map[string]Outgoing, only map[string]Outg
 				if _, held := actionErr.(*applyHold); held {
 					actionErr = n.handleApplyHold(actionErr)
 					decisions[path], holds[path], protected[path] = "apply_local_edit", "apply_local_edit", true
-				} else if errors.Is(actionErr, safefs.ErrLimit) {
+				} else if errors.Is(actionErr, errApplyCapacity) {
 					actionErr = n.db.setHold(n.ctx, path, "apply_pending")
 					decisions[path], holds[path], protected[path] = "apply_pending", "apply_pending", true
 				} else if actionErr == nil && !h.Deleted {
@@ -611,7 +611,7 @@ func (n *networkSync) installPlan(p Plan) error {
 		return err
 	}
 	if len(plans) >= planLimit {
-		return safefs.ErrLimit
+		return errors.Join(errApplyCapacity, safefs.ErrLimit)
 	}
 	count, used, err := n.db.usage(n.ctx, plans)
 	if err != nil {
@@ -632,7 +632,7 @@ func (n *networkSync) installPlan(p Plan) error {
 		used += p.Before.Size
 	}
 	if err := checkCopyBudget(count, used); err != nil {
-		return err
+		return errors.Join(errApplyCapacity, err)
 	}
 	if err := n.db.add(n.ctx, p); err != nil {
 		return err

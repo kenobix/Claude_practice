@@ -38,6 +38,8 @@ FILE_SYNC_TOKEN="$token_b" "$bin" resolve -volume "$demo" -root B -hub "$address
 
 ハブから明示的な容量拒否を受けた解決は `ready` のまま保留される。 `status` の `holds` に `resolution_capacity` が表示され、`resolve` と、保留が続く間の `sync-once` は終了コード3を返す。 `sync-once` は同じIDと候補で解決を再試行し、無関係なパスを同期する。容量待ちの間に対象の版が進みCASが拒否されたときは、表示された最新の版で選び直す。
 
+ハブで受理済みの解決が端末の容量待ちになった場合、`resolution.state` は `accepted` のままになる。 `holds` には上限に達した対象に応じて、ファイル数なら `incoming_file_limit`、ディレクトリ数なら `incoming_directory_limit`、反映予定や管理コピーの予約なら `apply_pending` が表示される。 `resolve` と保留中の `sync-once` は終了コード3を返す。 `sync-once` は無関係なパスを同期し、空きができたらハブへの再送なしで、保存した受理結果と候補から端末反映を再開する。端末への反映が完了すると容量待ちの保留は解消する。
+
 ## 削除を伝える
 
 次の例は、同じ基準版で本文が一致した状態から始める。Aの削除を送信し、Bで受信する。

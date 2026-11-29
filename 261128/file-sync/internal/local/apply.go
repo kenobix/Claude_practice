@@ -12,6 +12,10 @@ import (
 
 type applyHold struct{ plan Plan }
 
+// Only a denied new reservation is an apply capacity hold. Errors inspecting
+// existing files, plans or reservations must retain their own classification.
+var errApplyCapacity = errors.New("no room for apply reservation")
+
 func (h *applyHold) Error() string {
 	return fmt.Sprintf("%s: %q (plan %s)", ErrConflict, h.plan.Path, h.plan.ID)
 }
@@ -323,7 +327,7 @@ func (e *engine) retainConflict(p Plan) error {
 				return errors.Join(hold, err)
 			}
 			if err := checkCopyBudget(count+1, size+p.Local.Size); err != nil {
-				return errors.Join(hold, err)
+				return errors.Join(hold, errApplyCapacity, err)
 			}
 			p.LocalReserved = true
 			if err := e.db.update(e.ctx, p); err != nil {

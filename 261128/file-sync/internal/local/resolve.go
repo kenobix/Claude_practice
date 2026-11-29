@@ -23,12 +23,13 @@ type ResolveRequest struct {
 }
 
 type resolution struct {
-	State              string            `json:"state"`
-	Change             protocol.Change   `json:"change"`
-	Before             safefs.Digest     `json:"before"`
-	Selected           ConflictCandidate `json:"selected"`
-	Receipt            *protocol.Receipt `json:"receipt,omitempty"`
-	WaitingForCapacity bool              `json:"waiting_for_capacity,omitempty"`
+	State               string            `json:"state"`
+	Change              protocol.Change   `json:"change"`
+	Before              safefs.Digest     `json:"before"`
+	Selected            ConflictCandidate `json:"selected"`
+	Receipt             *protocol.Receipt `json:"receipt,omitempty"`
+	WaitingForCapacity  bool              `json:"waiting_for_capacity,omitempty"`
+	ApplyCapacityReason string            `json:"apply_capacity_reason,omitempty"`
 }
 
 func Resolve(ctx context.Context, req NetworkRequest, choice ResolveRequest) error {
@@ -392,12 +393,12 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 			if err == nil {
 				return n.finishConflict(c, nil)
 			}
-			return err
+			return n.holdResolutionApply(c, err)
 		case "conflict":
 			if !p.Saved {
 				if err := apply.retainConflict(p); err != nil {
 					if _, saved := err.(*applyHold); !saved {
-						return err
+						return n.holdResolutionApply(c, err)
 					}
 				}
 			}
@@ -425,7 +426,7 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 	}
 	if target.Hash != "" {
 		if err := checkIncomingSpace(s, []string{c.Path}); err != nil {
-			return fmt.Errorf("%w: %w", errResolutionHeld, err)
+			return n.holdResolutionApply(c, err)
 		}
 	}
 	p := Plan{ID: r.Change.Operation, Path: c.Path, Source: n.sourceKey, BaseRevision: base.Revision,
@@ -434,12 +435,26 @@ func (n *networkSync) applyResolution(c *Conflict) error {
 		if _, held := err.(*applyHold); held {
 			return n.reopenAfterAcceptance(c, base, target, p.ID)
 		}
-		if errors.Is(err, safefs.ErrLimit) {
-			return fmt.Errorf("%w: %w", errResolutionHeld, err)
-		}
-		return err
+		return n.holdResolutionApply(c, err)
 	}
 	return n.finishConflict(c, nil)
+}
+
+func (n *networkSync) holdResolutionApply(c *Conflict, err error) error {
+	reason := incomingLimitReason(err)
+	if errors.Is(err, errApplyCapacity) {
+		reason = "apply_pending"
+	}
+	if reason == "" {
+		return err
+	}
+	if c.Resolution.ApplyCapacityReason != reason {
+		c.Resolution.ApplyCapacityReason = reason
+		if err := n.writeConflict(c); err != nil {
+			return err
+		}
+	}
+	return errors.Join(ErrConflict, errResolutionHeld, err)
 }
 
 func (n *networkSync) reopenAfterAcceptance(c *Conflict, previous, target Base, plans ...string) error {
@@ -486,6 +501,7 @@ func (n *networkSync) finishConflict(c *Conflict, after func(*sql.Tx) error) err
 	c.State = "resolved"
 	if c.Resolution != nil {
 		c.Resolution.State = "complete"
+		c.Resolution.ApplyCapacityReason = ""
 	}
 	return n.db.write(n.ctx, func(tx *sql.Tx) error {
 		if err := putConflict(n.ctx, tx, c); err != nil {
