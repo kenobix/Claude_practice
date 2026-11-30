@@ -6,11 +6,13 @@
 | --- | --- |
 | 新規企画の受入条件、並列開発、独立レビュー、PRの確認 | [開発の進め方](development-workflow.md) |
 | Workerの競合や再試行、Webhook受付、永続化、復旧 | [テストと信頼性](testing-and-reliability.md) |
+| 永続状態を持つ処理の設計、受理後の反映、容量待ちからの復旧 | [状態遷移の設計](development-workflow.md#永続状態の遷移を決める)・[個別保留と全体停止](testing-and-reliability.md#個別保留と全体停止) |
 | 共同編集や同期の設計、再接続、権限失効、下書きの復元 | [テストと信頼性](testing-and-reliability.md#同期する本文と削除の検証) |
 | 言語処理系や解析器の設計、ソース位置、資源上限、独立期待値 | [入力の扱いと位置](testing-and-reliability.md#解析の対象範囲と途中結果)・[期待値と検証範囲](testing-and-reliability.md#期待値の根拠と検証範囲) |
 | ブラウザの入力試験、OSのIME | [ブラウザとOSの入力試験](testing-and-reliability.md#ブラウザとosの入力試験) |
 | Dockerの権限・容量・後片付け、公開トンネルや外部サービスを使う試験 | [実行環境と運用](environment-and-operations.md) |
 | WALデータベースのバックアップと復元、旧端末の再参加 | [バックアップと復元](environment-and-operations.md#walデータベースのバックアップと復元) |
+| 同期ルートの重複、ファイルとDBの容量上限 | [ファイルシステムの境界と容量](environment-and-operations.md#ファイルシステムの境界と容量) |
 | 日本語の技術文書やUI文言を書く、推敲する、レビューする | [日本語技術文書の書き方](japanese-writing.md) |
 | 技術文書での条件の欠落、CI通過後の仕様の不具合、回帰試験のタイムアウトを調べる | [失敗事例](lessons-learned.md) |
 
