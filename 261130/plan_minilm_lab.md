@@ -14,9 +14,17 @@ src/minilm/ に下表のモジュール、configs/ にseed、語彙、層数、�
 |---|---|---|
 | L0・V4受入、データ利用範囲確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
 | L1・L0合格 | model.pyで埋込み、位置、masked self-attention、MLP、残差、正規化、語彙射影を接続。`pytest -q tests/test_model.py` | 未来のIDを変えて過去logitsが不変。参照attentionとのFP32照合は暫定 atol=1e-5、rtol=1e-4。固定32系列以内で平均train lossが初期値の50%以下。GPU照合はG3合格後。パラメータ数は重複なしの実要素数を記録 |
-| L2・L1とG3合格、予算承認 | train.pyで混合精度、勾配蓄積、評価、協調停止を追加。`pytest -q tests/test_resume.py` の後 `python -m minilm.train --config configs/pilot.json`。pilot実測で再見積もり | CPU決定的fixtureで連続N stepと途中再開のstep・サンプル順・重みが一致。GPU誤差は対照runで事前登録。NaN・時間切れ・容量不足時の保存版と停止理由を確認。初回は100万学習tokenまたは2時間の早い方で停止。追加学習はpilot結果と予算を再承認してから実施 |
-| L3・有効なcheckpoint | evaluate.pyで固定validationの初期重み・学習済み重み・train由来unigramを比較。最終候補と初期重みを固定して `python -m minilm.evaluate --run runs/accepted --split test` | 負の対数尤度の総和÷有効予測token数の自然指数がPPL。空分母はエラー。同一Tokenizer・同一testで学習後の平均lossが初期重みより低ければ合格。改善なしは試験結果として報告し、学習成果の受入は保留。件数、予算、差、固定生成例を保存 |
+| L2・L1とG3全体の合格、予算承認。採用構成でG3.2〜G3.4を再確認 | train.pyで混合精度、勾配蓄積、評価、協調停止を追加。`pytest -q tests/test_resume.py` の後 `python -m minilm.train --config configs/pilot.json`。pilot実測で再見積もり | CPU決定的fixtureで連続N stepと途中再開のstep・サンプル順・重みが一致。GPU誤差は対照runで事前登録。NaN・時間切れ・容量不足時の保存版と停止理由を確認。初回は100万学習tokenまたは2時間の早い方で停止。追加学習はpilot結果と予算を再承認してから実施 |
+| L3・有効なcheckpoint | evaluate.pyで固定validationを使って候補を選ぶ。初期重みとtrain由来unigramも比較し、設定と最終候補を凍結して `python -m minilm.evaluate --run runs/accepted --split test` | 負の対数尤度の総和÷有効予測token数の自然指数がPPL。空分母はエラー。同一Tokenizer・同一testで学習後の平均lossが初期重みより低ければ合格。改善なしは試験結果として報告し、学習成果の受入は保留。ベースラインとの差、件数、予算、固定生成例を保存 |
 | L4・L3凍結 | generate.pyでgreedy、終了条件、KV Cache、混在長batchの順。`pytest -q tests/test_generate.py` と `python -m minilm.generate --config configs/bench.json` | 同じ重み・入力・dtypeで各位置のlogitsが登録誤差内。greedy固定例と単独/batch生成が一致。同点付近の差は許容差内か別途調査。EOS、空入力、入力＋生成がcontext上限以下・超過の場合、容量超過を試験 |
+
+## 比較の目的と最終testの扱い
+
+初期重みとの比較で同じモデルが学習により改善したかを判定する。trainから得た平滑化unigramは、文脈を使わない基準である。平滑化方式・予測対象ID・分母をvalidationまでに固定し、最終testでは学習済みモデルと同じ語彙と評価位置で参考値を報告する。初期重みからの改善と再現可能な測定をMVPに求める。unigramを上回る条件は設けない。この段階の小さなモデル・短い学習枠では、基準との差の測定自体が次の実験を決める証拠になる。
+
+validationだけで学習率・モデル規模などを調整する。最終testの実行前に、対象候補・初期版・unigram・語彙・評価コード・原文集合のhash、指標と合格条件を固定する。隔離したtestで最終評価を一度行い、同じ固定条件の再現確認は変更や選定に用いない。test本文や結果を調整に使用した場合、または分割間の混入を発見した場合は該当testの判定を無効とする。新たに非重複・未使用のtest集合を確保し、汚染範囲に応じて分割・語彙・学習をやり直す。変更案はvalidationで選び直し、固定条件を再承認してから新しいtestで一度評価する。確保できない場合は受入を保留する。
+
+Tokenizerが異なる場合、token単位のPPLは各モデルの記述値として扱う。比較には同一の正規化済み原文と文書境界を使い、テキストを覆う予測対象をそろえ、特殊トークンの扱いとUTF-8のバイト分母を固定したbits/byteを使う。
 
 ## 測定・復旧・受入
 
