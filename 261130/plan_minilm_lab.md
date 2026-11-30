@@ -14,11 +14,13 @@ src/minilm/ に下表のモジュール、configs/ にseed、語彙、層数、�
 
 | 工程・開始条件 | 予定ファイルと実行手順 | 期待結果・保存する証跡 |
 |---|---|---|
-| L0・G1合格、データ利用範囲確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。形式検証V4には依存しない。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
-| L1・L0合格 | model.pyで埋込み、位置、masked self-attention、MLP、残差、正規化、語彙射影を接続。`pytest -q tests/test_model.py` | 未来のIDを変えて過去logitsが不変。参照attentionとのFP32照合は暫定 atol=1e-5、rtol=1e-4。固定32系列以内で平均train lossが初期値の50%以下。GPU照合はG3合格後。パラメータ数は重複なしの実要素数を記録 |
+| L0・G1受入、G2の正式保留記録、G3の合否記録、データ利用範囲の確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。形式検証V4には依存しない。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
+| L1・L0合格 | model.pyで埋込み、位置、masked self-attention、MLP、残差、正規化、語彙射影を接続。`pytest -q tests/test_model.py` | 未来のIDを変えて過去logitsが不変。参照attentionとのFP32照合は暫定 atol=1e-5、rtol=1e-4。固定32系列以内で平均train lossが初期値の50%以下。パラメータ数は重複なしの実要素数を記録。G3合格後のGPU照合を終えてからL1の正式受入を判定 |
 | L2・G3全体の合格、L1合格、採用構成でのG3.2〜G3.4再確認、個別学習枠の承認 | train.pyで混合精度、勾配蓄積、評価、協調停止を追加。`pytest -q tests/test_resume.py` の後 `python -m minilm.train --config configs/pilot.json`。pilot実測で再見積もり | CPU決定的fixtureで連続N stepと途中再開のstep・サンプル順・重みが一致。GPU誤差は対照runで事前登録。NaN・時間切れ・容量不足時の保存版と停止理由を確認。初回は100万学習tokenまたは2時間の早い方で停止。追加学習はpilot結果と予算を再承認してから実施 |
 | L3・有効なcheckpoint | evaluate.pyで固定validationを使って候補を選ぶ。初期重みとtrain由来unigramも比較し、設定と最終候補を凍結して `python -m minilm.evaluate --run runs/accepted --split test` | 負の対数尤度の総和÷有効予測token数の自然指数がPPL。空分母はエラー。同一Tokenizer・同一testで学習後の平均lossが初期重みより低ければ合格。改善なしは試験結果として報告し、学習成果の受入は保留。ベースラインとの差、件数、予算、固定生成例を保存 |
 | L4・L3凍結 | generate.pyでgreedy、終了条件、KV Cache、混在長batchの順。`pytest -q tests/test_generate.py` と `python -m minilm.generate --config configs/bench.json` | 同じ重み・入力・dtypeで各位置のlogitsが登録誤差内。greedy固定例と単独/batch生成が一致。同点付近の差は許容差内か別途調査。EOS、空入力、入力＋生成がcontext上限以下・超過の場合、容量超過を試験 |
+
+G3が不合格でもL0とL1のCPU試験は進められる。CPU試験を終えた時点ではL1の一部完了と記録し、G3の再検証合格後にGPU照合を行う。L2は表の開始条件がすべてそろってから開始する。企画の正式保留・再開は[全体計画の手順](next_project_plan.md#開発順序と開始判断)に従う。
 
 ## 比較の目的と最終testの扱い
 

@@ -10,7 +10,7 @@
 |---|---|---|
 | OS・CPU | Windows 11 build 10.0.26300.9974、Ubuntu 24.04.5 LTS、WSL2 kernel 6.18.58.1-microsoft-standard-WSL2、Ryzen 7 7700・16論理CPU | WSL2・CPUを確認済み |
 | メモリ | 物理32 GB、WSL割当15 GiB、使用1.3 GiB、available 13 GiB、swap 4 GiB・使用0 | 15 GiB・16論理CPUの構成を維持。available 3 GiB以上を暫定運用目安とする |
-| 空き容量 | WSL 1,007 GiB中926 GiB空き、Windows C: 1.9 TiB中約1.4 TiB空き | 環境・データ・重み合計30 GiB、Windows・WSL各50 GiB以上の空きを計画目安とする |
+| 空き容量 | WSL 1,007 GiB中926 GiB空き、Windows C: 1.9 TiB中約1.4 TiB空き | 環境・データ・重みの合計30 GiBは計画見積もり。Windows・WSL各50 GiBを空き容量の下限とする |
 | GPU | RTX 5070 Ti、VRAM 16,303 MiB、NVIDIA-SMI 615.78.05、KMD 617.42、CUDA UMD 13.4 | GPU認識済み。PyTorch GPU演算は未検証で、G3にて確認する |
 | GitHub・エディタ | 通常WSLのGitHub CLIはkenobixで認証済み。VS Code Remote WSLはUbuntu-24.04に接続済み | 接続を再設定しない。認証情報は記録しない |
 
@@ -20,9 +20,13 @@ G0時のCodex環境で確認できたツールはGit 2.43.0、GitHub CLI 2.45.0�
 
 G0で確認した既存スキルはリポジトリ内の`.agents/skills/frontend-design`と`.agents/skills/yomiyasu`で、`.claude/skills`のリンクは同じ実体を参照する。`remotion-best-practices`は`260402/`配下の個別スキルである。Codex system/plugin skillsはCodexセッション側の提供範囲で、リポジトリのスキルとして重複登録しない。利用者はCodex拡張の正常起動を確認済み。Claude CodeはCodex実行環境でCLIを確認できず、OpenCode CLIは同環境でログ書き込み制限により起動確認できなかった。これらの結果から通常WSL端末の導入状態や認識範囲は推定しない。
 
-G1の最小確認対象は、共通のGit・GitHub接続とVS Code Remote WSL上でのリポジトリ利用、System Verification用のJava・TLC・Go、MiniLM用のPython venv・対応するPyTorch・CUDA演算経路とする。正確なバージョンと組み合わせは通常WSLで事前確認して固定する。Docker、Node.js、Claude Code、OpenCode、ローカルLLMは両企画の必須要件ではない。G1では必要性が生じない限り導入しない。
+G1では、共通のGit・GitHub接続とVS Code Remote WSL上でのリポジトリ利用、System Verification用のJava・TLC・Go、MiniLM用のPython venvとGPU対応PyTorch配布物・CUDA関連依存の版を確認する。正確な版と組み合わせは通常WSLで事前確認して固定する。GPU演算、数値比較、性能、停止・再開はG3で判定する。Docker、Node.js、Claude Code、OpenCode、ローカルLLMは両企画の必須要件ではない。G1では必要性が生じない限り導入しない。
+
+WindowsとWSLの空きをそれぞれ確認し、新規書込みにより片方でも50 GiB未満になる見込みなら、その書込みを停止する。合計30 GiBの見積もりや容量異常への対応は[全体計画](next_project_plan.md#暫定予算と停止条件)と[R10](risk_register.md)に従う。
 
 ## G1の手順
+
+G0の受入、計画の独立レビュー・利用者承認・main統合の後、統合後の完全SHAと利用者が承認した残りの作業枠を記録してG1を開始する。
 
 1. S0でプロジェクトのAGENTS.md、Claudeの参照設定、既存リンク・lock・worktreeを照合する。基準mainのClaude設定にはsudo apt系の許可がある。外部スキルの試験ではこの設定を引き継がず、リポジトリの共通指示だけを参照する。
 2. S1で下表の「事前」から必要なものだけ選ぶ。最初はSuperpowersの2スキルまで。提供元、**完全SHA**、個別ディレクトリ、ライセンス、依存、hook、外部通信・書込み先をレビューする。スキル本文に含まれるコマンドも実行前の審査対象とする。
@@ -31,7 +35,7 @@ G1の最小確認対象は、共通のGit・GitHub接続とVS Code Remote WSL上
 
 ## G1の受入
 
-必須なのは使用する実行ツールと版の固定、依存の分離、必要な操作の成功、権限外の書込み・読取り・外部通信の拒否、および最小fixtureの再現。クリーンなcheckoutと端末ごとの実際の権限で確認する。承認を必要とする操作は、未承認なら拒否され、承認した範囲でのみ成功することを試す。対象なしの場合は適用外の理由を記録する。fixtureには既知の異常例が失敗し、正常例が成功することを含め、対象SHA、ツール版、権限・通信の範囲、試験IDとログを残す。任意スキルは認識と用途別の確認を行う。不適合なら追加分を撤去し、既存の構成で必須試験を実行する。隔離の不合格はG1を止める。
+必須なのは使用する実行ツールと版の固定、依存の分離、必要な環境操作の成功、権限外の書込み・読取り・外部通信の拒否、およびCPUでの最小fixtureの再現。GPU演算の成功はG3の判定項目とする。クリーンなcheckoutと端末ごとの実際の権限で確認する。承認を必要とする操作は、未承認なら拒否され、承認した範囲でのみ成功することを試す。対象なしの場合は適用外の理由を記録する。fixtureには既知の異常例が失敗し、正常例が成功することを含め、対象SHA、ツール版、権限・通信の範囲、試験IDとログを残す。任意スキルは認識と用途別の確認を行う。不適合なら追加分を撤去し、既存の構成で必須試験を実行する。隔離の不合格はG1を止める。G1受入後にG2の正式保留を記録する。
 
 | 変更の範囲 | 受入手順と証跡 |
 |---|---|
@@ -95,6 +99,8 @@ Superpowersの追加候補は test-driven-development、requesting-code-review�
 
 ## G3のGPU予備実験
 
+G1受入とG2の正式保留記録を確認してから、共通のG3を開始する。作業枠は4時間以内、GPU予備実験は再試験を含めて合計60分以内とし、GPUジョブは同時に最大1件とする。
+
 RTX 5070 Ti 16GBとWSL2、`nvidia-smi`でのGPU認識は通常WSLで確認済み。PyTorch GPU演算は未検証で、G3で確認する。Windows側ドライバを使うWSL2にLinux表示ドライバを重ねて導入しない。PyTorch 2.7の公式発表はBlackwell向けCUDA 12.8 wheelの提供実績を示す。実行時は対象Python・OS・ドライバでサポートされる公式wheelを固定し、認識、演算、数値・性能を別々に記録する。[NVIDIA WSLガイド](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)・[PyTorch公式リリース](https://pytorch.org/blog/pytorch-2-7/)
 
 | 段階 | 予定する試験 | 次へ進める証跡 |
@@ -103,7 +109,7 @@ RTX 5070 Ti 16GBとWSL2、`nvidia-smi`でのGPU認識は通常WSLで確認済み
 | G3.2 | 合成IDのみの小モデルでFP32のforward/backward・更新、対応時はBF16と比較。`pytest -q tests/test_gpu_smoke.py` を予備実験用ディレクトリに用意 | 下記のFP32照合と、採用するdtypeの照合に合格。失敗時は原因と結果を残し、構成変更後に再検証 |
 | G3.3 | 同じ設定で5〜15分測定し、GPU同期、VRAM、tokens/s、保存時間、温度・電力の観測可否を記録 | 収まる系列長・batch・実効batchと上限を得る。不足時は縮小 |
 | G3.4 | 短時間上限で協調停止、強制終了時の前版保持、checkpointの復元を試す | 連続runと再開後のサンプル位置・状態を照合。長時間runは合格まで保留 |
-| G3.5 | 実測からトークン予算と評価・保存を含む所要時間を算出 | 実機・データ・版・予算・未測定項目と判断を記録。G3不合格でも形式検証V0とMiniLM L0・L1のCPU範囲へ進める |
+| G3.5 | 実測からトークン予算と評価・保存を含む所要時間を算出 | 実機・データ・版・予算・未測定項目と判断を記録。全段階の結果を照合してG3の合否を記録してからV0・L0の開始を判断する |
 
 ### 数値の受入
 
@@ -113,4 +119,6 @@ logits、loss、各パラメータの勾配、optimizerの1 step後の重みと�
 
 確定する許容差は対象別に記録し、参照演算の縮約順、値のスケール、dtypeの丸め、意図した誤りを検出できる負例を根拠に、合否用runの前に固定する。閾値を満たさない場合は不合格とし、結果だけを理由に緩めない。方式変更が必要なら別の試験計画として根拠・承認・新旧結果を残し、G3合格までL2へ進まない。[PyTorchの数値精度](https://docs.pytorch.org/docs/2.15/notes/numerical_accuracy.html)・[許容差の定義](https://docs.pytorch.org/docs/2.15/testing.html)
 
-G3のコードは将来の予備実験用fixtureとする。L2で採用するモデル・データ・保存形式が変わった場合は、本学習に先立って変更後の構成で数値照合、短い予備run、停止・再開対照を再実施する。
+途中で中断した場合も未実施の試験を明記し、未達の必須条件があれば不合格を記録する。不合格後はV0とMiniLM L0・L1のCPU範囲を実施できる。L0にはデータ利用範囲の確定も必要となる。L1の正式受入には、G3合格後のGPU照合を含める。
+
+G3のコードは将来の予備実験用fixtureとする。L2の開始前には、採用構成でG3.2〜G3.4の数値照合、短い予備run、停止・再開対照を再確認する。採用するモデル・データ・保存形式を変更した場合は、変更後の構成で影響する試験をやり直す。L2のほかの開始条件は[MiniLM計画](plan_minilm_lab.md#工程と合格条件)を参照する。

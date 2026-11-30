@@ -16,7 +16,7 @@
 
 | 工程 | ファイルと実行順 | 合格を示す観測 |
 |---|---|---|
-| V0 | G1合格後に開始。G3の結果を記録する。G3が不合格でも開始できる。docs/mapping.md に順序・エラー・応答境界と実装箇所を対応付け、専用の試験用checkoutのkv-engineで `go test ./internal/engine ./internal/recovery` | 基準試験成功。仕様とコードの不一致は解決までV1保留 |
+| V0 | G1受入、G2の正式保留記録、G3の合否記録後に開始する。G3不合格でも開始できる。docs/mapping.md に順序・エラー・応答境界と実装箇所を対応付け、専用の試験用checkoutのkv-engineで `go test ./internal/engine ./internal/recovery` | 基準試験成功。仕様とコードの不一致は解決までV1保留 |
 | V1 | spec/Durability.tla に Init、Next、型・履歴・復旧不変条件、spec/Small.cfg に有限定数と検査項目を記す。spec/ で `java -cp "$TLA_JAR" tla2sany.SANY Durability.tla` | 初期状態が成立。空DB、上書き、削除、未応答操作の残存を手で追った期待例と一致 |
 | V2 | spec/ で `timeout 10m java -Xmx4g -cp "$TLA_JAR" tlc2.TLC -workers 2 -config Small.cfg Durability`。状態数、深さ、時間、deadlockを保存 | 全探索完了、予期しないdeadlock・不変条件違反0。意図した終端には終了遷移を置く。別設定で「応答後復旧には到達しない」を検査し、予想した反例で到達を示す |
 | V3 | spec/Mutant.tla でappend完了前の成功応答を許す。書込み前に停止する同一プロセス障害モデルで正常版と比較。fixtures/early-ack.json に反例を保存 | 耐久性不変条件が破れ、成功通番が復旧prefixにない。構文失敗や別の違反は不合格 |
@@ -25,6 +25,8 @@
 V4では予定する対象パッケージと `TestAckRecovery` の一致するJSONイベントを検査する。正常版は対象テストの `run` 1件、続く `pass` 1件、終了コード0を要求する。試験専用変異は同じ対象の `run` 1件、続く `fail` 1件、終了コード非0、および応答済み通番が復旧prefixに不足したことを示す対象テストの固有診断（予定ID `ACK_PREFIX_MISSING`）を要求する。必須の子試験を使用する場合は固定IDごとに同様に照合する。パッケージの成否のみ、0件、skip、名前の不一致、ビルド失敗、タイムアウト、別のassertion失敗は判定に使えない。正常版と変異版を別checkoutで実行し、対象SHA、JSONL、stderr、終了コード、判定を一緒に保存する。[Go JSONテストイベント](https://pkg.go.dev/cmd/test2json)
 
 反例JSONは schema_version、model_sha、db_sha、actions、expected_prefixes、actual_prefix を含む。検査器が発行した履歴を入力として、独立した期待値と実装の復旧結果を比較する。
+
+企画の正式保留・再開は[全体計画の手順](next_project_plan.md#開発順序と開始判断)に従う。
 
 ## 予算、復旧、受入
 
