@@ -7,8 +7,7 @@ export CGO_ENABLED=1 GOTOOLCHAIN=local GOWORK=off
 go mod download all
 go mod verify
 result=$(mktemp -d)
-product=a075fb948dd35eed5b5db9da50444e006553f8ea
-python3 -B tools/verify_mvp.py demo --product-sha "$product" --output "$result/demo.json"
+python3 -B tools/verify_mvp.py demo --output "$result/demo.json"
 ```
 
 出力先は未作成の名前を指定する。スクリプトは対象SHAに対し `cmd`、`internal`、モジュール2ファイルと固定fixtureの差分を確認し、Goと同梱SQLiteのバージョンを照合する。 `--product-sha` を省略すると現在のHEADの製品ファイルを照合する。実行時は同じユーザー権限で `127.0.0.1` の空きポートを使い、ハブが表示した `listening` を待つ。クライアントA・Bをそれぞれ独立したCLIプロセスとして起動する。試行ごとに新規トークンを子プロセスの環境だけに渡す。出力には操作ID、世代ID、照合した人工データを含み、トークンやPC上の保存先は含めない。
