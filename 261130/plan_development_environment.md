@@ -1,13 +1,33 @@
 # 開発環境・スキルの導入計画
 
-2026-11-29のGitHub既定ブランチを固定して配布物を調査した。下表のリンクは調査版であり、実際の導入版はその時点の既知の問題・利用条件を確認して選ぶ。G0でプロジェクト・利用者・プラグイン同梱の各スコープを分け、クライアントの版、起動場所、認識した名前を記録する。`skills-lock.json` が記録するのはfrontend-designのみ。固定mainではyomiyasuも同梱し、Claude用リンクが同じ実体を参照する。remotion-best-practicesは260402配下の個別導入。現在の古いmainにはルートのyomiyasuがない。グローバルな導入状態はセッションで見える範囲以外は未確認。
+2026-11-29のGitHub既定ブランチを固定して配布物を調査した。下表のリンクは調査版であり、実際の導入版はその時点の既知の問題・利用条件を確認して選ぶ。G0でプロジェクト・利用者・プラグイン同梱の各スコープを分け、クライアントの版、起動場所、認識した名前を記録する。`skills-lock.json` が記録するのはfrontend-designのみ。基準main `f3c3bbd…` にはyomiyasuも同梱し、Claude用リンクが同じ実体を参照する。remotion-best-practicesは260402配下の個別導入。グローバルな導入状態はセッションで見える範囲以外は未確認。
+
+## G0で確認した実機環境
+
+以下は利用者が通常のVS Code Remote WSLターミナルで実測し、G0で確認した値。Codex実行環境の観測値とは区別する。WSLのメモリ割当、CPU利用構成、Windows・WSLのストレージ割当は現在の設定を維持する。
+
+| 項目 | 通常WSLでの利用者実測 | 判定・扱い |
+|---|---|---|
+| OS・CPU | Windows 11 build 10.0.26300.9974、Ubuntu 24.04.5 LTS、WSL2 kernel 6.18.58.1-microsoft-standard-WSL2、Ryzen 7 7700・16論理CPU | WSL2・CPUを確認済み |
+| メモリ | 物理32 GB、WSL割当15 GiB、使用1.3 GiB、available 13 GiB、swap 4 GiB・使用0 | 15 GiB・16論理CPUの構成を維持。available 3 GiB以上を暫定運用目安とする |
+| 空き容量 | WSL 1,007 GiB中926 GiB空き、Windows C: 1.9 TiB中約1.4 TiB空き | 環境・データ・重み合計30 GiB、Windows・WSL各50 GiB以上の空きを計画目安とする |
+| GPU | RTX 5070 Ti、VRAM 16,303 MiB、NVIDIA-SMI 615.78.05、KMD 617.42、CUDA UMD 13.4 | GPU認識済み。PyTorch GPU演算は未検証で、G3にて確認する |
+| GitHub・エディタ | 通常WSLのGitHub CLIはkenobixで認証済み。VS Code Remote WSLはUbuntu-24.04に接続済み | 接続を再設定しない。認証情報は記録しない |
+
+Codex実行環境ではWSL2/Ubuntuを確認した一方、GPUデバイスへのアクセスはOSに拒否され、`gh auth status` は未認証と報告された。これはCodexの隔離された実行環境の観測であり、通常WSLのGPU認識やGitHub CLI認証を否定しない。Codex環境からPyTorchのGPU演算は検証していない。再インストール、再認証、権限変更を行わない。利用者の通常WSL測定を実機の基準として採用する。
+
+G0時のCodex環境で確認できたツールはGit 2.43.0、GitHub CLI 2.45.0、Python 3.12.3、pip 24.0、Node.js 24.22.2、npm 11.19.1、Codex CLI 0.167.0、Ollama CLI 0.40.15、Docker CLI。Python venv機能は利用可能だった。Java、TLC、Go、PyTorchはCodex実行環境で未確認または未導入と判定され、Docker daemonとOllama serverは接続確認できていない。通常WSLでの同じツール一覧は未確認で、G1の開始前に利用者の通常WSLで必要分だけ確認する。Codex側の欠落を通常WSLに適用しない。
+
+G0で確認した既存スキルはリポジトリ内の`.agents/skills/frontend-design`と`.agents/skills/yomiyasu`で、`.claude/skills`のリンクは同じ実体を参照する。`remotion-best-practices`は`260402/`配下の個別スキルである。Codex system/plugin skillsはCodexセッション側の提供範囲で、リポジトリのスキルとして重複登録しない。利用者はCodex拡張の正常起動を確認済み。Claude CodeはCodex実行環境でCLIを確認できず、OpenCode CLIは同環境でログ書き込み制限により起動確認できなかった。これらの結果から通常WSL端末の導入状態や認識範囲は推定しない。
+
+G1の最小確認対象は、共通のGit・GitHub接続とVS Code Remote WSL上でのリポジトリ利用、System Verification用のJava・TLC・Go、MiniLM用のPython venv・対応するPyTorch・CUDA演算経路とする。正確なバージョンと組み合わせは通常WSLで事前確認して固定する。Docker、Node.js、Claude Code、OpenCode、ローカルLLMは両企画の必須要件ではない。G1では必要性が生じない限り導入しない。
 
 ## G1の手順
 
 1. S0でプロジェクトのAGENTS.md、Claudeの参照設定、既存リンク・lock・worktreeを照合する。基準mainのClaude設定にはsudo apt系の許可がある。外部スキルの試験ではこの設定を引き継がず、リポジトリの共通指示だけを参照する。
 2. S1で下表の「事前」から必要なものだけ選ぶ。最初はSuperpowersの2スキルまで。提供元、**完全SHA**、個別ディレクトリ、ライセンス、依存、hook、外部通信・書込み先をレビューする。スキル本文に含まれるコマンドも実行前の審査対象とする。
 3. S2で秘密のない使い捨て環境に限定導入し、小さな既知不具合の修正、回帰、範囲外書込みの拒否、別担当による再確認までを記録する。worktreeは作業分離用。隔離は実行環境の権限・マウント・通信で強制する。失敗時は追加分だけを外して元の作業手順で再確認する。
-4. S3でプロジェクト固有の実行ツールと参考スキルを選ぶ。スキルを実行エンジンの代用にしない。初期上限、停止条件、承認は[全体計画](next_project_plan.md)に従う。
+4. S3でプロジェクト固有の実行ツールと参考スキルを選ぶ。スキルを実行エンジンの代用にしない。共通ツール確認と共通設定は一度だけ行い、Java・TLC・GoとPython venv・PyTorch・CUDAのプロジェクト固有依存は別々にする。初期上限、停止条件、承認は[全体計画](next_project_plan.md)に従う。
 
 ## G1の受入
 
@@ -75,7 +95,7 @@ Superpowersの追加候補は test-driven-development、requesting-code-review�
 
 ## G3のGPU予備実験
 
-RTX 5070 Ti 16GBとWSL2は対象機の条件。Windows側ドライバを使うWSL2にLinux表示ドライバを重ねて導入しない。PyTorch 2.7の公式発表はBlackwell向けCUDA 12.8 wheelの提供実績を示す。実行時は対象Python・OS・ドライバでサポートされる公式wheelを固定し、認識、演算、数値・性能を別々に記録する。[NVIDIA WSLガイド](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)・[PyTorch公式リリース](https://pytorch.org/blog/pytorch-2-7/)
+RTX 5070 Ti 16GBとWSL2、`nvidia-smi`でのGPU認識は通常WSLで確認済み。PyTorch GPU演算は未検証で、G3で確認する。Windows側ドライバを使うWSL2にLinux表示ドライバを重ねて導入しない。PyTorch 2.7の公式発表はBlackwell向けCUDA 12.8 wheelの提供実績を示す。実行時は対象Python・OS・ドライバでサポートされる公式wheelを固定し、認識、演算、数値・性能を別々に記録する。[NVIDIA WSLガイド](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)・[PyTorch公式リリース](https://pytorch.org/blog/pytorch-2-7/)
 
 | 段階 | 予定する試験 | 次へ進める証跡 |
 |---|---|---|
@@ -83,7 +103,7 @@ RTX 5070 Ti 16GBとWSL2は対象機の条件。Windows側ドライバを使うWS
 | G3.2 | 合成IDのみの小モデルでFP32のforward/backward・更新、対応時はBF16と比較。`pytest -q tests/test_gpu_smoke.py` を予備実験用ディレクトリに用意 | 下記のFP32照合と、採用するdtypeの照合に合格。失敗時は原因と結果を残し、構成変更後に再検証 |
 | G3.3 | 同じ設定で5〜15分測定し、GPU同期、VRAM、tokens/s、保存時間、温度・電力の観測可否を記録 | 収まる系列長・batch・実効batchと上限を得る。不足時は縮小 |
 | G3.4 | 短時間上限で協調停止、強制終了時の前版保持、checkpointの復元を試す | 連続runと再開後のサンプル位置・状態を照合。長時間runは合格まで保留 |
-| G3.5 | 実測からトークン予算と評価・保存を含む所要時間を算出 | 実機・データ・版・予算・未測定項目と判断を記録。G3不合格でもV0へ進める |
+| G3.5 | 実測からトークン予算と評価・保存を含む所要時間を算出 | 実機・データ・版・予算・未測定項目と判断を記録。G3不合格でも形式検証V0とMiniLM L0・L1のCPU範囲へ進める |
 
 ### 数値の受入
 
