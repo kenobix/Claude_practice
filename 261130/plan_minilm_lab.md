@@ -1,5 +1,7 @@
 # MiniLM Lab 開発計画
 
+本企画はブランチ `feat/minilm-lab`、worktree `~/projects/Claude_practice-261202` で進め、書き込み範囲を `261202/` に限る。形式検証とはworktreeと固有依存を分け、共通ファイルは同時に変更しない。Python venv・PyTorch・CUDAは本企画の専用環境に置く。
+
 小規模なdecoder-only言語モデルを初期重みから学習し、計算予算内で評価・推論まで再現する。既存の予測モデル配信、RAG、ローカルLLMの利用から、語彙・因果マスク・損失・生成時のメモリを作る段階へ進む。企画名は既存の蒸留モデルの再現を指さない。構成の参考は[nanoGPT](https://github.com/karpathy/nanoGPT)、小規模モデルの学習実験は[TinyStories](https://arxiv.org/abs/2305.07759)。論文の結果を本機の目標値に流用しない。
 
 ## データの流れと境界
@@ -12,11 +14,13 @@ src/minilm/ に下表のモジュール、configs/ にseed、語彙、層数、�
 
 | 工程・開始条件 | 予定ファイルと実行手順 | 期待結果・保存する証跡 |
 |---|---|---|
-| L0・V4受入、データ利用範囲確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
-| L1・L0合格 | model.pyで埋込み、位置、masked self-attention、MLP、残差、正規化、語彙射影を接続。`pytest -q tests/test_model.py` | 未来のIDを変えて過去logitsが不変。参照attentionとのFP32照合は暫定 atol=1e-5、rtol=1e-4。固定32系列以内で平均train lossが初期値の50%以下。GPU照合はG3合格後。パラメータ数は重複なしの実要素数を記録 |
-| L2・L1とG3全体の合格、予算承認。採用構成でG3.2〜G3.4を再確認 | train.pyで混合精度、勾配蓄積、評価、協調停止を追加。`pytest -q tests/test_resume.py` の後 `python -m minilm.train --config configs/pilot.json`。pilot実測で再見積もり | CPU決定的fixtureで連続N stepと途中再開のstep・サンプル順・重みが一致。GPU誤差は対照runで事前登録。NaN・時間切れ・容量不足時の保存版と停止理由を確認。初回は100万学習tokenまたは2時間の早い方で停止。追加学習はpilot結果と予算を再承認してから実施 |
+| L0・G1受入、G2の正式保留記録、G3の合否記録、データ利用範囲の確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。形式検証V4には依存しない。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
+| L1・L0合格 | model.pyで埋込み、位置、masked self-attention、MLP、残差、正規化、語彙射影を接続。`pytest -q tests/test_model.py` | 未来のIDを変えて過去logitsが不変。参照attentionとのFP32照合は暫定 atol=1e-5、rtol=1e-4。固定32系列以内で平均train lossが初期値の50%以下。パラメータ数は重複なしの実要素数を記録。G3合格後のGPU照合を終えてからL1の正式受入を判定 |
+| L2・G3全体の合格、L1合格、採用構成でのG3.2〜G3.4再確認、個別学習枠の承認 | train.pyで混合精度、勾配蓄積、評価、協調停止を追加。`pytest -q tests/test_resume.py` の後 `python -m minilm.train --config configs/pilot.json`。pilot実測で再見積もり | CPU決定的fixtureで連続N stepと途中再開のstep・サンプル順・重みが一致。GPU誤差は対照runで事前登録。NaN・時間切れ・容量不足時の保存版と停止理由を確認。初回は100万学習tokenまたは2時間の早い方で停止。追加学習はpilot結果と予算を再承認してから実施 |
 | L3・有効なcheckpoint | evaluate.pyで固定validationを使って候補を選ぶ。初期重みとtrain由来unigramも比較し、設定と最終候補を凍結して `python -m minilm.evaluate --run runs/accepted --split test` | 負の対数尤度の総和÷有効予測token数の自然指数がPPL。空分母はエラー。同一Tokenizer・同一testで学習後の平均lossが初期重みより低ければ合格。改善なしは試験結果として報告し、学習成果の受入は保留。ベースラインとの差、件数、予算、固定生成例を保存 |
 | L4・L3凍結 | generate.pyでgreedy、終了条件、KV Cache、混在長batchの順。`pytest -q tests/test_generate.py` と `python -m minilm.generate --config configs/bench.json` | 同じ重み・入力・dtypeで各位置のlogitsが登録誤差内。greedy固定例と単独/batch生成が一致。同点付近の差は許容差内か別途調査。EOS、空入力、入力＋生成がcontext上限以下・超過の場合、容量超過を試験 |
+
+G3が不合格でもL0とL1のCPU試験は進められる。CPU試験を終えた時点ではL1の一部完了と記録し、G3の再検証合格後にGPU照合を行う。L2は表の開始条件がすべてそろってから開始する。企画の正式保留・再開は[全体計画の手順](next_project_plan.md#開発順序と開始判断)に従う。
 
 ## 比較の目的と最終testの扱い
 
@@ -32,4 +36,4 @@ G3は小構成から始める（提案は4層・幅256・4 heads・系列128）�
 
 checkpointはモデル、optimizer、scheduler、使用時のscaler、CPU/GPU乱数、sampler位置、データ・語彙hashを更新境界で一時保存し、検証後に原子的に切り替える。前版を保持する。書込み中断・不一致・非有限勾配を注入し、最後の正常版から再開する。信頼できる自作checkpointだけを読み、外部の任意コード・pickleを実行しない。
 
-推論はウォームアップ後にGPUを同期し、入力長・生成長・batch・試行数をそろえ、prompt長32/128/256、生成32/64、batch 1/2/4のうちcontextとVRAM内の条件を選ぶ。各条件はウォームアップ3回、測定10回を初期案とする。TTFT（最初のtokenまで）、TPOT（2 token目以降の平均間隔）、tokens/s、VRAMと全試行値を保存し、少数のp95は参考値とする。誤差超過時は参照版に戻す。150〜300作業時間案、機器利用は[全体予算](next_project_plan.md)。短縮はモデル幅・実験条件数から行う。デモは短い学習の中断と再開、損失表、同一入力のcache比較。ML担当が実装し、別のGPU・MLレビュアーが固定SHAと原ログから分母、リーク、誤差、再開を追試する。カーネル開発はG7で律速箇所が一演算に特定できた場合に判断する。[R13–R23](risk_register.md)
+推論はウォームアップ後にGPUを同期し、入力長・生成長・batch・試行数をそろえ、prompt長32/128/256、生成32/64、batch 1/2/4のうちcontextとVRAM内の条件を選ぶ。各条件はウォームアップ3回、測定10回を初期案とする。TTFT（最初のtokenまで）、TPOT（2 token目以降の平均間隔）、tokens/s、VRAMと全試行値を保存し、少数のp95は参考値とする。誤差超過時は参照版に戻す。150〜300作業時間の計画見積もり、機器利用は[全体予算](next_project_plan.md)に従う。G3不合格時はL0・L1のCPU範囲まで実施できるが、L2のGPU学習は行わない。短縮はモデル幅・実験条件数から行う。デモは短い学習の中断と再開、損失表、同一入力のcache比較。ML担当が実装し、別のGPU・MLレビュアーが固定SHAと原ログから分母、リーク、誤差、再開を追試する。カーネル開発はG7で律速箇所が一演算に特定できた場合に判断する。[R13–R23](risk_register.md)
