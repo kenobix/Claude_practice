@@ -16,11 +16,11 @@
 
 Codex実行環境ではWSL2/Ubuntuを確認した一方、GPUデバイスへのアクセスはOSに拒否され、`gh auth status` は未認証と報告された。これはCodexの隔離された実行環境の観測であり、通常WSLのGPU認識やGitHub CLI認証を否定しない。Codex環境からPyTorchのGPU演算は検証していない。再インストール、再認証、権限変更を行わない。利用者の通常WSL測定を実機の基準として採用する。
 
-G0時のCodex環境で確認できたツールはGit 2.43.0、GitHub CLI 2.45.0、Python 3.12.3、pip 24.0、Node.js 24.22.2、npm 11.19.1、Codex CLI 0.167.0、Ollama CLI 0.40.15、Docker CLI。Python venv機能は利用可能だった。Java、TLC、Go、PyTorchはCodex実行環境で未確認または未導入と判定され、Docker daemonとOllama serverは接続確認できていない。通常WSLでの同じツール一覧は未確認で、G1の開始前に利用者の通常WSLで必要分だけ確認する。Codex側の欠落を通常WSLに適用しない。
+G0時のCodex環境で確認できたツールはGit 2.43.0、GitHub CLI 2.45.0、Python 3.12.3、pip 24.0、Node.js 24.22.2、npm 11.19.1、Codex CLI 0.167.0、Ollama CLI 0.40.15、Docker CLI。Python venv機能は利用可能だった。Java、TLC、Go、PyTorchはCodex実行環境で未確認または未導入と判定され、Docker daemonとOllama serverは接続確認できていない。通常WSLでの同じツール一覧は未確認で、G1で必要なツールの導入状況を利用者の通常WSLで確認する。Codex側の欠落を通常WSLに適用しない。
 
 G0で確認した既存スキルはリポジトリ内の`.agents/skills/frontend-design`と`.agents/skills/yomiyasu`で、`.claude/skills`のリンクは同じ実体を参照する。`remotion-best-practices`は`260402/`配下の個別スキルである。Codex system/plugin skillsはCodexセッション側の提供範囲で、リポジトリのスキルとして重複登録しない。利用者はCodex拡張の正常起動を確認済み。Claude CodeはCodex実行環境でCLIを確認できず、OpenCode CLIは同環境でログ書き込み制限により起動確認できなかった。これらの結果から通常WSL端末の導入状態や認識範囲は推定しない。
 
-G1では、共通のGit・GitHub接続とVS Code Remote WSL上でのリポジトリ利用、System Verification用のJava・TLC・Go、MiniLM用のPython venvとGPU対応PyTorch配布物・CUDA関連依存の版を確認する。正確な版と組み合わせは通常WSLで事前確認して固定する。GPU演算、数値比較、性能、停止・再開はG3で判定する。Docker、Node.js、Claude Code、OpenCode、ローカルLLMは両企画の必須要件ではない。G1では必要性が生じない限り導入しない。
+G1では共通のGit・GitHub接続とVS Code Remote WSL上でのリポジトリ利用を確認する。G1に必要なツールと依存は、この工程で通常WSLの構成を確認し、正確な版と組み合わせを選んで固定する。System Verification用のJava・TLC・Go、MiniLM用のPython venvとGPU対応PyTorch配布物・CUDA関連依存も含む。後続工程で初めて必要になるツールは、その工程で版を選ぶ。GPU演算、数値比較、性能、停止・再開はG3で判定する。Docker、Node.js、Claude Code、OpenCode、ローカルLLMは両企画で任意とする。
 
 WindowsとWSLの空きをそれぞれ確認し、新規書込みにより片方でも50 GiB未満になる見込みなら、その書込みを停止する。合計30 GiBの見積もりや容量異常への対応は[全体計画](next_project_plan.md#暫定予算と停止条件)と[R10](risk_register.md)に従う。
 
@@ -47,7 +47,9 @@ G0の受入、計画の独立レビュー・利用者承認・main統合の後�
 
 表中の「単体配置」は対象の固定SHAをcheckoutした読み取り用ソースから監査した個別スキルディレクトリ全体を、空の専用環境に `cp -R "$REVIEWED_SKILL" "$PROJECT_SKILLS/$NAME"` で配置する方法。依存するscripts・通知・ライセンスを含め、個別配置を提供元が想定しない場合は資料参照に留める。復旧は追加前のスナップショットに戻して一覧と既知fixtureを再照合する。プラグインのディレクトリをスキルとしてコピーしない。
 
-CLIの `$VER` はG0で承認した正確なリリース版で、SHAとリリース成果物の対応・チェックサムを記録して初めて使用する。npmは専用ディレクトリで `npm install --save-exact PACKAGE@"$VER"`、Pythonは専用venvで `python -m pip install PACKAGE=="$VER"`。依存を含むlock・hashを記録し、再現時はその版を使う。撤去は専用環境を廃棄する。MCPは接続登録・認証も解除する。普通のCLIは3クライアントいずれも許可されたshellから利用する設計であり、ネイティブ統合は前提にしない。外部スキルの移植性はクライアント別の起動試験まで未確認。表の「未」は基準リポジトリに当該追加物がない意味で、利用端末全体の判定ではない。
+ツールを導入する前に、対象工程で正確なリリース版、提供元、実行環境との互換性、ライセンス、依存、必要な権限を確認し、必要な利用者承認を得る。リリース成果物とソースSHAの対応を確認して記録する。チェックサムを照合し、照合した値を依存の固定に使うlock・hashとともに記録する。確認の根拠や必要な承認が不足している場合や、任意ツールの用途がない場合は導入しない。
+
+CLIの `$VER` には対象工程で選定し、上記の確認と必要な承認が済んだ正確なリリース版を指定する。npmは専用ディレクトリで `npm install --save-exact PACKAGE@"$VER"`、Pythonは専用venvで `python -m pip install PACKAGE=="$VER"`。再現時は記録した版と依存を使う。撤去は専用環境を廃棄する。MCPは接続登録・認証も解除する。普通のCLIは3クライアントいずれも許可されたshellから利用する設計であり、ネイティブ統合は前提にしない。外部スキルの移植性はクライアント別の起動試験まで未確認。表の「未」は基準リポジトリに当該追加物がない意味で、利用端末全体の判定ではない。
 
 | 提供元・調査版／個別名 | 種別・時期・状態 | 用途、導入・権限、確認と代替 | 許諾の手掛かり |
 |---|---|---|---|
@@ -66,7 +68,7 @@ CLIの `$VER` はG0で承認した正確なリリース版で、SHAとリリー�
 | [harbor-framework/harbor](https://github.com/harbor-framework/harbor/tree/cf4bd0043f4e3a91847edf1b799343caf74cf182) · harbor | 実行CLI・必要時・未 | G2拡張。venvにharborを固定。VM・コンテナ・APIへの権限は環境ごとに制限。秘密なしfixtureで採点器分離を試験。手動台本で代替 | Apache-2.0 |
 | [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo/tree/42ee857e75b63b8423b58beaa24ba0bc9f07602c) · promptfoo | 評価CLI・必要時・未 | 応答の比較。npmのpromptfooを固定。ローカルfixtureで期待値を照合し外部provider呼出・テレメトリを審査。pytestで代替 | MIT |
 | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli/tree/dc5f4d5616ab5a28ded12fd7101a4d49bd59a820) · playwright-cli | ブラウザCLI・必要時・未 | 将来のUI。npmの@playwright/cliを固定。専用ブラウザプロファイルでローカル画面だけ確認。認証情報の流用を避ける。手動デモで代替 | Apache-2.0 |
-| [tlaplus/tlaplus](https://github.com/tlaplus/tlaplus/tree/40a7882d69f4d99c29b431d53345417a17812625) · TLC、SANY | 検査器・着手時・未 | V0。公式releaseのtla2tools.jarを取得しhash確認。Javaのクラスパスに限定配置し正常・変異を検査。撤去はJARの参照解除。未導入時は仕様レビューまで | MIT |
+| [tlaplus/tlaplus](https://github.com/tlaplus/tlaplus/tree/40a7882d69f4d99c29b431d53345417a17812625) · TLC、SANY | 検査器・G1・未 | G1で公式リリースのtla2tools.jarを選び、導入前の確認・承認手順に従ってJavaのクラスパスに限定配置する。形式検証で正常・変異を検査する。撤去はJARの参照解除。未導入時は仕様レビューまで | MIT |
 | [Z3Prover/z3](https://github.com/Z3Prover/z3/tree/e607aa75782e0b281415073ea676a1bfd58720d1) · Z3、z3-solver | SMT・見送り・未 | V拡張。venvにz3-solverを固定。小さな矛盾式がunsatになることを確認。資源上限を付け、有限モデルはTLCで代替 | MIT（LICENSE.txt） |
 | [google/or-tools](https://github.com/google/or-tools/tree/bf6d356392ad4230ae55230a2256407aa0de84a8) · OR-Tools、CP-SAT | ソルバー・着手時・未 | O3。venvにortoolsを固定。ネイティブwheelと依存を検査。極小最適値で総当たりと照合。未導入時はO1まで | Apache-2.0 |
 | [anthropics/skills](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba) · frontend-design | 既存スキル・必要時・ルート同梱 | 将来のUI。再配置不要。既存リンクとライセンスを確認し、静的デモで利用。既存ページの様式で代替 | 対象スキル Apache-2.0 |
