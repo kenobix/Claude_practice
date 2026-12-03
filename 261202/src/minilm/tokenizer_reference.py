@@ -1,10 +1,11 @@
 """Compare the local tokenizer to the pinned Hugging Face implementation."""
 
+from collections.abc import Sequence
 from time import perf_counter
 
 from tokenizers import Regex, Tokenizer, decoders
 from tokenizers.models import BPE
-from tokenizers.pre_tokenizers import ByteLevel, Sequence, Split
+from tokenizers.pre_tokenizers import ByteLevel, Sequence as PreTokenizerSequence, Split
 from tokenizers.trainers import BpeTrainer
 
 from minilm.tokenizer import BYTE_OFFSET, PIECE_PATTERN, SPECIAL_IDS, ByteBPE
@@ -21,7 +22,7 @@ _SPECIAL_SYMBOLS = {chr(0xE000 + token_id): token_id for token_id in SPECIAL_IDS
 
 def byte_level_tokenizer(model: BPE) -> Tokenizer:
     tokenizer = Tokenizer(model)
-    tokenizer.pre_tokenizer = Sequence([
+    tokenizer.pre_tokenizer = PreTokenizerSequence([
         Split(Regex(PIECE_PATTERN), behavior="isolated"),
         ByteLevel(add_prefix_space=False, use_regex=False),
     ])
@@ -37,7 +38,7 @@ def from_merge_table(local: ByteBPE) -> Tokenizer:
 
 
 def compare(
-    local: ByteBPE, reloaded: ByteBPE, texts: list[str], vocab_size: int, min_pair_frequency: int,
+    local: ByteBPE, reloaded: ByteBPE, texts: Sequence[str], vocab_size: int, min_pair_frequency: int,
 ) -> dict:
     reference = from_merge_table(local)
     local_count = byte_count = 0

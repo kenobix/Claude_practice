@@ -2,7 +2,7 @@
 
 小規模なdecoder-only言語モデルを初期重みから学習し、データ分割、評価、テキスト生成をローカルで再現する実験です。[承認済み開発計画](../261130/plan_minilm_lab.md)を実装と受入の基準にします。
 
-L0のデータ分割とTokenizerを実装し、技術試験に合格しました。独立確認と正式受入を待っています。データの利用範囲は[データ候補](docs/data_candidates.md)、実測とハッシュは[作業記録](work_log.md)、試験結果は[受入記録](docs/acceptance.md)にあります。
+L0のデータ分割とTokenizerを実装し、技術試験に合格しました。学習入力の来歴確認を追加し、独立再レビューと正式受入を待っています。データの利用範囲は[データ候補](docs/data_candidates.md)、実測とハッシュは[作業記録](work_log.md)、試験結果は[受入記録](docs/acceptance.md)にあります。
 
 ## L0の再現
 
@@ -33,6 +33,8 @@ mkdir -p artifacts
 ## データとTokenizer
 
 `manifest.jsonl` は本文を省き、文書ID、取得版、利用範囲、正規化方式、ハッシュ、重複グループ、splitを記録します。本文は `train/documents.jsonl`、`evaluation/validation/documents.jsonl`、`evaluation/test/documents.jsonl` に分けます。Tokenizerの学習コマンドにはtrainのファイルだけを渡します。
+
+学習コマンドはtrainファイルと同じデータセットのルートにある `manifest.jsonl` を読み、両ファイルを承認済みの固定SHA-256と照合します。照合済みのtrainのバイト列から読み取った本文を学習に使います。どちらかのSHA-256が異なる場合は学習前に停止します。
 
 本文は改行をLFにそろえ、NFCに正規化します。重複判定では別にNFKC、casefold、空白の圧縮を適用します。完全一致、文字5-gram集合のJaccard類似度が4/5以上の文書、同一原文の派生文書をグループにまとめます。グループIDとsplit用seedから80/10/10の比率を目安に割り当てます。
 

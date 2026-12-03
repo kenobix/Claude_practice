@@ -11,7 +11,8 @@ import re
 import tempfile
 from time import perf_counter
 
-from minilm.data import SPLIT_PATHS, json_line, sha256
+from minilm.data import json_line, sha256
+from minilm.training_input import read_approved_training_input
 
 
 SPECIAL_IDS = {"<pad>": 0, "<bos>": 1, "<eos>": 2}
@@ -177,28 +178,6 @@ def train(texts: Iterable[str], vocab_size: int, min_pair_frequency: int = 2) ->
     return ByteBPE(merges)
 
 
-def read_train_file(path: Path) -> tuple[list[str], str]:
-    path = path.resolve(strict=True)
-    train_suffix = SPLIT_PATHS["train"].parts
-    if path.parts[-len(train_suffix):] != train_suffix:
-        raise ValueError("expected the train/documents.jsonl path")
-    payload = path.read_bytes()
-    texts = []
-    document_ids = set()
-    for line_number, line in enumerate(payload.splitlines(), 1):
-        row = json.loads(line)
-        if row.get("split") != "train":
-            raise ValueError(f"line {line_number}: expected train split")
-        text = row["text"]
-        if sha256(text.encode("utf-8")) != row.get("content_sha256"):
-            raise ValueError(f"line {line_number}: text SHA-256 differs")
-        if row["document_id"] in document_ids:
-            raise ValueError(f"line {line_number}: duplicate document ID")
-        document_ids.add(row["document_id"])
-        texts.append(text)
-    return texts, sha256(payload)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -208,7 +187,8 @@ def main() -> None:
     args = parser.parse_args()
 
     config = json.loads(args.config.read_bytes())
-    texts, train_sha256 = read_train_file(args.train)
+    training_input = read_approved_training_input(args.train)
+    texts = training_input.texts
     started = perf_counter()
     tokenizer = train(texts, config["vocab_size"], config["min_pair_frequency"])
     train_seconds = perf_counter() - started
@@ -221,7 +201,8 @@ def main() -> None:
 
         report = {
             "train_documents": len(texts),
-            "train_sha256": train_sha256,
+            "manifest_sha256": training_input.manifest_sha256,
+            "train_sha256": training_input.train_sha256,
             "tokenizer_sha256": sha256(staged.read_bytes()),
             "vocab_size": tokenizer.vocab_size,
             "train_seconds": train_seconds,

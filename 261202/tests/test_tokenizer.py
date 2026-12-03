@@ -1,10 +1,12 @@
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 import pytest
 
-from minilm.tokenizer import BASE_SIZE, BYTE_OFFSET, SPECIAL_IDS, ByteBPE, read_train_file, train
+from minilm import tokenizer, training_input
+from minilm.tokenizer import BASE_SIZE, BYTE_OFFSET, SPECIAL_IDS, ByteBPE, train
 from minilm.tokenizer_reference import from_merge_table
 
 
@@ -99,25 +101,126 @@ def test_l0_tokenizer_refuses_eval_path_before_read(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "read_bytes", reject_read)
     with pytest.raises(ValueError, match="expected the train/documents.jsonl path"):
-        read_train_file(evaluation)
+        training_input.read_approved_training_input(evaluation)
     with pytest.raises(ValueError, match="expected the train/documents.jsonl path"):
-        read_train_file(train_alias)
+        training_input.read_approved_training_input(train_alias)
 
 
-def test_l0_tokenizer_rejects_non_train_rows_and_changed_text(tmp_path):
-    path = tmp_path / "train" / "documents.jsonl"
-    path.parent.mkdir()
-    digest = hashlib.sha256(b"story").hexdigest()
-    row = {"document_id": "x", "split": "train", "content_sha256": digest, "text": "story"}
-    path.write_text(json.dumps(row) + "\n")
-    texts, file_hash = read_train_file(path)
-    assert texts == ["story"]
-    assert file_hash == hashlib.sha256(path.read_bytes()).hexdigest()
+def _write_rows(path, *rows):
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
-    path.write_text(json.dumps({**row, "split": "test"}) + "\n")
-    with pytest.raises(ValueError, match="expected train split"):
-        read_train_file(path)
 
-    path.write_text(json.dumps({**row, "text": "edited"}) + "\n")
-    with pytest.raises(ValueError, match="text SHA-256 differs"):
-        read_train_file(path)
+def _document(document_id, text, split):
+    return {
+        "document_id": document_id,
+        "split": split,
+        "content_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "text": text,
+    }
+
+
+@pytest.fixture
+def approved_train(tmp_path, monkeypatch):
+    train_path = tmp_path / "train" / "documents.jsonl"
+    train_path.parent.mkdir()
+    train_row = _document("train-1", "approved story", "train")
+    test_row = _document("test-1", "held-out story", "test")
+    _write_rows(train_path, train_row)
+    manifest = tmp_path / "manifest.jsonl"
+    _write_rows(manifest, *({key: row[key] for key in (
+        "document_id", "split", "content_sha256",
+    )} for row in (train_row, test_row)))
+    monkeypatch.setattr(training_input, "APPROVED_MANIFEST_SHA256", hashlib.sha256(manifest.read_bytes()).hexdigest())
+    monkeypatch.setattr(training_input, "APPROVED_TRAIN_SHA256", hashlib.sha256(train_path.read_bytes()).hexdigest())
+    return train_path
+
+
+def test_l0_tokenizer_rejects_non_train_rows_and_changed_text(approved_train, monkeypatch):
+    # Pin these malformed fixture bytes to exercise row validation after digest checking.
+    for row, expected in (
+        (_document("train-1", "approved story", "test"), "expected train split"),
+        ({**_document("train-1", "approved story", "train"), "text": "edited"}, "text SHA-256 differs"),
+    ):
+        _write_rows(approved_train, row)
+        monkeypatch.setattr(
+            training_input, "APPROVED_TRAIN_SHA256", hashlib.sha256(approved_train.read_bytes()).hexdigest(),
+        )
+        with pytest.raises(ValueError, match=expected):
+            training_input.read_approved_training_input(approved_train)
+
+
+@pytest.fixture
+def cli_output(tmp_path, approved_train, monkeypatch):
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"vocab_size": BASE_SIZE + 1, "min_pair_frequency": 1}))
+    output = tmp_path / "tokenizer.json"
+    monkeypatch.setattr(sys, "argv", [
+        "minilm.tokenizer", "--config", str(config), "--train", str(approved_train), "--output", str(output),
+    ])
+    return output
+
+
+@pytest.fixture
+def forbid_learning(monkeypatch):
+    def unexpected_training(*args, **kwargs):
+        pytest.fail("training started on unapproved input")
+
+    monkeypatch.setattr(tokenizer, "train", unexpected_training)
+
+
+def test_l0_train_provenance_accepts_approved_train(approved_train, cli_output, capsys):
+    tokenizer.main()
+    report = json.loads(capsys.readouterr().out)
+    assert report["train_documents"] == 1
+    assert report["manifest_sha256"] == hashlib.sha256(
+        (approved_train.parent.parent / "manifest.jsonl").read_bytes(),
+    ).hexdigest()
+    assert report["train_sha256"] == hashlib.sha256(approved_train.read_bytes()).hexdigest()
+    result = ByteBPE.load(cli_output)
+    assert result.decode(result.encode("approved story")) == "approved story"
+
+
+def test_l0_train_provenance_rejects_eval_mislabeled_as_train(approved_train, cli_output, forbid_learning):
+    _write_rows(approved_train, _document("test-1", "held-out story", "train"))
+    with pytest.raises(ValueError, match="train SHA-256 differs from approved input"):
+        tokenizer.main()
+    assert not cli_output.exists()
+
+
+def test_l0_train_provenance_rejects_modified_train(approved_train, cli_output, forbid_learning):
+    _write_rows(approved_train, _document("train-1", "edited story", "train"))
+    with pytest.raises(ValueError, match="train SHA-256 differs from approved input"):
+        tokenizer.main()
+    assert not cli_output.exists()
+
+
+def test_l0_train_provenance_rejects_modified_manifest(approved_train, cli_output, forbid_learning):
+    manifest = approved_train.parent.parent / "manifest.jsonl"
+    manifest.write_bytes(manifest.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="manifest SHA-256 differs from approved input"):
+        tokenizer.main()
+    assert not cli_output.exists()
+
+
+def test_l0_train_provenance_trains_from_verified_snapshot(approved_train, cli_output, monkeypatch):
+    reads = 0
+    original_read = Path.read_bytes
+    actual_train = tokenizer.train
+
+    def replace_after_read(path):
+        nonlocal reads
+        payload = original_read(path)
+        if path == approved_train:
+            reads += 1
+            _write_rows(path, _document("test-1", "held-out story", "train"))
+        return payload
+
+    def verify_training_input(texts, *args):
+        assert texts == ("approved story",)
+        return actual_train(texts, *args)
+
+    monkeypatch.setattr(Path, "read_bytes", replace_after_read)
+    monkeypatch.setattr(tokenizer, "train", verify_training_input)
+    tokenizer.main()
+    assert reads == 1
+    assert cli_output.is_file()
