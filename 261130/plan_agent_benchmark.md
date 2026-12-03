@@ -1,6 +1,6 @@
 # Agent Benchmark Lab 開発計画
 
-G2は任意の予備評価で、今回はG1受入後に保留理由と再開条件を正式に記録し、G3へ進む。以下の手順は、保留を解除し、利用者から別途開始承認を得た場合に適用する。2エージェントが同じ3課題を終えるまでの結果と費用を記録し、反復評価に投資する価値を判断する。第1期CI Runnerのfixture実行・期限・結果保存を参考にする。既存workerは管理された固定fixtureを実行する設計なので、生成された任意の差分をそのまま渡さない。[全体計画](next_project_plan.md#開発順序と開始判断)・[CI Runner設計](https://github.com/kenobix/Claude_practice/blob/e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa/261117/ci_runner/docs/design.md)
+G2は任意の予備評価で、今回はG1受入後に正式保留とした。 [保留理由と再開条件](work_log.md#g2-agent-benchmarkの正式保留2026-12-03)以下の手順は、保留を解除し、利用者から別途開始承認を得た場合に適用する。G1の通常開発の受入はB0の認証・実行・採点境界の確認を代替しない。2エージェントが同じ3課題を終えるまでの結果と費用を記録し、反復評価に投資する価値を判断する。第1期CI Runnerのfixture実行・期限・結果保存を参考にする。既存workerは管理された固定fixtureを実行する設計なので、生成された任意の差分をそのまま渡さない。[全体計画](next_project_plan.md#開発順序と開始判断)・[CI Runner設計](https://github.com/kenobix/Claude_practice/blob/e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa/261117/ci_runner/docs/design.md)
 
 ## 予備評価の手順
 

@@ -1,6 +1,6 @@
 # System Verification Lab 開発計画
 
-本企画はブランチ `feat/system-verification`、worktree `~/projects/Claude_practice-261201` で進め、書き込み範囲を `261201/` に限る。MiniLMとはworktreeと固有依存を分け、共通ファイルは同時に変更しない。既存DBエンジンの変異・回帰試験は専用の試験用checkoutで行い、このworktree内の既存プロジェクトを変更しない。
+本企画はブランチ `feat/system-verification`、worktree `~/projects/Claude_practice-261201` で進め、書き込み範囲を `261201/` に限る。MiniLMとはworktreeと固有依存を分け、共通ファイルは同時に変更しない。既存DBエンジンの変異・回帰試験は専用の試験用checkoutで行い、このworktree内の既存プロジェクトを変更しない。通常開発とレビュー済みの固定DB試験には[共通の運用手順](g1_environment_runbook.md#実運用と後続工程)を適用する。信頼できないコードを自動実行する場合は、その作業の前に必要な隔離を検証する。
 
 単一writerのDBが成功応答を返した更新について、プロセス停止後に許される復旧結果を列挙する。第1期では選んだ入出力障害をGoで試験した。今回は有限モデルの全到達状態を調べ、反例をGoの試験入力に戻す。対象は固定版の[耐久性仕様](https://github.com/kenobix/Claude_practice/blob/e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa/261118/kv-engine/docs/durability.md)、[更新処理](https://github.com/kenobix/Claude_practice/blob/e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa/261118/kv-engine/internal/engine/disk_linux.go)、[復旧走査](https://github.com/kenobix/Claude_practice/blob/e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa/261118/kv-engine/internal/recovery/scan.go)。
 
@@ -16,7 +16,7 @@
 
 | 工程 | ファイルと実行順 | 合格を示す観測 |
 |---|---|---|
-| V0 | G1受入、G2の正式保留記録、G3の合否記録後に開始する。G3不合格でも開始できる。docs/mapping.md に順序・エラー・応答境界と実装箇所を対応付け、専用の試験用checkoutのkv-engineで `go test ./internal/engine ./internal/recovery` | 基準試験成功。仕様とコードの不一致は解決までV1保留 |
+| V0 | G1受入、G2の正式保留記録、G3の合否記録後、共通準備の統合SHAと利用者の開始承認を確認して開始する。G3不合格でも開始できる。docs/mapping.md に順序・エラー・応答境界と実装箇所を対応付け、専用の試験用checkoutのkv-engineで `go test ./internal/engine ./internal/recovery` | 基準試験成功。仕様とコードの不一致は解決までV1保留 |
 | V1 | spec/Durability.tla に Init、Next、型・履歴・復旧不変条件、spec/Small.cfg に有限定数と検査項目を記す。spec/ で `java -cp "$TLA_JAR" tla2sany.SANY Durability.tla` | 初期状態が成立。空DB、上書き、削除、未応答操作の残存を手で追った期待例と一致 |
 | V2 | spec/ で `timeout 10m java -Xmx4g -cp "$TLA_JAR" tlc2.TLC -workers 2 -config Small.cfg Durability`。状態数、深さ、時間、deadlockを保存 | 全探索完了、予期しないdeadlock・不変条件違反0。意図した終端には終了遷移を置く。別設定で「応答後復旧には到達しない」を検査し、予想した反例で到達を示す |
 | V3 | spec/Mutant.tla でappend完了前の成功応答を許す。書込み前に停止する同一プロセス障害モデルで正常版と比較。fixtures/early-ack.json に反例を保存 | 耐久性不変条件が破れ、成功通番が復旧prefixにない。構文失敗や別の違反は不合格 |
