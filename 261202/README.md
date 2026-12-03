@@ -2,7 +2,22 @@
 
 小規模なdecoder-only言語モデルを初期重みから学習し、データ分割、評価、テキスト生成をローカルで再現する実験です。[承認済み開発計画](../261130/plan_minilm_lab.md)を実装と受入の基準にします。
 
-L0のデータ分割とTokenizerを実装し、技術試験に合格しました。学習入力の来歴確認を追加し、独立再レビューと正式受入を待っています。データの利用範囲は[データ候補](docs/data_candidates.md)、実測とハッシュは[作業記録](work_log.md)、試験結果は[受入記録](docs/acceptance.md)にあります。
+L0は独立再レビューを経て正式受入済みです。L1はモデル実装、必須CPU試験、GPUのFP32照合まで完了しました。L1の独立確認と正式受入はこれからです。[受入記録](docs/acceptance.md#l1の判定)・[データ候補](docs/data_candidates.md)・[作業記録](work_log.md)
+
+## L1の試験
+
+[モデル設定](configs/l1.json)を固定し、専用venvで次を実行します。CPU試験はL0の承認済みtrainとTokenizerを使います。
+
+```bash
+cd 261202
+minilm_python="$HOME/.local/share/claude-practice/g1/261202/venv/bin/python"
+minilm_tmp=$(mktemp -d /tmp/claude-practice-261202-l1-XXXXXXXX)
+TMPDIR="$minilm_tmp" XDG_CACHE_HOME="$minilm_tmp/cache" \
+  PYTHONNOUSERSITE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \
+  "$minilm_python" -B -m pytest -q -s tests/test_model.py
+```
+
+入力は `torch.long` の文書内token IDと、その位置が有効かを示す真偽値maskです。paddingを含む入力にはmaskを渡します。位置番号は有効なtokenにだけ順に振ります。損失は入力と次のtokenがともに有効な組で集計します。[GPU照合手順](docs/l1_gpu.md)
 
 ## L0の再現
 

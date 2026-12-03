@@ -107,7 +107,11 @@ class ByteBPE:
 
     @classmethod
     def load(cls, path: Path) -> "ByteBPE":
-        payload = json.loads(path.read_bytes())
+        return cls.from_bytes(path.read_bytes())
+
+    @classmethod
+    def from_bytes(cls, raw: bytes) -> "ByteBPE":
+        payload = json.loads(raw)
         if (
             payload["format_version"] != FORMAT_VERSION
             or payload["piece_pattern"] != PIECE_PATTERN
