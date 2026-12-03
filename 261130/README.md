@@ -27,6 +27,6 @@
 | 261201 System Verification Lab | `feat/system-verification` | `~/projects/Claude_practice-261201` | `261201/` |
 | 261202 MiniLM Lab | `feat/minilm-lab` | `~/projects/Claude_practice-261202` | `261202/` |
 
-共通環境の整備とG3は両企画で共有し、プロジェクト固有の依存環境は分ける。通常開発では既存のメインウィンドウ、標準サンドボックス、企画別worktreeを使う。強制隔離が必要な作業は、該当工程の開始前に境界を検証する。 [運用・復旧手順](g1_environment_runbook.md#実運用と後続工程)
+共通環境の整備とG3は両企画で共有し、プロジェクト固有の依存環境は分ける。通常開発ではVS Code Remote WSLとCodex標準サンドボックスを使う。メインウィンドウで共通計画・進捗・Git統合を扱い、各企画は専用worktreeを別々のウィンドウで開き、独立したCodexセッションで進める。強制隔離が必要な作業は、該当工程の開始前に境界を検証する。 [運用・復旧手順](g1_environment_runbook.md#実運用と後続工程)
 
 ルートREADME、共通スキル、共通技術資料、261130の計画書の変更は、担当を1人決めて共通変更用のPRで扱う。DBエンジンの変異・回帰試験は専用の試験用checkoutで行う。GPUジョブは同時に最大1件とする。
