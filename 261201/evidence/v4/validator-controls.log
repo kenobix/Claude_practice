@@ -1,0 +1,10 @@
+package-only rejected
+missing-run rejected
+skip rejected
+wrong-test rejected
+wrong-package rejected
+unrelated-failure rejected
+additional-failure rejected
+timeout rejected
+build-failure rejected
+timeout-exit rejected

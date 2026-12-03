@@ -1,0 +1,10 @@
+DB SHA: e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa
+Tests: go test ./internal/engine ./internal/recovery
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+JAR SHA-256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+Implementation-Version: 2.0 2026-11-28
+go version go1.27.4 linux/amd64
+GOTOOLCHAIN=local
+ext4

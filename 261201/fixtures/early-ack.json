@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "model_sha": "2f6399b54abaefd3ae4be11c142efd23d45d43a8d2b1d5e43065de1669fcb492",
+  "model_inputs": {
+    "Durability.tla": "43e06eb1eaafd39075ac9bcb31fb9f4b95bc798caaa257ca7b6a4bcf0755b3d4",
+    "Mutant.cfg": "e35e398a216f66e8c34244d9f678694f7a1802b55981b17156cbe1e9e14c388e",
+    "Mutant.tla": "282e162cce289d8d8c2c3609fc5bc6ae6aefe31500b87a9ef42ff6c6e52caada"
+  },
+  "db_sha": "e8c730ea392ac77bbe9e88d649c6a90d1e7ef8aa",
+  "actions": [
+    {
+      "action": "request",
+      "sequence": 1,
+      "operation": "PUT",
+      "key": "k",
+      "value": "v1"
+    },
+    {
+      "action": "early_ack",
+      "sequence": 1
+    },
+    {
+      "action": "stop",
+      "point": "before_write"
+    },
+    {
+      "action": "restart"
+    }
+  ],
+  "expected_prefixes": [
+    [
+      1
+    ]
+  ],
+  "actual_prefix": []
+}

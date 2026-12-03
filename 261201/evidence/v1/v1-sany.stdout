@@ -1,0 +1,10 @@
+
+****** SANY2 Version 2.2 created 08 July 2020
+
+Parsing file /tmp/system-verification-261201.utrF7ukZ/model-v1/Durability.tla
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-10298480213352916958/Naturals.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-10298480213352916958/Sequences.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module Durability
+Linting of module Durability

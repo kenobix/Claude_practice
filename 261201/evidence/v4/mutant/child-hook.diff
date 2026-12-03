@@ -1,0 +1,14 @@
+diff --git a/261118/kv-engine/internal/engine/crash_linux_test.go b/261118/kv-engine/internal/engine/crash_linux_test.go
+index ceb6fc4..3d44c46 100644
+--- a/261118/kv-engine/internal/engine/crash_linux_test.go
++++ b/261118/kv-engine/internal/engine/crash_linux_test.go
+@@ -53,6 +53,9 @@ func (f *crashLog) pause(point string) {
+ }
+ func (f *crashLog) WriteAt(p []byte, offset int64) (int, error) {
+ 	if f.point == "before_write" {
++		if err := emitEarlyAck(f, p); err != nil {
++			return 0, err
++		}
+ 		f.pause(f.point)
+ 	}
+ 	if f.point == "partial_header" || f.point == "partial_body" {
