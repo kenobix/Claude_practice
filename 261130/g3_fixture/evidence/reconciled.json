@@ -1,0 +1,55 @@
+{
+  "bench": {
+    "batch": 16,
+    "checkpoint_bytes": 146121,
+    "checkpoint_hash": "66a109d3ae2dbd105d2248ec30dc6ceb87a4ff777878309b7fc975bd015a1bda",
+    "context": 128,
+    "dtype": "bf16",
+    "effective_batch": 16,
+    "eval_seconds": 0.020655266001995187,
+    "eval_steps": 20,
+    "eval_tokens": 40960,
+    "max_device_mib": 1025,
+    "parameters": 16512,
+    "peak_allocated_bytes": 35310080,
+    "peak_reserved_bytes": 39845888,
+    "projected_one_million_s": 0.8108856053099543,
+    "result": "PASS",
+    "save_seconds": 0.009216705002472736,
+    "seconds": 300.0403958789975,
+    "stage": "G3.3",
+    "steps": 187582,
+    "tokens": 384167936,
+    "tokens_s": 1280387.378754593,
+    "warmup_steps": 20
+  },
+  "checkpoint_control_hash": "fc7db1902b966bd8e002c9c4e735f624d61627c0440115a2c7e1bdecd0c73bbf",
+  "checkpoint_previous_hash": "5c13885ecea0abf50befc3e9b7731d1882722014ad0ca43de2d220d6002d13dd",
+  "console": {
+    "arch": [
+      "sm_75",
+      "sm_80",
+      "sm_86",
+      "sm_90",
+      "sm_100",
+      "sm_120"
+    ],
+    "free_gib": {
+      "/mnt/c": 1406.44,
+      "/tmp/claude-practice-g3-gpu-wCxBGH": 903.88
+    },
+    "native_bf16": true
+  },
+  "max_power_w": 55.39,
+  "max_temperature_c": 37.0,
+  "min_available_kib": 12628180,
+  "numeric_max_abs": {
+    "bf16": 0.0001220703125,
+    "fp32": 0.0
+  },
+  "one_million_proxy_seconds": 0.8108856053099543,
+  "samples": 22,
+  "status": "PASS",
+  "suite_seconds": 348.85856626400346,
+  "swap_used_kib": 4
+}

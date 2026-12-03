@@ -1,6 +1,6 @@
 # MiniLM Lab 開発計画
 
-本企画はブランチ `feat/minilm-lab`、worktree `~/projects/Claude_practice-261202` で進め、書き込み範囲を `261202/` に限る。形式検証とはworktreeと固有依存を分け、共通ファイルは同時に変更しない。Python venv・PyTorch・CUDAは本企画の専用環境に置く。
+本企画はブランチ `feat/minilm-lab`、worktree `~/projects/Claude_practice-261202` で進め、書き込み範囲を `261202/` に限る。形式検証とはworktreeと固有依存を分け、共通ファイルは同時に変更しない。Python venv・PyTorch・CUDAは本企画の専用環境に置く。通常開発は[共通の運用手順](g1_environment_runbook.md#実運用と後続工程)に従う。未審査コードの自動実行や認証・実データの強制分離が必要な場合は、その作業の前に必要な隔離を検証する。データ許諾と評価集合の分離は各工程で確認する。
 
 小規模なdecoder-only言語モデルを初期重みから学習し、計算予算内で評価・推論まで再現する。既存の予測モデル配信、RAG、ローカルLLMの利用から、語彙・因果マスク・損失・生成時のメモリを作る段階へ進む。企画名は既存の蒸留モデルの再現を指さない。構成の参考は[nanoGPT](https://github.com/karpathy/nanoGPT)、小規模モデルの学習実験は[TinyStories](https://arxiv.org/abs/2305.07759)。論文の結果を本機の目標値に流用しない。
 
@@ -14,7 +14,7 @@ src/minilm/ に下表のモジュール、configs/ にseed、語彙、層数、�
 
 | 工程・開始条件 | 予定ファイルと実行手順 | 期待結果・保存する証跡 |
 |---|---|---|
-| L0・G1受入、G2の正式保留記録、G3の合否記録、データ利用範囲の確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。形式検証V4には依存しない。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
+| L0・G1受入、G2の正式保留記録、G3の合否記録、共通準備の統合SHAと利用者の開始承認、データ利用範囲の確定 | data.pyで重複処理・分割、tokenizer.pyでUTF-8 byte-level BPEを作る。形式検証V4には依存しない。既存Tokenizersと同じ前処理・特殊ID・merge表で比較。`pytest -q tests/test_data.py tests/test_tokenizer.py` | split間同一groupが0件。未知Unicode・空文字・予約文字列、往復、保存後のID一致。同点mergeは規則を固定。別学習の語彙は圧縮率と時間を比較 |
 | L1・L0合格 | model.pyで埋込み、位置、masked self-attention、MLP、残差、正規化、語彙射影を接続。`pytest -q tests/test_model.py` | 未来のIDを変えて過去logitsが不変。参照attentionとのFP32照合は暫定 atol=1e-5、rtol=1e-4。固定32系列以内で平均train lossが初期値の50%以下。パラメータ数は重複なしの実要素数を記録。G3合格後のGPU照合を終えてからL1の正式受入を判定 |
 | L2・G3全体の合格、L1合格、採用構成でのG3.2〜G3.4再確認、個別学習枠の承認 | train.pyで混合精度、勾配蓄積、評価、協調停止を追加。`pytest -q tests/test_resume.py` の後 `python -m minilm.train --config configs/pilot.json`。pilot実測で再見積もり | CPU決定的fixtureで連続N stepと途中再開のstep・サンプル順・重みが一致。GPU誤差は対照runで事前登録。NaN・時間切れ・容量不足時の保存版と停止理由を確認。初回は100万学習tokenまたは2時間の早い方で停止。追加学習はpilot結果と予算を再承認してから実施 |
 | L3・有効なcheckpoint | evaluate.pyで固定validationを使って候補を選ぶ。初期重みとtrain由来unigramも比較し、設定と最終候補を凍結して `python -m minilm.evaluate --run runs/accepted --split test` | 負の対数尤度の総和÷有効予測token数の自然指数がPPL。空分母はエラー。同一Tokenizer・同一testで学習後の平均lossが初期重みより低ければ合格。改善なしは試験結果として報告し、学習成果の受入は保留。ベースラインとの差、件数、予算、固定生成例を保存 |
@@ -32,7 +32,7 @@ Tokenizerが異なる場合、token単位のPPLは各モデルの記述値とし
 
 ## 測定・復旧・受入
 
-G3は小構成から始める（提案は4層・幅256・4 heads・系列128）。L1の初期構成案は語彙4096、6層、幅256、4 heads、FFN 1024、context 256、埋込みと出力の重み共有。G3の結果に応じて縮小する。語彙サイズを含め実パラメータ数を算出する。5〜15分のpilotで有効tokens/s、peak allocated/reservedと機器全体の使用量を別記する。本学習の予測時間は予定tokens÷定常tokens/sに評価・保存時間を加える。データ、語彙、seed、トークン予算、実効batchを固定し一変数だけ変える。語彙の異なるモデル間は同じ原文上で、総負対数尤度を ln(2) とUTF-8バイト数で割ったbits/byteを比較する。BOS、EOS、文書境界の扱いを固定する。
+G3の実測は合成IDを使った埋込みと語彙射影に限る。attentionを含む採用構成の性能と停止・再開はL2開始前に確認する。 [G3正式受入](work_log.md#g3の正式受入2026-12-03) L1の初期構成案は語彙4096、6層、幅256、4 heads、FFN 1024、context 256、埋込みと出力の重み共有。G3の結果に応じて縮小する。語彙サイズを含め実パラメータ数を算出する。5〜15分のpilotで有効tokens/s、peak allocated/reservedと機器全体の使用量を別記する。本学習の予測時間は予定tokens÷定常tokens/sに評価・保存時間を加える。データ、語彙、seed、トークン予算、実効batchを固定し一変数だけ変える。語彙の異なるモデル間は同じ原文上で、総負対数尤度を ln(2) とUTF-8バイト数で割ったbits/byteを比較する。BOS、EOS、文書境界の扱いを固定する。
 
 checkpointはモデル、optimizer、scheduler、使用時のscaler、CPU/GPU乱数、sampler位置、データ・語彙hashを更新境界で一時保存し、検証後に原子的に切り替える。前版を保持する。書込み中断・不一致・非有限勾配を注入し、最後の正常版から再開する。信頼できる自作checkpointだけを読み、外部の任意コード・pickleを実行しない。
 

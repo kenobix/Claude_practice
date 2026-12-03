@@ -1,0 +1,43 @@
+{"available_kib": 12639420, "power_limit_w": 300.0, "power_w": 34.74, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 29.0, "total_mib": 16303, "used_mib": 1021}
+{"available_kib": 12683832, "power_limit_w": 300.0, "power_w": 52.37, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 31.0, "total_mib": 16303, "used_mib": 1022}
+{"elapsed_s": 15.039238082994416, "stage": "G3.3-interval", "steps": 8866}
+{"available_kib": 12689396, "power_limit_w": 300.0, "power_w": 54.05, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 32.0, "total_mib": 16303, "used_mib": 1020}
+{"elapsed_s": 30.036830059994827, "stage": "G3.3-interval", "steps": 17951}
+{"available_kib": 12711224, "power_limit_w": 300.0, "power_w": 54.79, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 32.0, "total_mib": 16303, "used_mib": 990}
+{"elapsed_s": 45.038363852996554, "stage": "G3.3-interval", "steps": 27906}
+{"available_kib": 12668884, "power_limit_w": 300.0, "power_w": 53.47, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 33.0, "total_mib": 16303, "used_mib": 991}
+{"elapsed_s": 60.04082586399454, "stage": "G3.3-interval", "steps": 37826}
+{"available_kib": 12646364, "power_limit_w": 300.0, "power_w": 53.93, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 33.0, "total_mib": 16303, "used_mib": 1022}
+{"elapsed_s": 75.03683071099658, "stage": "G3.3-interval", "steps": 47205}
+{"available_kib": 12628180, "power_limit_w": 300.0, "power_w": 55.39, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 34.0, "total_mib": 16303, "used_mib": 993}
+{"elapsed_s": 90.03755460799584, "stage": "G3.3-interval", "steps": 57554}
+{"available_kib": 12655084, "power_limit_w": 300.0, "power_w": 52.1, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 34.0, "total_mib": 16303, "used_mib": 991}
+{"elapsed_s": 105.04046139099955, "stage": "G3.3-interval", "steps": 66881}
+{"available_kib": 12704872, "power_limit_w": 300.0, "power_w": 55.37, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 35.0, "total_mib": 16303, "used_mib": 1022}
+{"elapsed_s": 120.03753744199639, "stage": "G3.3-interval", "steps": 75623}
+{"available_kib": 12664120, "power_limit_w": 300.0, "power_w": 54.22, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 35.0, "total_mib": 16303, "used_mib": 1025}
+{"elapsed_s": 135.04115140399517, "stage": "G3.3-interval", "steps": 86202}
+{"available_kib": 12674552, "power_limit_w": 300.0, "power_w": 55.04, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 35.0, "total_mib": 16303, "used_mib": 1024}
+{"elapsed_s": 150.0429593259978, "stage": "G3.3-interval", "steps": 96666}
+{"available_kib": 12628272, "power_limit_w": 300.0, "power_w": 55.1, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 35.0, "total_mib": 16303, "used_mib": 1024}
+{"elapsed_s": 165.03841401299724, "stage": "G3.3-interval", "steps": 107214}
+{"available_kib": 12699196, "power_limit_w": 300.0, "power_w": 53.62, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 35.0, "total_mib": 16303, "used_mib": 990}
+{"elapsed_s": 180.03948480099643, "stage": "G3.3-interval", "steps": 117077}
+{"available_kib": 12665404, "power_limit_w": 300.0, "power_w": 53.6, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 36.0, "total_mib": 16303, "used_mib": 987}
+{"elapsed_s": 195.04068607599766, "stage": "G3.3-interval", "steps": 126454}
+{"available_kib": 12672768, "power_limit_w": 300.0, "power_w": 53.53, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 36.0, "total_mib": 16303, "used_mib": 988}
+{"elapsed_s": 210.04019352899923, "stage": "G3.3-interval", "steps": 135694}
+{"available_kib": 12680648, "power_limit_w": 300.0, "power_w": 54.33, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 36.0, "total_mib": 16303, "used_mib": 987}
+{"elapsed_s": 225.03842428699863, "stage": "G3.3-interval", "steps": 145123}
+{"available_kib": 12681588, "power_limit_w": 300.0, "power_w": 53.34, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 36.0, "total_mib": 16303, "used_mib": 988}
+{"elapsed_s": 240.03814104900084, "stage": "G3.3-interval", "steps": 154043}
+{"available_kib": 12642488, "power_limit_w": 300.0, "power_w": 54.05, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 36.0, "total_mib": 16303, "used_mib": 988}
+{"elapsed_s": 255.03690029100107, "stage": "G3.3-interval", "steps": 162774}
+{"available_kib": 12631380, "power_limit_w": 300.0, "power_w": 54.5, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 37.0, "total_mib": 16303, "used_mib": 988}
+{"elapsed_s": 270.03771183899516, "stage": "G3.3-interval", "steps": 171354}
+{"available_kib": 12683408, "power_limit_w": 300.0, "power_w": 53.84, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 37.0, "total_mib": 16303, "used_mib": 988}
+{"elapsed_s": 285.04081391100044, "stage": "G3.3-interval", "steps": 180504}
+{"available_kib": 12710720, "power_limit_w": 300.0, "power_w": 54.04, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 37.0, "total_mib": 16303, "used_mib": 988}
+{"elapsed_s": 300.04007359800016, "stage": "G3.3-interval", "steps": 187582}
+{"available_kib": 12686160, "power_limit_w": 300.0, "power_w": 54.04, "stage": "G3.3-monitor", "swap_used_kib": 4, "temperature_c": 37.0, "total_mib": 16303, "used_mib": 988}
+{"batch": 16, "checkpoint_bytes": 146121, "checkpoint_hash": "66a109d3ae2dbd105d2248ec30dc6ceb87a4ff777878309b7fc975bd015a1bda", "context": 128, "dtype": "bf16", "effective_batch": 16, "eval_seconds": 0.020655266001995187, "eval_steps": 20, "eval_tokens": 40960, "max_device_mib": 1025, "parameters": 16512, "peak_allocated_bytes": 35310080, "peak_reserved_bytes": 39845888, "projected_one_million_s": 0.8108856053099543, "result": "PASS", "save_seconds": 0.009216705002472736, "seconds": 300.0403958789975, "stage": "G3.3", "steps": 187582, "tokens": 384167936, "tokens_s": 1280387.378754593, "warmup_steps": 20}
