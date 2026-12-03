@@ -1,0 +1,4 @@
+Command: go test ./internal/engine ./internal/recovery
+go version go1.27.4 linux/amd64
+GOTOOLCHAIN=local
+ext4

@@ -1,0 +1,88 @@
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 0 and seed -55325844393108200 with 2 workers on 16 cores with 4096MB heap and 64MB offheap memory [pid: 18] (Linux 6.18.58.1-microsoft-standard-WSL2 amd64, Eclipse Adoptium 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tlc-Mutant/Mutant.tla
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tlc-Mutant/Durability.tla
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/_JsonTrace.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/_JsonTrace.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/Naturals.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/Sequences.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/TLC.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/TLCExt.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/Json.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/Json.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/FiniteSets.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/system-verification-261201.utrF7ukZ/tmp/tlc-11685422406223221286/Integers.tla (jar:file:/home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module Durability
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module Json
+Semantic processing of module _JsonTrace
+Semantic processing of module Mutant
+Linting of module Durability
+Linting of module TLCExt
+Linting of module Json
+Linting of module _JsonTrace
+Linting of module Mutant
+Starting... (2026-12-03 11:41:32)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-03 11:41:32.
+Error: Invariant AckPrefix is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ synced = <<>>
+/\ pending = [seq |-> 0, key |-> "k", op |-> "none", value |-> "none"]
+/\ index = "none"
+/\ readable = <<>>
+/\ phase = "Idle"
+/\ acknowledged = <<>>
+/\ written = <<>>
+/\ recovered = <<>>
+
+State 2: <Request([op |-> "PUT", value |-> "v1"]) line 31, col 5 to line 36, col 78 of module Durability>
+/\ synced = <<>>
+/\ pending = [seq |-> 1, key |-> "k", op |-> "PUT", value |-> "v1"]
+/\ index = "none"
+/\ readable = <<>>
+/\ phase = "Requested"
+/\ acknowledged = <<>>
+/\ written = <<>>
+/\ recovered = <<>>
+
+State 3: <EarlyAcknowledge line 5, col 5 to line 8, col 80 of module Mutant>
+/\ synced = <<>>
+/\ pending = [seq |-> 1, key |-> "k", op |-> "PUT", value |-> "v1"]
+/\ index = "none"
+/\ readable = <<>>
+/\ phase = "Requested"
+/\ acknowledged = <<1>>
+/\ written = <<>>
+/\ recovered = <<>>
+
+State 4: <StopAt line 80, col 8 to line 80, col 21 of module Durability>
+/\ synced = <<>>
+/\ pending = [seq |-> 0, key |-> "k", op |-> "none", value |-> "none"]
+/\ index = "none"
+/\ readable = <<>>
+/\ phase = "Stopped"
+/\ acknowledged = <<1>>
+/\ written = <<>>
+/\ recovered = <<>>
+
+State 5: <Restart line 91, col 5 to line 95, col 69 of module Durability>
+/\ synced = <<>>
+/\ pending = [seq |-> 0, key |-> "k", op |-> "none", value |-> "none"]
+/\ index = "none"
+/\ readable = <<>>
+/\ phase = "Recovered"
+/\ acknowledged = <<1>>
+/\ written = <<>>
+/\ recovered = <<>>
+
+"CounterExample written: trace.json"
+92 states generated, 72 distinct states found, 28 states left on queue.
+The depth of the complete state graph search is 6.
+Finished in 00s at (2026-12-03 11:41:32)

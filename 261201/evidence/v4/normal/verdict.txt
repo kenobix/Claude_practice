@@ -1,0 +1,2 @@
+normal: github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine/TestAckRecovery run -> pass; exit=0; ACK_RECOVERY_OK: observed=[] recovered_sequence=0
+baseline: engine/recovery passed; exit=0

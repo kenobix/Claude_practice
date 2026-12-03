@@ -1,0 +1,1 @@
+timeout 10m java -Xmx4g -XX:-UsePerfData -Djava.io.tmpdir=/tmp/system-verification-261201.utrF7ukZ/tmp -cp /home/kenshin/.local/share/claude-practice/g1/261201/tla-1.8.0/tla2tools.jar tlc2.TLC -workers 2 -fp 0 -noGenerateSpecTE -metadir /tmp/system-verification-261201.utrF7ukZ/tlc-Reachability/states -dumpTrace json trace.json -config Reachability.cfg Durability 

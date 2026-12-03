@@ -1,0 +1,7 @@
+# Keep the exact bytes of captured command lines and the unified diff.
+v2-reachability/command.txt whitespace=-blank-at-eol
+v2-small/command.txt whitespace=-blank-at-eol
+v3/command.txt whitespace=-blank-at-eol
+v4/mutant/commands.txt whitespace=-blank-at-eol
+v4/normal/commands.txt whitespace=-blank-at-eol
+v4/mutant/child-hook.diff whitespace=-space-before-tab

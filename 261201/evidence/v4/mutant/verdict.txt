@@ -1,0 +1,2 @@
+mutant: github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine/TestAckRecovery run -> fail; exit=1; ACK_PREFIX_MISSING: observed=[1] recovered_sequence=0
+baseline: engine/recovery passed; exit=0

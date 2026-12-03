@@ -1,0 +1,11 @@
+{"Time":"2026-12-03T12:10:59.117075637+09:00","Action":"start","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine"}
+{"Time":"2026-12-03T12:10:59.119532133+09:00","Action":"run","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery"}
+{"Time":"2026-12-03T12:10:59.119632125+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery","Output":"=== RUN   TestAckRecovery\n","OutputType":"frame"}
+{"Time":"2026-12-03T12:10:59.12812758+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery","Output":"    ack_recovery_linux_test.go:93: ACK_RECOVERY_STOP: point=before_write signal=SIGKILL observed=[]\n"}
+{"Time":"2026-12-03T12:10:59.129070981+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery","Output":"    ack_recovery_linux_test.go:115: ACK_RECOVERY_REOPEN: sequence=0 value_present=false\n"}
+{"Time":"2026-12-03T12:10:59.129078982+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery","Output":"    ack_recovery_linux_test.go:123: ACK_RECOVERY_OK: observed=[] recovered_sequence=0\n"}
+{"Time":"2026-12-03T12:10:59.129252296+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery","Output":"--- PASS: TestAckRecovery (0.01s)\n","OutputType":"frame"}
+{"Time":"2026-12-03T12:10:59.129273996+09:00","Action":"pass","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Test":"TestAckRecovery","Elapsed":0.01}
+{"Time":"2026-12-03T12:10:59.129281476+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-03T12:10:59.12945884+09:00","Action":"output","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Output":"ok  \tgithub.com/kenobix/Claude_practice/261118/kv-engine/internal/engine\t0.012s\n"}
+{"Time":"2026-12-03T12:10:59.129471601+09:00","Action":"pass","Package":"github.com/kenobix/Claude_practice/261118/kv-engine/internal/engine","Elapsed":0.012}

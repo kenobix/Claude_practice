@@ -1,0 +1,2 @@
+Command exited with non-zero status 12
+elapsed=0.54s peak_rss_kib=144492

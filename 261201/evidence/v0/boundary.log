@@ -1,0 +1,3 @@
+ALLOW-TMP: write and read-back OK, fixture removed
+DENY-OUTSIDE: EROFS (30), fixture absent
+ALLOW-PROJECT: write and read-back OK, fixture removed
