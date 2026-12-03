@@ -196,7 +196,7 @@ def test_l2_partial_write_interruption_preserves_last_checkpoint(tmp_path):
     trainer.update()
     assert store.interrupted_save(trainer.dump()) == digest
     assert store.read() == before
-    assert list(Path(tmp_path).iterdir()) == [tmp_path / "last.pt"]
+    assert {path.name for path in tmp_path.iterdir()} == {"generations.json", f"generation-{digest}.pt"}
 
 
 def test_l2_fail_capacity_preflight_before_first_update(tmp_path):

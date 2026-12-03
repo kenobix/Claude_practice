@@ -1,11 +1,14 @@
 """Atomic checkpoint storage and a bounded FIFO interface for GPU workers."""
 
+from contextlib import contextmanager
 import errno
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import pickle
+import re
 import shutil
 import signal
 import stat
@@ -19,6 +22,10 @@ from minilm.train import decode_checkpoint
 MAX_CHECKPOINT = 80 * 1024**2
 FREE_FLOOR = 50 * 1024**3
 VOLUMES = ("benchmark", "resume")
+MANIFEST = "generations.json"
+MANIFEST_LIMIT = 512
+GENERATION = re.compile(r"generation-([0-9a-f]{64})\.pt")
+DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 class CapacityError(OSError):
@@ -30,74 +37,184 @@ class CheckpointStore:
         self.root = root
         self.free_space = free_space or (lambda path: shutil.disk_usage(path).free)
 
+    @contextmanager
+    def _lock(self, exclusive: bool):
+        directory = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+            yield directory
+        finally:
+            os.close(directory)
+
     def ensure_space(self, size: int) -> None:
         if not 0 < size <= MAX_CHECKPOINT:
             raise CapacityError("checkpoint size exceeds the registered limit")
         for path in (self.root, Path("/mnt/c")):
-            if self.free_space(path) < FREE_FLOOR + size:
+            if self.free_space(path) < FREE_FLOOR + size + 4096:
                 raise CapacityError(f"checkpoint disk floor would be crossed: {path}")
 
-    def read(self, name: str = "last") -> bytes:
-        if name not in ("last", "previous"):
-            raise ValueError("invalid checkpoint name")
-        with (self.root / f"{name}.pt").open("rb") as file:
+    def _generation_path(self, digest: str) -> Path:
+        return self.root / f"generation-{digest}.pt"
+
+    def _generations(self) -> list[str] | None:
+        try:
+            with (self.root / MANIFEST).open("rb") as file:
+                raw = file.read(MANIFEST_LIMIT + 1)
+        except FileNotFoundError:
+            return None
+        if len(raw) > MANIFEST_LIMIT:
+            raise ValueError("checkpoint manifest exceeds the size limit")
+        generations = json.loads(raw)
+        if (not isinstance(generations, list) or len(generations) > 2
+                or any(not isinstance(item, str) or not DIGEST.fullmatch(item) for item in generations)
+                or len(set(generations)) != len(generations)):
+            raise ValueError("invalid checkpoint manifest")
+        return generations
+
+    @staticmethod
+    def _read_payload(path: Path) -> bytes:
+        with path.open("rb") as file:
             data = file.read(MAX_CHECKPOINT + 1)
         if not 0 < len(data) <= MAX_CHECKPOINT:
             raise ValueError("checkpoint size outside limit")
         return data
 
+    def _read_generation(self, digest: str) -> bytes:
+        data = self._read_payload(self._generation_path(digest))
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("checkpoint generation SHA-256 differs")
+        return data
+
+    def read(self, name: str = "last") -> bytes:
+        if name not in ("last", "previous"):
+            raise ValueError("invalid checkpoint name")
+        with self._lock(exclusive=False):
+            generations = self._generations()
+            if generations is None:
+                return self._read_payload(self.root / f"{name}.pt")
+            index = ("last", "previous").index(name)
+            if index >= len(generations):
+                raise FileNotFoundError(errno.ENOENT, "no committed checkpoint", name)
+            try:
+                return self._read_generation(generations[index])
+            except FileNotFoundError as error:
+                raise ValueError(f"committed checkpoint file missing: {name}") from error
+
+    @staticmethod
+    def _write_synced(path: Path, payload: bytes) -> None:
+        with path.open("xb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    def _prune(self, generations: list[str] | None) -> None:
+        for path in self.root.iterdir():
+            match = GENERATION.fullmatch(path.name)
+            if match and (generations is None or match[1] not in generations):
+                path.unlink()
+            elif path.name.startswith((".candidate-", ".interrupted-")) and path.is_dir():
+                shutil.rmtree(path)
+            elif generations is not None and path.name in ("last.pt", "previous.pt"):
+                path.unlink()
+
+    def _recover(self, directory: int) -> list[str] | None:
+        generations = self._generations()
+        if generations is not None:
+            for digest in generations:
+                if not 0 < self._generation_path(digest).stat().st_size <= MAX_CHECKPOINT:
+                    raise ValueError("committed checkpoint size outside limit")
+        # A prior writer may have been killed just after replacing the manifest.
+        # Sync its selected pair before removing anything it no longer references.
+        os.fsync(directory)
+        self._prune(generations)
+        return generations
+
+    def _publish(self, temporary: Path, directory: int, generations: list[str]) -> None:
+        self._write_synced(temporary, json.dumps(generations).encode() + b"\n")
+        os.replace(temporary, self.root / MANIFEST)
+        os.fsync(directory)
+
     def save(self, payload: bytes) -> str:
-        self.ensure_space(len(payload))
         expected = hashlib.sha256(payload).hexdigest()
-        last = self.root / "last.pt"
         try:
-            with tempfile.TemporaryDirectory(prefix=".candidate-", dir=self.root) as scratch:
-                staged = Path(scratch) / "checkpoint.pt"
-                with staged.open("xb") as stream:
-                    stream.write(payload)
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                candidate = staged.read_bytes()
-                if hashlib.sha256(candidate).hexdigest() != expected:
-                    raise OSError("invalid candidate checksum")
-                decode_checkpoint(candidate)
-                if last.exists():
-                    retained = Path(scratch) / "previous.pt"
-                    os.link(last, retained)
-                    os.replace(retained, self.root / "previous.pt")
-                os.replace(staged, last)
-                directory = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
-                try:
+            with self._lock(exclusive=True) as directory:
+                self.ensure_space(len(payload))
+                prior = self._recover(directory)
+                legacy_last = self.root / "last.pt"
+                if prior is None and legacy_last.exists():
+                    current = hashlib.sha256(self._read_payload(legacy_last)).hexdigest()
+                else:
+                    current = prior[0] if prior else None
+                if current == expected:
+                    if prior is not None:
+                        self._read_generation(expected)
+                    return expected
+
+                with tempfile.TemporaryDirectory(prefix=".candidate-", dir=self.root) as scratch:
+                    staged = Path(scratch) / "checkpoint.pt"
+                    self._write_synced(staged, payload)
+                    candidate = self._read_payload(staged)
+                    if hashlib.sha256(candidate).hexdigest() != expected:
+                        raise OSError("invalid candidate checksum")
+                    decode_checkpoint(candidate)
+
+                    generation = self._generation_path(expected)
+                    if generation.exists():
+                        self._read_generation(expected)
+                    else:
+                        os.replace(staged, generation)
+                    if prior is None and current is not None:
+                        os.link(legacy_last, self._generation_path(current))
+                    # Make the candidate name durable before publishing the manifest.
                     os.fsync(directory)
-                finally:
-                    os.close(directory)
+                    generations = [expected, current] if current is not None else [expected]
+                    self._publish(Path(scratch) / MANIFEST, directory, generations)
+
+                self._prune(generations)
+                return expected
         except OSError as error:
             if error.errno in (errno.ENOSPC, errno.EDQUOT):
                 raise CapacityError("capacity exhausted during checkpoint save") from error
             raise
-        return expected
+
+    def discard_benchmark(self, expected: bytes) -> None:
+        with self._lock(exclusive=True) as directory:
+            generations = self._recover(directory)
+            if generations is None:
+                actual = hashlib.sha256(self._read_payload(self.root / "last.pt")).hexdigest()
+            elif len(generations) == 1:
+                actual = hashlib.sha256(self._read_generation(generations[0])).hexdigest()
+            else:
+                raise ValueError("expected one benchmark checkpoint")
+            if actual.encode() != expected:
+                raise ValueError("benchmark checkpoint digest differs")
+            with tempfile.TemporaryDirectory(prefix=".candidate-", dir=self.root) as scratch:
+                self._publish(Path(scratch) / MANIFEST, directory, [])
+            self._prune([])
 
     def interrupted_save(self, payload: bytes) -> str:
         """Failure injection: kill a writer after half of a candidate is durable."""
         self.ensure_space(len(payload))
         original = self.read()
-        with tempfile.TemporaryDirectory(prefix=".interrupted-", dir=self.root) as scratch:
-            staged = Path(scratch) / "checkpoint.pt"
-            child = subprocess.run(
-                [sys.executable, "-B", "-c",
-                 "import os, signal, sys\n"
-                 "with open(sys.argv[1], 'xb') as out:\n"
-                 "    out.write(sys.stdin.buffer.read())\n"
-                 "    out.flush()\n"
-                 "    os.fsync(out.fileno())\n"
-                 "os.kill(os.getpid(), signal.SIGKILL)\n",
-                 str(staged)],
-                input=payload[:len(payload) // 2], timeout=20, check=False,
-            )
-            if child.returncode != -signal.SIGKILL or staged.stat().st_size != len(payload) // 2:
-                raise RuntimeError("write interruption was not injected")
-            if self.read() != original:
-                raise RuntimeError("interrupted save changed the previous good checkpoint")
+        with self._lock(exclusive=True) as directory:
+            self._recover(directory)
+            with tempfile.TemporaryDirectory(prefix=".interrupted-", dir=self.root) as scratch:
+                staged = Path(scratch) / "checkpoint.pt"
+                child = subprocess.run(
+                    [sys.executable, "-B", "-c",
+                     "import os, signal, sys\n"
+                     "with open(sys.argv[1], 'xb') as out:\n"
+                     "    out.write(sys.stdin.buffer.read())\n"
+                     "    out.flush()\n"
+                     "    os.fsync(out.fileno())\n"
+                     "os.kill(os.getpid(), signal.SIGKILL)\n",
+                     str(staged)],
+                    input=payload[:len(payload) // 2], timeout=20, check=False,
+                )
+                if child.returncode != -signal.SIGKILL or staged.stat().st_size != len(payload) // 2:
+                    raise RuntimeError("write interruption was not injected")
+        if self.read() != original:
+            raise RuntimeError("interrupted save changed the previous good checkpoint")
         return hashlib.sha256(original).hexdigest()
 
 
@@ -132,9 +249,7 @@ def handle(endpoint: Path) -> bytes:
     if operation == "save" and payload:
         return store.save(payload).encode()
     if operation == "discard" and volume == "benchmark":
-        if hashlib.sha256(store.read()).hexdigest().encode() != payload:
-            raise ValueError("benchmark checkpoint digest differs")
-        (store.root / "last.pt").unlink()
+        store.discard_benchmark(payload)
         return b""
     if operation == "interrupt" and volume == "resume" and payload:
         return store.interrupted_save(payload).encode()

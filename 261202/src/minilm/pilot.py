@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 
-BOOT = time.monotonic()
+BOOT = float(os.environ.get("MINILM_SLOT_START", time.monotonic()))
 
 import torch
 
@@ -25,6 +25,7 @@ from minilm.train import MODEL_PARAMETER_COUNT, NonFinite, Trainer, configure, d
 
 PROJECT = Path(__file__).resolve().parents[2]
 RECHECK_SHA256 = "15b2fdf5648cb993f8cd9f8069b3156a613d7685e10286a70fd37c8a6fd1e149"
+ACTIVE_SHA256 = "9b5e19d6fc862ce71fc6721d7497d2d4eefd81316afb7676f4b0c1199d142d45"
 VOLUME = "production"
 DISK_RESERVE = 4 * MAX_CHECKPOINT
 WORK_SECONDS = 165
@@ -48,10 +49,13 @@ def verify_core(project: Path) -> None:
     manifest = (project / "configs/l2-gpu-recheck.sha256").read_bytes()
     if digest(manifest) != RECHECK_SHA256:
         raise ValueError("GPU-rechecked manifest SHA-256 differs")
-    for line in manifest.decode().splitlines():
+    active = (project / "configs/l2-active.sha256").read_bytes()
+    if digest(active) != ACTIVE_SHA256:
+        raise ValueError("L2 active manifest SHA-256 differs")
+    for line in active.decode().splitlines():
         expected, relative = line.split("  ", 1)
         if digest((project / relative).read_bytes()) != expected:
-            raise ValueError(f"GPU-rechecked file SHA-256 differs: {relative}")
+            raise ValueError(f"L2 active file SHA-256 differs: {relative}")
 
 
 def checked_inputs(config_path: Path):
@@ -63,7 +67,7 @@ def checked_inputs(config_path: Path):
     settings = load_pilot(PROJECT)
     config, _, corpus = settings
     emit({"event": "inputs", "fingerprints": corpus.identity, "recheck_sha256": RECHECK_SHA256,
-          "python": sys.version.split()[0], "torch": str(torch.__version__),
+          "active_sha256": ACTIVE_SHA256, "python": sys.version.split()[0], "torch": str(torch.__version__),
           "train_windows": len(corpus.train), "epoch_tokens": corpus.epoch_tokens,
           "validation_windows": len(corpus.validation), "seed": config.seed})
     return settings
@@ -208,7 +212,7 @@ def train(trainer: TimedTrainer, endpoint: Path, monitor: ResourceMonitor,
             emit({**event, "elapsed_seconds": clock() - BOOT,
                   **(last_saved if event["event"] == "checkpoint" else {})})
 
-    # The registered two-hour absolute limit starts at process entry.
+    # Both clocks start before the launcher waits for the log FIFO.
     trainer.deadline = BOOT + trainer.config.max_seconds
     try:
         reason = run_training(trainer, save, report, stop_requested, clock=clock)

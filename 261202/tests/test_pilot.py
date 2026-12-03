@@ -25,11 +25,12 @@ def test_resource_boundaries(change, reason):
 
 
 def test_core_pin_rejects_changed_code(tmp_path):
-    source = pilot.PROJECT / "configs/l2-gpu-recheck.sha256"
     (tmp_path / "configs").mkdir()
-    manifest = tmp_path / "configs" / source.name
-    manifest.write_bytes(source.read_bytes())
-    for line in manifest.read_text().splitlines():
+    for name in ("l2-gpu-recheck.sha256", "l2-active.sha256"):
+        path = tmp_path / "configs" / name
+        path.write_bytes((pilot.PROJECT / "configs" / name).read_bytes())
+    active = tmp_path / "configs/l2-active.sha256"
+    for line in active.read_text().splitlines():
         _, name = line.split("  ", 1)
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -40,8 +41,12 @@ def test_core_pin_rejects_changed_code(tmp_path):
     config.write_bytes(config.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="file SHA-256 differs: configs/pilot.json"):
         pilot.verify_core(tmp_path)
-    manifest.write_bytes(manifest.read_bytes() + b"\n")
-    with pytest.raises(ValueError, match="manifest SHA-256 differs"):
+    active.write_bytes(active.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="L2 active manifest SHA-256 differs"):
+        pilot.verify_core(tmp_path)
+    historical = tmp_path / "configs/l2-gpu-recheck.sha256"
+    historical.write_bytes(historical.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="GPU-rechecked manifest SHA-256 differs"):
         pilot.verify_core(tmp_path)
 
 
