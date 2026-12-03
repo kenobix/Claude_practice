@@ -1,0 +1,74 @@
+# MiniLM Lab 作業記録
+
+## 2026-12-03 JST　L0の開始準備
+
+L0の開始準備を完了し、データ利用範囲の承認を依頼した。分割とTokenizerは実装前。全体進捗は実装完了・正式受入ともに0%（L0〜L4の完了工程数0/5、各工程を等価に集計）。準備の完了はこの割合に含めていない。
+
+### 基準と変更
+
+- worktreeは `/home/kenshin/projects/Claude_practice-261202`、ブランチは `feat/minilm-lab`。開始時のHEAD、ローカルmain、ローカルの `origin/main` は `289ec6fe38116d33b6757720fc1d7455aeb6dda5`。ステージ済み、未ステージ、未追跡の差分は各0件。
+- 共通Gitディレクトリは `/home/kenshin/projects/Claude_practice/.git`。担当領域の差分を統合担当に引き継ぐ。統合担当の個人名は未提示。
+- G0、G1、G3は正式受入済み。G2は正式保留。標準サンドボックスのシェルで当worktreeの初回境界を確認し、共通準備の試験は既存の証跡を再利用した。
+- `261202/` にREADME、作業指示、作業・受入記録、データ候補表、Git除外設定、pytest設定、`minilm` パッケージの初期化ファイルを作成した。
+
+### データ・設定・依存
+
+| 項目 | 版とSHA-256 |
+|---|---|
+| データ・語彙・学習設定 | データ利用範囲の承認待ち。取得・生成・固定前のため、版とSHA-256は未採取 |
+| pytest設定 | `pyproject.toml`、`5f9a13d0538458c89cf28cd8f0963aef25624df7060cc82be7187c37b3f38358` |
+| G1の固定依存 | `~/.local/share/claude-practice/g1/261202/lock/requirements.lock`、`ad90b2fa585a6a863d4189d4ec2c03dd06d63c196d3afba4f8ef0595410c1502`。lockの47件とインストール済み配布物の版が一致 |
+| G1の専用venv | Python 3.12.3、pip 24.0、PyTorch 2.15.0+cu132（CUDAビルド13.2）、pytest 9.2.0、NumPy 2.5.5、Tokenizers 0.23.3。wheelのハッシュ照合は[G1の既存証跡](../261130/g1_work_log.md#minilm-lab)を再利用 |
+
+### 試験と利用資源
+
+初回の境界3件、専用venvの版照合、パッケージの読み込み、Git除外設定、文書内のリンクを確認した。試験IDと結果は[受入記録](docs/acceptance.md)に記載。環境照合とpytestの原結果は担当専用の一時領域 `/tmp/claude-practice-261202-l0-4VK1U3en/` の `environment.log` と `project-smoke.log` に保存した。
+
+- CPUはWSLで16論理CPUを認識。専用venvの版照合はOMPとMKLを1スレッド指定し、実時間2.54秒、ユーザーCPU 0.96秒、システムCPU 1.02秒、最大RSS 639,512 KiB。
+- WSLのavailableメモリは採取時に約12.2〜12.4 GiB、Swap使用は4 KiB。作業用ファイルシステムの空きは903 GiB。Windows側の別ボリュームは未測定。
+- GPU計算ジョブは0件。標準シェルからの機器情報照会はNVMLのアクセス拒否で終了し、この回のGPU利用率とVRAM使用量は未測定。
+- 追加支出は0円。初回境界確認の時点から記録・検証まで約4分。初回照合から境界確認前までの時間はこの計測に含まない。
+
+### 残課題と引き継ぎ
+
+[データ候補](docs/data_candidates.md)の候補Aを推奨し、オフラインで作る合成文のローカル学習・評価への利用を依頼した。利用者の回答後に対象と作業枠を記録し、L0のmanifest、重複グループ分割、train専用のTokenizer学習を進める。外部候補を選ぶ場合は公開資料の照合を先に行う。データ権利と評価分離に関するR15・R20は未検証。GPU照合経路はL1で確認する。
+
+差分は `261202/` に限る。Git参照、ステージ、commit、push、PRの操作は統合担当に引き継ぐ。ルートREADMEへの一覧追加も統合担当に依頼する。
+
+## 2026-12-03 JST　L0の実装と技術試験
+
+利用者が候補Aの自作合成文をローカルの学習・評価に使うことを承認した。L0の初回作業枠をCPU作業2時間とし、合成文の生成、重複処理、分割、UTF-8 byte-level BPE、保存・再読込み、Hugging Face Tokenizersとの照合を実行した。GPU学習と公開は個別承認の対象。
+
+実装完了20%（L0〜L4のうち実装と技術試験が終わった工程1/5）。正式受入は0%（0/5）。両方とも各工程を等価に集計した。L0の技術判定は合格。統合担当が確定した対象SHAで独立確認と正式受入を行う。
+
+### 固定データと構成
+
+`synthetic-stories-v1` は第三者の文書、API、外部モデルを使わず、固定seedで2,400原文と60派生文書を生成する。今回の内訳はtrain 1,958、validation 247、test 255。重複グループは2,389件。正規化後の完全一致で30件、5-gram Jaccard 4/5以上で42件、来歴で60件を関連付けた。複数の方法で同じ文書を結ぶことがある。
+
+| 対象 | SHA-256 |
+|---|---|
+| `configs/l0.json` | `941492e30ca51d979d718e9ce8389d34dc6e62de4c84a40203438cefc8e024d4` |
+| コード・テスト・設定のハッシュ一覧 | `fb677857dbeb18a7beb5da970bbd7eafbded15f0124c1cdfbfc10f1e55e54ede` |
+| `data/l0-seeds.json` | `30e6bcb2622e7212fbd99f9f832c7fafeb47fbaf20bf8461f07d42ce8ebc6a54` |
+| `data/l0-v1/manifest.jsonl` | `773e2904e9c6fe4d34e3512d284b643299d4843172344aeb6c29b8b9d01d3f61` |
+| `data/l0-v1/summary.json` | `46093fccd1b3a43f83044fa6d983026a2eb2bfa5e8b111fb0f0485346e9c555a` |
+| train JSONL | `b4ca2143363c61e3d72c67511187313c258bcd012a2129137cccb9306c5fb682` |
+| validation JSONL | `76eb73a34e0dbbc022d3e9cd79b5a7003416a77f8afac04a8e6d3814ee1644e3` |
+| test JSONL | `596d9b571fbec4b4afade4e387bd9c60defded8fa890c04e05a5290f6ffb8dd6` |
+| `artifacts/l0-tokenizer-v1.json` | `9212bc52f53e927e1e4c64a09587d49b7eb683f2dfce739b5df5fc10f7e8bb6f` |
+
+G1の固定依存とvenvを引き続き使用した。lockのSHA-256は[開始準備の記録](#データ設定依存)を参照。Unicodeデータベースは15.0.0。Tokenizerの保存形式はv1、語彙上限は4,096、最小pair頻度は2。学習後の語彙は予約ID3件と初期バイト256件を含む1,419件。学習に使った本文は合計478,589 UTF-8バイト。
+
+### 試験・費用・利用資源
+
+- `L0-DATA-REPRO`、`L0-DATA-GROUP`、`L0-TOKENIZER-ROUNDTRIP`、`L0-TOKENIZER-RELOAD`、`L0-TOKENIZER-REFERENCE` は合格。pytestは24件成功。分割間の重複グループ0件、完全一致0件、Jaccard閾値以上の組0件。[受入記録](docs/acceptance.md#l0の技術試験)
+- 基準runのCPU実時間と最大RSSはコーパス生成・分割4.80秒と69,540 KiB、Tokenizerの学習・照合1.05秒と30,748 KiB、全split間の照合3.92秒と70,148 KiB。pytestはケースの実行0.12秒、プロセス全体0.35秒。
+- WSLは16論理CPU。今回の主な処理はCPUで行い、Hugging Face TokenizersはRayon 1スレッドで比較した。availableメモリは採取時に約12.1〜12.4 GiB、Swap使用は4 KiB。GPU計算ジョブは0件。標準シェルからのGPU利用率とVRAM使用量は未測定。
+- L0は11:38:42 JSTに作業を開始し、実装・試験・記録の集計まで約10分。初回境界確認後の準備計測分を合わせて約14分。追加支出0円。
+- 原ログとコードのハッシュ一覧は専用一時領域に保存した。主なファイルは `l0-pytest.log`、`l0-final-data.log`、`l0-audit.log`、`l0-tokenizer.log`、`l0-final-tokenizer.log`、`l0-code-SHA256SUMS`。
+
+### 残課題と次の作業
+
+文型に偏りのある合成コーパスなので、効果の解釈はこのデータに限る。類似性の判定は文字5-gramの閾値で定まる。言い換えなど閾値を下回る類似文の検出と、最終testを用いたL3の評価は未検証。train入力の分離はパスと行のsplit検査による。OSによる読取り分離は未検証。
+
+`261202/` の差分を統合担当に引き継ぎ、独立確認用のSHAを確定する。L0受入後は実語彙1,419件を基にL1のモデル構成を固定し、CPU試験から進める。GPU実行経路はL1の照合前に確認する。

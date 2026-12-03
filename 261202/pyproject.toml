@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+minversion = "9.2"
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

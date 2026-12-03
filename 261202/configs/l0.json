@@ -1,0 +1,6 @@
+{
+  "document_count": 2400,
+  "variant_every": 40,
+  "vocab_size": 4096,
+  "min_pair_frequency": 2
+}
