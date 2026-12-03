@@ -88,6 +88,38 @@ def test_l1_cpu_next_token_loss_uses_only_valid_pairs():
     torch.testing.assert_close(logits.grad[~effective], torch.zeros_like(logits.grad[~effective]), atol=0, rtol=0)
 
 
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float16, torch.bfloat16])
+def test_l2_cpu_loss_excludes_nonfinite_padding(dtype):
+    ids = torch.tensor([[1, 2, -100, 1]])
+    valid = torch.tensor([[True, True, False, True]])
+    logits = torch.tensor(
+        [[[5.0, 1.0, -3.0], [float("nan")] * 3, [float("inf")] * 3, [float("nan")] * 3]],
+        dtype=dtype, requires_grad=True,
+    )
+    loss = next_token_loss(logits, ids, valid)
+    expected = F.cross_entropy(logits[0, :1].float(), ids[0, 1:2])
+    assert loss.tokens == 1 and loss.total.dtype == torch.float32
+    torch.testing.assert_close(loss.total, expected, atol=ATOL, rtol=RTOL)
+    torch.testing.assert_close(loss.mean, loss.total, atol=0, rtol=0)
+    loss.mean.backward()
+    assert torch.isfinite(logits.grad).all()
+    assert torch.count_nonzero(logits.grad[:, :1]).item() > 0
+    assert torch.count_nonzero(logits.grad[:, 1:]).item() == 0
+
+
+@pytest.mark.parametrize("target", [-1, 3])
+def test_l2_cpu_loss_rejects_out_of_vocabulary_target(target):
+    with pytest.raises(RuntimeError, match="out of bounds"):
+        next_token_loss(torch.zeros(1, 2, 3), torch.tensor([[0, target]]))
+
+
+def test_l2_cpu_loss_rejects_nonadjacent_targets():
+    with pytest.raises(ValueError, match="no valid next-token targets"):
+        next_token_loss(
+            torch.zeros(1, 3, 3), torch.tensor([[0, 1, 2]]), torch.tensor([[True, False, True]]),
+        )
+
+
 @pytest.mark.parametrize("length", [1, 3])
 def test_l1_cpu_loss_rejects_empty_denominator(length):
     ids = torch.zeros(1, length, dtype=torch.long)

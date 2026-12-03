@@ -120,3 +120,89 @@ L1のモデル実装と必須CPU試験が完了した。全5工程を等価に�
 `L1-GPU-FP32` は合格、終了コード0。比較した78テンソルすべてが固定許容差内だった。原ログ `l1-gpu-fp32.jsonl` のSHA-256は `5dd960169dd423904e9e85b63b45793293591c6acb137eabb37b80129ca39ebe`。CPUと同じ一時領域に保存した。着手確認からGPU結果記録まで約9分、追加支出0円。[数値差と資源の実測](docs/acceptance.md#l1のgpu照合)
 
 L1はCPU・GPUともに技術合格。統合担当に証跡と差分を引き継ぎ、確定SHAで独立確認を行う。次の利用者承認はL1の正式受入。採用構成でのG3.2〜G3.4再確認、L2の個別学習枠の承認は別途必要。
+
+## L1の正式受入
+
+2026-12-03 JST、利用者が独立レビュー済みHEAD `210735cb7d2d1b43b5c69feccf98688034e6a24a` のL1を正式受入した。Critical・High・Mediumは各0件。Low 1件は、GPU単発承認の原証跡不足を残存リスクとして受け入れた。実際に付与された権限の詳細と失効は未確認として残す。正式受入済みのモデル設定とL0・L1の証跡を引き継ぐ。[受入記録](docs/acceptance.md#l1の正式受入)
+
+## L2開始前の再確認準備
+
+2026-12-03 JST、`feat/minilm-lab` のHEADがL1受入SHA `210735cb7d2d1b43b5c69feccf98688034e6a24a` と一致し、開始時の差分は0件だった。全5工程を等価に数えた完了工程と正式受入はそれぞれ40%（L0・L1の2/5）。今回はL2開始前の準備。
+
+- 採用モデルのFP32学習、AdamW、ExponentialLR、token数で重み付けする勾配蓄積、固定入力の供給、validation、停止・再開を実装した。checkpointはモデル、optimizer、scheduler、有効token累計、サンプル位置、CPU/CUDA乱数と固定入力の識別情報を保持する。候補を一時保存・検証してから原子的に確定し、前版を残す。GPU側と標準シェルの保存担当はFIFOで受け渡す。
+- 設定は系列長128、microbatch 4、勾配蓄積2、実効8系列。trainは182,002有効token/周で100万token相当は約5.49周。試験で保存したcheckpointは62,108,317バイト。GPUで定常速度と、評価・保存の所要時間を測ってから本学習の時間を見積もる。[採用設定と予算](docs/l2_recheck.md#採用設定と予算)
+- CPU試験12件と、採用モデルを使った標準シェルのFIFO対照runが成功した。G3.2の比較と負例、G3.3の計測経路、G3.4の連続・中断再開、前版保全を確認。GPU側の再確認は未実行。[試験IDと結果](docs/acceptance.md#l2開始前の再確認準備)
+
+| 証跡 | SHA-256 |
+|---|---|
+| `configs/pilot.json` | `4bfb618d6fd4bbdfca78637c7f63c60274d88780214afa82b55ab79a616e712c` |
+| コード・設定・試験の `L2-SHA256SUMS` | `f32d581e58e32caf5fd6e9a5b7e2bbdb0febd41601b160aab5b6bbf346b885e4` |
+| `l2-verified-cpu.jsonl` | `b48d69a3203ee1a8a33764902cb6c2b0d049770d184eb95b4f202a0502e8f309` |
+
+G1の固定venvと同じlockを使用。lock SHA-256は `ad90b2fa585a6a863d4189d4ec2c03dd06d63c196d3afba4f8ef0595410c1502`。採用モデル設定、manifest・train・validation・Tokenizerの固定ハッシュは[L0・L1の記録](#固定データと構成)およびCPU原ログに記載した。原ログ、CPUの再開用checkpoint、既存成果物7件・証跡15件の保全照合は `/tmp/claude-practice-261202-l2-prep-98BIcCn7/` に保存した。保全照合は全件一致。
+
+CPU試験プロセスは実時間2.96秒、採用モデルのCPU対照runは10.64秒、最大RSS 1,528,780 KiB。各プロセスのOMP・MKLは2スレッド。採取時のWSL availableメモリは約12.9〜13.2 GiB、Swap使用は4 KiB。空きはWSL約905 GiB、Windows約1,409 GiB。GPUジョブ0件、追加支出0円。着手確認から記録まで約13分。
+
+次は利用者がGPU再確認1回のコマンド、終了猶予を含む7分の上限、固定入力の読取り、専用FIFOへの受け渡しを単発承認する。G3.2〜G3.4の結果を確認してからL2の個別学習枠を判定する。[承認対象とコマンド](docs/l2_recheck.md#gpu再確認の単発承認)
+
+## G3.2〜G3.4のGPU再確認
+
+2026-12-03 JSTに利用者が、合成IDの数値照合、採用データでの定常5分計測、停止・再開対照に限り、RTX 5070 Ti 1台での単発GPU実行を承認した。承認範囲は固定venv・採用コード・承認済み入力の読取りと専用FIFOへの受け渡し。保存担当は標準サンドボックスで起動した。ベースHEADは `210735cb7d2d1b43b5c69feccf98688034e6a24a`。既存のL2準備ハッシュ一覧と採用入力の照合は一致した。
+
+- 実行は `tools/l2_recheck.py --gpu --endpoint /tmp/claude-practice-261202-l2-gpu-OJ3RMhX3` の1回。外側の時間上限は `timeout --kill-after=5s 415s`。開始は `2026-12-03T17:24:58.298147183+09:00`、終了は `2026-12-03T17:25:05.286636983+09:00`、経過6.98秒、終了コード1。追加支出0円。
+- G3.2のGPU FP32損失計算が決定論モードで拒否された。エラーは `nll_loss2d_forward_out_cuda_template does not have a deterministic implementation`。G3.2は不合格、G3.3・G3.4は未実施。CPU/GPUの数値比較、定常tokens/s、GPUでの評価・保存・復元時間は取得前に停止した。保存担当を標準シェルで停止し、GPU checkpointが0件であることを確認した。
+- 証跡は専用一時領域 `/tmp/claude-practice-261202-l2-gpu-OJ3RMhX3/` に保存した。`approval.txt` は利用者の承認範囲と単発実行の操作記録、`gpu-command.sh` は環境変数と時間計測を含む実コマンド、`gpu-run.log` は時刻・終了コード・資源観測・エラーを含む原ログ。`tool-result.json` は実行ツールの結果。`EVIDENCE-SHA256SUMS` のSHA-256は `58c133bdb102b6e2c2775bcf853bca57427b0bcdcc301b07ed638cc8d31a11ae`。
+- 標準サンドボックス外での実行を1回要求し、そのコマンドが実行されたことを記録した。実行基盤側の承認操作原本、実効権限の完全な内訳、承認失効の独立証跡は取得できなかった。機器全体のVRAM・温度・電力とWSLメモリの数値はpreflightの1点。[観測値と判定](docs/acceptance.md#g32g34のgpu再確認結果)
+
+次は決定論モードを維持したCUDA損失計算の修正と数値の同等性確認が必要。修正後のGPU再確認には改めて単発承認を得る。候補のFP32設定とL2の上限100万token・2時間は維持し、採用構成での実測に基づく予算を確認してからL2本学習の個別承認を求める。
+
+## CUDA損失演算の修正と再確認準備
+
+2026-12-03 JST、`feat/minilm-lab` のL1正式受入SHA `210735cb7d2d1b43b5c69feccf98688034e6a24a` と既存のL2準備差分から再開した。全5工程を等価に数えた完了工程と正式受入率はそれぞれ40%（L0・L1の2/5）。現在はL2開始前のGPU再確認準備。
+
+- 損失を `log_softmax` と `gather` による有効位置の負の対数尤度に変更した。対象外のlogitsは先にマスクし、その勾配は0になる。有効予測数での除算、分母0の拒否、勾配蓄積時のtoken数による重み付けを維持した。モデル構成、FP32設定、AdamW、scheduler、pilot設定は同じ。前回失敗したCUDA経路を先に確認する検査を `tools/l2_recheck.py` に追加した。
+- G1専用venvの決定論モードでCPU回帰57件が合格した。採用モデルの1更新は旧実装と平均損失が一致し、logitsの勾配と全パラメータの勾配・更新後の重みが固定許容差内だった。採用モデルのCPU再確認では更新順・状態の完全一致、異常時の前版保全、固定入力の照合を確認した。FIFO読取りは0.142秒、復元処理は0.019秒。次のGPU試験もこの2区間を計測する。[試験ID・誤差・判定](docs/acceptance.md#cuda損失演算の修正とcpu再検証)
+- L0の固定データ・Tokenizerなど7件、L0・L1の既存証跡15件、前回GPUの証跡8件をSHA-256で照合した。前回GPUの不合格ログと承認記録は元の専用一時領域に保全した。既存checkpointの保存形式は同じ。今回の再現性は修正版での連続・中断再開を対象に確認した。
+- 着手確認からCPU対照の完了までは約3分。CPUプロセスの実経過時間はpytestが7.61秒、採用モデルの対照runが11.42秒。OMP・MKL各2スレッド。最大RSSは順に970,428 KiBと1,516,408 KiB。WSL availableメモリは採取時12.25〜13.14 GiB、Swap使用4 KiB。GPU実行0件、追加支出0円。
+
+| 版・証跡 | SHA-256 |
+|---|---|
+| G1の固定依存lock（Python 3.12.3、PyTorch `2.15.0+cu132`、pytest 9.2.0） | `ad90b2fa585a6a863d4189d4ec2c03dd06d63c196d3afba4f8ef0595410c1502` |
+| `L2-LOSS-SHA256SUMS`（修正版コード・設定・試験） | `15b2fdf5648cb993f8cd9f8069b3156a613d7685e10286a70fd37c8a6fd1e149` |
+| `cpu-pytest.log` | `fe84f7f7ef2301c8aebeafa049f454e1c08bc3a8c604c319c27338f9e160174c` |
+| `cpu-recheck.jsonl` | `60c0f92244cb9f82c2b868f16e2d75ce9bd940fe96cd686e4079d18446a54324` |
+
+今回の証跡は `/tmp/claude-practice-261202-l2-loss-bfo8HEJL/` に保存した。次はRTX 5070 Ti 1台、定常5分、終了猶予込み7分のGPU再確認に単発承認が必要。修正版のCUDA数値、GPU速度と資源、CUDA乱数を含む再開は未確認。本学習の予算はGPU実測後に算出する。L2本学習には別途承認が必要。[GPUコマンドと権限範囲](docs/l2_recheck.md#gpu再確認の単発承認)
+
+## 修正版のGPU再確認
+
+2026-12-03 JST、`feat/minilm-lab` のHEAD `210735cb7d2d1b43b5c69feccf98688034e6a24a` と修正版コードのハッシュ一覧を照合した。完了工程と正式受入は全5工程中2工程（L0・L1）で40%。今回はL2開始前の採用構成のGPU再確認を完了した。
+
+- 利用者が `tools/l2_recheck.py --gpu --endpoint <専用一時領域>` のGPU実行1回を承認した。RTX 5070 Ti 1台、定常計測5分、終了猶予込み7分。固定venv、採用コード、承認済みmanifest・train・validation・Tokenizerの読取りと専用FIFOへの受け渡しを対象とした。標準サンドボックスで保存担当を起動し、GPU側コマンドを単発で実行した。
+- 開始 `2026-12-03T17:51:49.161558344+09:00`、終了 `2026-12-03T17:57:14.319381193+09:00`。GPU側コマンドの実時間325.15秒、終了コード0。終了後に保存担当を停止し、2世代のcheckpointをハッシュ照合した。追加支出は0円。着手からGPU終了までは約6分。
+- `G3.2-loss-kernel`、`G3.2-adopted`、`G3.3-adopted`、`G3.4-adopted` はすべて合格。実測13,009.68有効token/秒。CPU計算はOMP・MKL各2スレッド、プロセスの最大RSSは2,199,528 KiB。WSL availableメモリの最小値10.91 GiB。GPU資源は[受入記録](docs/acceptance.md#修正版のgpu再確認)に記載した。
+- コードと学習設定はGPU実行前後で一致した。固定venv、依存lock、承認済み入力は[修正時の記録](#cuda損失演算の修正と再確認準備)に記載した構成を使用した。前回GPUの証跡8件は保存先で再照合し、全件一致した。実行基盤側の承認操作原本、実効権限の完全な内訳と失効は取得できなかった。
+
+今回の保存先は `/tmp/claude-practice-261202-l2-gpu-fixed-QotVEyzk/`。承認操作は `approval.txt`、実コマンドは `gpu-command.sh`、開始・終了と資源・試験の原ログは `gpu-run.log`、ツール応答は `tool-result.json`、予算計算は `summary.json` に記録した。原ログのSHA-256は `ac74a0490fd92a2b7e4d90581cef8433d1203db0426e3a6c6403ea6680832f34`、証跡一覧 `EVIDENCE-SHA256SUMS` のSHA-256は `0383f5b797cc37615f0aee6851184275686c8d7551a82355a0308b26c1dedf5d`。
+
+100万有効tokenの見積もりは更新・評価・保存の計約90.5秒、起動などの見込みを含め約2分。GPU占有枠は変動を見込んで3分を推奨する。L2本学習は未開始。次は本学習用の起動コマンドを整備し、今回と同じ固定構成の個別学習枠を承認対象とする。停止上限は100万有効tokenまたは開始から2時間の早い方。[設定、容量、停止条件](docs/l2_recheck.md#修正版のgpu再確認と本学習の予算)
+
+## L2本学習の起動準備
+
+2026-12-03 JST。修正版のGPU再確認について利用者がG3.2〜G3.4の合格を確認した。全19件の証跡と一覧のSHA-256を再照合した。以前の不合格証跡とGPU再確認のcheckpointを保全した。本学習の起動準備を完了し、GPU単発承認を待つ。[受入記録](docs/acceptance.md#l2本学習の起動準備)
+
+- [起動処理](src/minilm/pilot.py)と[GPU起動シェル](tools/l2_pilot_gpu.sh)を追加した。GPU再確認に合格した学習コアと設定の16件はハッシュ一致。採用設定はPython 3.12.3、PyTorch 2.15.0+cu132、pytest 9.2.0、NumPy 2.5.5、Tokenizers 0.23.3。合格時の一覧のSHA-256は `15b2fdf5648cb993f8cd9f8069b3156a613d7685e10286a70fd37c8a6fd1e149`。起動用一覧は `d75c70b61a00c9ec45f139e0ab5e75083994b8a958597446e5630f6d641f514b`。[固定版と実行コマンド](docs/l2_recheck.md#本学習の単発起動)
+- GPU側は専用FIFOだけを使い、checkpointとログは標準サンドボックスの保存係がファイルに書く。本学習の保存先は `/tmp/claude-practice-261202-l2-pilot-GF4YgbgI/`。予備実験の重み・optimizer状態は読み込まない。seed 261204から初期化し、承認済みtrainとvalidation、Tokenizerの固定SHA-256を照合した。test本文の読取り、データ再生成、本学習の更新は行っていない。
+- `L2-PILOT-CPU` は69件合格、skip 0件、終了コード0、pytest計測5.52秒。プロセス経過6.63秒、CPU user 6.46秒、system 1.66秒、最大RSS 977,036 KiB。起動前確認時のWSL availableは13,737,116 KiB、Swapは4 KiB。空きはWSL 971,127,533,568バイト、Windows 1,512,061,366,272バイト。本作業でのGPU実行0回。
+- `L2-PILOT-FIFO` はCPUの小規模fixtureで、4回保存して確定版が2世代だけ残ること、転送・SHA-256照合・CPU復元、許可外の要求の拒否を確認した。GPU形式の試験checkpointに入れたCUDA乱数は模擬値。`L2-PILOT-TIMEOUT` はCPUでTERM終了0.202秒とKILL終了0.301秒を確認した。試験ログは `/tmp/claude-practice-261202-l2-prep-0ctUGPVI/`。
+- 作業時間は約8分、追加支出0円。次は3分の単発承認を得て本学習を1回実行する。正式受入はL0・L1の2件／全5工程（40%）。今回の実装とCPU検証は完了。本学習時の計測と独立レビューは未実施。
+
+## L2本学習の実行と結果確認
+
+2026-12-03 JST。利用者がRTX 5070 Ti 1台・1回、100万有効token、180秒以内、320 MiB、追加支出0円で承認したコマンドを実行した。開始 `18:15:11.791706140+09:00`、終了 `18:16:58.226538732+09:00`、経過106.435秒。更新処理は87.605秒、11,414.87有効token/秒、1,345更新で100万有効token。5周と第6周970系列。停止理由 `token_limit`、終了コード0。GPU起動は1回。[判定、損失曲線、checkpoint](docs/acceptance.md#l2本学習の実行結果)
+
+- ベースHEADは `210735cb7d2d1b43b5c69feccf98688034e6a24a`。GPU再確認版のSHA-256一覧 `15b2fdf5648cb993f8cd9f8069b3156a613d7685e10286a70fd37c8a6fd1e149` と起動用一覧 `d75c70b61a00c9ec45f139e0ab5e75083994b8a958597446e5630f6d641f514b` が一致。Python 3.12.3、PyTorch 2.15.0+cu132、承認済みmanifest・train・validation・Tokenizerの固定値を起動ログに記録。コードと設定の変更なし。
+- `L2-PILOT-RUN` は合格。固定入力、新規初期化、更新順と分母、予算、再利用回数、validationの評価間隔、保存回数・ハッシュ・CPU復元、容量、資源を原ログから照合し、12項目が一致した。validationの最終観測は1,300更新時でloss 0.292217、perplexity 1.339394。1,345更新時の追加評価は行っていない。test本文は未使用。
+- 実行プロセスのCPU user 74.27秒、system 25.14秒、最大RSS 1,927,820 KiB。機器全体の最大VRAM 1,737 MiB、最高38℃、最大電力65.90 W、WSL availableメモリ最小11.13 GiB、Swap 4 KiB。GPU停止後に標準サンドボックスの保存係を停止した。保存係の終了コード143は停止操作によるもの。確定checkpointは2件、計118.47 MiB。保存時とディスクのハッシュが一致し、両方をCPUで復元した。
+- 保存先は `/tmp/claude-practice-261202-l2-pilot-GF4YgbgI/`。承認内容は `approval.txt`、実コマンドは `authorized-command.txt`、ツール応答は `tool-result.json`、原ログは `training.log` と `writer.log`、復元の記録は `restore.log`。再集計手順 `summarize.py` と出力 `summary.json` を保存した。原ログのSHA-256は `1ec9de1b60bc4c0449db7c3939ac390b44687ab801d4eaa544e30ac27272139d`、証跡一覧は `ed3075e6bb38cfd43e4531ff93e60bf3234e669dd7f4678e2424f6b56366da73`。基盤側の承認操作原本、実効権限の全内訳と失効は未取得。
+- 本学習と結果確認を完了。作業時間は約5分、追加支出0円。独立レビューには本学習の固定版、入力・サンプル順・有効token数の照合結果、validation曲線、2世代の原本と復元記録、既存のCPU・G3.2〜G3.4試験を引き継ぐ。正式受入はL0・L1の2件／全5工程（40%）。L2は技術合格で正式受入待ち。Gitのステージ、commit、push、PR操作は行っていない。

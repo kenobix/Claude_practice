@@ -128,9 +128,14 @@ def next_token_loss(logits: Tensor, token_ids: Tensor, valid: Tensor | None = No
     tokens = int(pairs.sum().item())
     if tokens == 0:
         raise ValueError("no valid next-token targets")
-    targets = token_ids[:, 1:].masked_fill(~pairs, -100)
+    targets = token_ids[:, 1:].masked_fill(~pairs, 0).unsqueeze(-1)
     scores = logits[:, :-1, :]
     if scores.dtype in (torch.float16, torch.bfloat16):
         scores = scores.float()
-    total = F.cross_entropy(scores.transpose(1, 2), targets, ignore_index=-100, reduction="sum")
+    # Mask scores before log_softmax so excluded non-finite logits cannot affect gradients.
+    scores = scores.masked_fill(~pairs.unsqueeze(-1), 0.0)
+    # Use the deterministic CUDA path for gather instead of the spatial NLL kernel.
+    log_probs = F.log_softmax(scores, dim=-1)
+    nll = -log_probs.gather(dim=-1, index=targets).squeeze(-1)
+    total = nll.masked_fill(~pairs, 0.0).sum()
     return NextTokenLoss(total, tokens)
