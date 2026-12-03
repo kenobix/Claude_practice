@@ -217,3 +217,24 @@ CPU試験プロセスは実時間2.96秒、採用モデルのCPU対照runは10.6
 - 本学習の `last.pt` と `previous.pt` は修正前後でSHA-256が一致し、容量・inode・更新時刻も一致した。修正版で読取り専用のCPU復元を行い、1,345更新・100万有効tokenと、1,300更新・966,497有効tokenを確認した。破壊試験の対象は専用一時領域のfixtureのみ。[ハッシュと容量](docs/acceptance.md#保存と資源)
 - GPU再確認時の一覧は `15b2fdf5648cb993f8cd9f8069b3156a613d7685e10286a70fd37c8a6fd1e149`。現在の一覧は `9b5e19d6fc862ce71fc6721d7497d2d4eefd81316afb7676f4b0c1199d142d45`、起動用一覧は `36c3ba1331c307b9e8366d20b08f91a73c09227bd389c6c40095e16c98b4ffc4`。モデル・学習設定・入力は固定版のまま。試験と保全の証跡は `/tmp/claude-practice-261202-l2-review-jLtvrwqw/` に置いた。[版と復元手順](docs/l2_recheck.md#レビュー後の世代管理と待機時間)
 - 作業時間は約9分、追加支出0円。GPUアクセス0回。本学習の再実行、test本文の読取り、L3・L4、commit・push・PR操作は行っていない。次は独立再レビューで、世代切替とFIFO待機の修正、CPU回帰と既存checkpointの保全、原証跡の未確認事項を確認する。
+
+## L2の正式受入とL3の開始
+
+2026-12-04 JST。利用者が独立再レビュー対象HEAD `c74796f450447f9a3b07887693a10be6bd83ee39` のL2を正式受入とした。Critical 0件、High 0件、Medium 0件、Low 1件。GPU承認原証跡の未取得は利用者受入済み。ほかの未検証事項は受入記録に残す。変更前のworktreeはクリーンで、L2の2世代は記録済みのSHA-256に一致した。正式受入はL0〜L2の3件／全5工程（60%）。[正式受入と残存リスク](docs/acceptance.md#l2の正式受入)
+
+- `L3-CPU-REF`。同じTokenizer、文書別のBOS・EOS、系列長128の窓を使い、総NLLと有効予測数から平均NLL・perplexityを求める評価器を追加。CPU試験15件が合格、skip 0件。pytest 2.83秒、プロセス全体3.93秒、最大RSS 807,260 KiB。既存のL0〜L2回帰試験は再実行していない。
+- `L3-VALIDATION`。2026-12-04 05:56:30〜05:56:40 JST、固定247文書・22,924有効予測を評価。平均NLLは初期重み7.519965、Unigram 3.302704、1,300更新版0.292217、1,345更新版0.289847。4候補の分母一致、CPU参照の最大差 `9.09e-13`、3件のTransformerの重み指紋の一致を確認した。CPU演算2スレッド、実経過10.46秒、CPU user 15.03秒、system 1.24秒、最大RSS 864,728 KiB。WSL available最小13,213,140 KiB、Swap 4 KiBで一定。評価プロセスは終了コード0。端末の回収応答は1で、理由は未確認。原ログ・計時記録と独立した再集計で結果を照合した。
+- 選択基準は平均NLL最小、完全同値は早い更新版。評価前に設定のSHA-256 `4cc58ce5641f099c31354238f23f68ed9a6e1c3f556ddae67598d860a79d9a25` を記録した。採用は1,345更新版 `4c14c309804dd2f7b2cf27ce622b069a4bf3347b951e183f22af5269c9154d5c`。L2の2世代と証跡は再照合して一致した。依存はG1固定venv、Python 3.12.3、PyTorch 2.15.0+cu132、pytest 9.2.0、NumPy 2.5.5、Tokenizers 0.23.3。
+- 証跡の保存先は `/tmp/claude-practice-261202-l3-X3LhdhF7/`。原ログ `validation.jsonl` のSHA-256は `82acaff18e6efd99947abee120e66f23947f87a33c42d8c0f026b61fab1103d5`。証跡一覧は `e0d707ea8c1b448e2acafa72ec003f7f3cf1724e6ac107b1108d8796263adb7b`。最終条件 `frozen-test.json` は `c6f7eb16562f18810fd796a493f3d3d7a9ec25c20f31127eff2772fd62794aab`。[固定版と承認事項](docs/l3_evaluation.md)
+- 作業時間は約7分、追加支出0円、GPUアクセス0回。Test本文を開かず、評価条件の固定で停止した。最終Testの単発承認後に平均Test lossの必須条件を判定する。L4、追加学習、commit・push・PR操作は行っていない。[L3の受入記録](docs/acceptance.md#l3のvalidation評価と最終test準備)
+
+## L3の最終Test評価
+
+2026-12-04 JST、利用者が1,345更新版の採用と凍結済みの最終Testを承認した。開始HEADは `c74796f450447f9a3b07887693a10be6bd83ee39`。L0〜L2は正式受入済みで3件／全5工程（60%）。L3を含めた技術合格は4件／5工程（80%）。次はL3の独立レビューと正式受入。[必須条件ごとの判定](docs/acceptance.md#l3の最終test評価)
+
+- `L3-FINAL-TEST` は合格。2026-12-04 06:07:14〜06:07:24 JST、固定255文書と23,574有効予測を3モデルで評価した。平均NLLは初期重み7.521057、Unigram 3.281401、採用版0.268187。採用版のPerplexityは1.307592。CPU参照のバッチ総NLLの最大絶対差は `9.09e-13`。既存のL3 CPU試験15件の結果を引き継いだ。凍結した評価コードと設定をそのまま使用した。
+- 凍結ファイルのSHA-256は `c6f7eb16562f18810fd796a493f3d3d7a9ec25c20f31127eff2772fd62794aab`。PyTorch 2.15.0+cu132、Python 3.12.3のG1専用venvでCPU FP32の凍結コマンドを1回実行した。Test本文のSHA-256は実行中の読取り時に照合した。[入力、コード、設定、checkpointのSHA-256](docs/l3_evaluation.md)
+- 実経過9.54秒、CPU user 11.23秒、system 1.50秒、最大RSS 899,556 KiB。CPU演算2スレッド、interop 1。WSL availableの最小観測値13,284,628 KiB、Swapは4 KiBで一定。実行時間60秒とRSS 2 GiBの上限内で終了し、コマンド、評価プロセス、端末応答の終了コードはいずれも0。GPUアクセス0回、追加支出0円。着手から原ログの独立集計までは約2分。
+- 前回Validationは計時ログで終了コード0、原ログに4モデルの結果と選択記録を確認した。端末回収応答1の理由は未確認。今回の実行前後に評価プロセスの残存0件を確認した。採用版とL2直前版のcheckpointは実行前後でSHA-256・容量・inode・更新時刻が一致。初期重みと採用重みの指紋も評価前後で一致した。
+- 証跡の保存先は `/tmp/claude-practice-261202-l3-X3LhdhF7/`。承認範囲は `final-test-approval.txt`、実コマンドは `final-test-command.sh`、計時と終了コードは `final-test.time` に記録した。実行前後のログでcheckpointの保全を確認した。Testの読取り前に `test-started.json` を排他的に作成した。原ログ `final-test.jsonl` のSHA-256は `c1438d27eb1800ec0bc0a3c235747f38209cfa4cff822ef3d5ec7b62aff6ad7f`。証跡一覧 `FINAL-TEST-SHA256SUMS` は `ab1c0bf5ad6d93c75309294bf80e50d54948a4557d6f89b6d548bfd262d48f8a`。集計スクリプト `verify-final-test.py` は保存済みログから指標と前後照合を確認し、本文を出力せずに `final-test-summary.json` を作る。
+- 3件の固定生成例は本文とtoken IDをローカルだけに保存した。結果の解釈は同一合成文生成器の分布内に限る。近似重複と集合の代表性は残存リスク。モデル・データ・評価条件を固定して停止し、追加学習、Test再実行、L4、commit・push・PR操作は行っていない。
