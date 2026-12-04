@@ -18,7 +18,7 @@
 | G7 | 正式受入・main統合済み。 [G7評価書](g7_evaluation.md)・[正式受入と採否判断のPR #22](https://github.com/kenobix/Claude_practice/pull/22) |
 | 発展企画 | 今回採択なし。Agent Guard、GPU一演算の最適化、既存Labの評価拡張を見送った。 [再検討条件](g7_evaluation.md#開始可否を左右する証拠) |
 | 第2期 | 2026年12月4日（JST）に終了を決定。E「第2期開発終了・既存成果の整理」を採択した。 |
-| 成果整理 | 正式受入待ち。 [3企画の代表例](#成果の説明と再現) |
+| 成果整理 | 正式受入済み。 [正式受入記録（PR #23）](https://github.com/kenobix/Claude_practice/pull/23)・[3企画の代表例](#成果の説明と再現) |
 
 ## 成果の説明と再現
 
