@@ -26,6 +26,8 @@
 
 ## GPU Performance Lab
 
+2026年12月5日（JST）の包括承認とその後の実行結果は [GPU Performance Lab 作業記録](work_log.md) に記録した。現在の工程判定と残りの実行枠は作業記録に従う。
+
 成果物は律速と判断した根拠、基準実装と自作一演算、固定fixture、誤差・速度の比較表、再現手順。MiniLMは測定対象として使い、並列性、メモリ帯域、起動コスト、演算単体と全体への寄与を他のモデルでも説明できる形で残す。実装は独立したブランチと作業ツリーの新規ディレクトリに置く。 [機械学習の性能計測](../docs/engineering/ml-engineering.md#推論の正しさと性能計測)・[比較条件](../docs/engineering/development-workflow.md#性能測定の条件)
 
 | 工程 | 作業と判定 | 作業時間の案 |
