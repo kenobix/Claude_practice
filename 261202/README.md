@@ -2,7 +2,47 @@
 
 小規模なdecoder-only言語モデルを初期重みから学習し、データ分割、評価、テキスト生成をローカルで再現する実験です。[承認済み開発計画](../261130/plan_minilm_lab.md)を実装と受入の基準にします。
 
-L0〜L2は正式受入済みです。L3は固定Validationで選んだ1,345更新版が最終Testの必須条件を満たし、独立レビューと正式受入を待っています。[受入記録](docs/acceptance.md#l3の最終test評価)・[評価条件](docs/l3_evaluation.md)・[作業記録](work_log.md)
+L0〜L3は正式受入済みです。L4はCPUでの生成、KV Cacheの照合、回帰試験、性能測定に技術合格し、独立レビューと正式受入を待っています。[受入記録](docs/acceptance.md#l4の技術試験)・[L4の生成とCPU測定](docs/l4_inference.md)・[L3の評価条件](docs/l3_evaluation.md)・[作業記録](work_log.md)
+
+## 環境と再現手順
+
+WSL2でG1の専用venvを使います。検証時はPython 3.12.3、PyTorch `2.15.0+cu132`、pytest 9.2.0、NumPy 2.5.5、Tokenizers 0.23.3を使用しました。venvの復旧には専用領域 `~/.local/share/claude-practice/g1/261202/` の承認済み `lock/requirements.lock` と `wheelhouse/` を使います。[固定依存と復旧手順](../261130/g1_work_log.md#minilm-lab)
+
+```bash
+minilm_env="$HOME/.local/share/claude-practice/g1/261202"
+# 復旧が必要な場合は、新規のパスにvenvを作る。
+minilm_restore=$(mktemp -d "$minilm_env/venv-recovery-XXXXXXXX")
+python3.12 -m venv "$minilm_restore"
+"$minilm_restore/bin/python" -m pip install --no-index --require-hashes \
+  --only-binary=:all: --find-links "$minilm_env/wheelhouse" -r "$minilm_env/lock/requirements.lock"
+"$minilm_restore/bin/python" -m pip check
+```
+
+復旧した環境を使う場合は、実行例のPythonのパスを `$minilm_restore/bin/python` に置き換えます。
+
+| 工程 | 手順と必要なローカル成果物 |
+|---|---|
+| データとTokenizer | [L0の再現](#l0の再現)。固定seed、train、Tokenizerの対応を作業記録のSHA-256で照合します。 |
+| モデルと学習 | [L1のCPU試験](#l1の試験)と[L2のcheckpoint復元手順](docs/l2_recheck.md#容量不足中断後の復元)。[L2の本学習コマンド](docs/l2_recheck.md#本学習の単発起動)は使用済みの個別承認に基づく実行記録です。 |
+| 評価 | 下記のCPU Validationで選択を再現できます。最終Testは承認済みの1回で完了しており、[結果と凍結条件](docs/l3_evaluation.md)を保存済みの証跡で照合します。 |
+| 生成と性能測定 | [L4の手順](docs/l4_inference.md#再現手順)。固定Tokenizer、L3の凍結ファイル、採用checkpointから固定3例を生成し、CPUでキャッシュ有無を計測します。 |
+
+### CPU Validationでの選択
+
+固定のmanifest・train・Validation・Tokenizerを配置した状態で、リポジトリのルートから実行します。条件の凍結ファイルは新規の専用領域に作られます。
+
+```bash
+cd 261202
+umask 077
+minilm_python="$HOME/.local/share/claude-practice/g1/261202/venv/bin/python"
+minilm_run=$(mktemp -d /tmp/claude-practice-261202-validation-XXXXXXXX)
+export CUDA_VISIBLE_DEVICES='' PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH="$PWD/src"
+export TMPDIR="$minilm_run" XDG_CACHE_HOME="$minilm_run/cache"
+/usr/bin/timeout --kill-after=5s 55s "$minilm_python" -B -m minilm.evaluate \
+  --split validation --run "$minilm_run" \
+  --checkpoints "$PWD/artifacts/l3-review-20261204/checkpoints" > "$minilm_run/validation.jsonl"
+```
 
 ## L1の試験
 

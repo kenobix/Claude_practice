@@ -238,3 +238,23 @@ CPU試験プロセスは実時間2.96秒、採用モデルのCPU対照runは10.6
 - 前回Validationは計時ログで終了コード0、原ログに4モデルの結果と選択記録を確認した。端末回収応答1の理由は未確認。今回の実行前後に評価プロセスの残存0件を確認した。採用版とL2直前版のcheckpointは実行前後でSHA-256・容量・inode・更新時刻が一致。初期重みと採用重みの指紋も評価前後で一致した。
 - 証跡の保存先は `/tmp/claude-practice-261202-l3-X3LhdhF7/`。承認範囲は `final-test-approval.txt`、実コマンドは `final-test-command.sh`、計時と終了コードは `final-test.time` に記録した。実行前後のログでcheckpointの保全を確認した。Testの読取り前に `test-started.json` を排他的に作成した。原ログ `final-test.jsonl` のSHA-256は `c1438d27eb1800ec0bc0a3c235747f38209cfa4cff822ef3d5ec7b62aff6ad7f`。証跡一覧 `FINAL-TEST-SHA256SUMS` は `ab1c0bf5ad6d93c75309294bf80e50d54948a4557d6f89b6d548bfd262d48f8a`。集計スクリプト `verify-final-test.py` は保存済みログから指標と前後照合を確認し、本文を出力せずに `final-test-summary.json` を作る。
 - 3件の固定生成例は本文とtoken IDをローカルだけに保存した。結果の解釈は同一合成文生成器の分布内に限る。近似重複と集合の代表性は残存リスク。モデル・データ・評価条件を固定して停止し、追加学習、Test再実行、L4、commit・push・PR操作は行っていない。
+
+## L3の正式受入とL4のCPU試験
+
+2026-12-04 JST、利用者が独立レビュー対象HEAD `a57c9a8926792140dff3d61672598ae3453ff760` のL3を正式受入とした。Critical 0件、High 0件、Medium 0件、Low 1件。Validationの端末回収応答1の理由は未確認で、利用者受入済み。開始時にローカルHEAD、追跡ブランチ、Draft PR #17の公開HEADが同じSHAであることを確認した。[正式受入記録](docs/acceptance.md#l3の正式受入)
+
+- `L4-CPU-FIXTURE`。キャッシュなしのGreedy生成を先に作り、参照経路の試験17件を通した。採用モデルのforwardを維持し、各層にKey・Valueを保存するprefillと逐次decodeを追加した。右padding、行ごとの位置・停止、キャッシュの確保上限とresetを検証した。
+- `L4-CPU-PARITY`。許容差 `atol=1e-5`、`rtol=1e-4` の設定を09:49:45 JSTに固定した。採用モデルの836位置で最大絶対差 `5.48363e-6`。固定3例のGreedy IDと停止理由がキャッシュの有無、単独・混在長batch、L3参照版で一致。固定3例は各32 token、EOSなし、UTF-8厳密復号正常。第2例は英単語trigramの再出現5回だった。採用重みの実行前後の指紋は `6e62a0e1fc388ad805009484e469c81245b954c22551f4fd220cc0709ff4ffa6` で一致した。
+- `L4-CPU-BENCH`。09:53:44〜09:54:16 JST、CPU FP32、2演算スレッド・interop 1。ウォームアップ3回、計測10回。中央値の生成速度は入力32・batch 1で213.40から613.03 tokens/s（2.87倍）、入力128・batch 4で124.89から1,094.97 tokens/s（8.77倍）。KVの理論容量と実ストレージはそれぞれ786,432 B、7,864,320 Bで一致。全体の実経過32.26秒、CPU user 50.77秒、system 2.59秒、最大RSS 906,052 KiB、終了コード0。WSL availableメモリの最小観測値12,722,416 KiB、Swap 0 KiBで一定。GPU利用0回。[計測時間の内訳と資源](docs/l4_inference.md#cpu性能)
+- `L4-CPU-REGRESSION`。09:54:52〜09:55:08 JST、既存100件と追加38件の計138件が合格。skip 0件、実経過15.27秒、pytest 13.80秒、CPU user 11.80秒、system 2.45秒、最大RSS 976,640 KiB、終了コード0。G1のPython 3.12.3、PyTorch 2.15.0+cu132、pytest 9.2.0、NumPy 2.5.5、Tokenizers 0.23.3を再利用した。試験後に生成モジュールの空行の空白を削除し、Pythonの構文木の一致を確認した。
+- 採用checkpoint `4c14c309804dd2f7b2cf27ce622b069a4bf3347b951e183f22af5269c9154d5c`、L2の直前世代、Tokenizer、評価コード、固定設定、L0のmanifest・train・Validation、L3原ログと引継ぎ証跡のSHA-256が一致した。承認済みTest本文にはアクセスせず、試験のTest経路は専用fixtureだけを使用した。追加学習は行っていない。
+- 測定設定のSHA-256は `1dba55e960d0514817da9bd97d8c63c60104dcb14d7f15d74286183c88f467c8`、実装と試験の一覧は `fbd2f81e539cf5874947a9da6e0c3b3be47fd5168970a732361545bf1dd82049`、測定集計は `8098c53c1335ab45a893f85de10cf0ae6d527404f2e58eed5c5f142d60c82834`。ローカル証跡は `261202/artifacts/l4-cpu-20261204/` に保存した。
+- 技術合格5/5工程（100%）、正式受入4/5工程（80%）。作業時間は約11分、追加支出0円。L4は技術試験完了で停止した。次は統合担当が差分を固定し、独立レビューで全位置の比較、固定3例、測定条件と分母、既存成果物の保全を照合する。GPUの性能測定はL4の必須条件に含まれない。近いlogitsの順位差と固定例の代表性を残存リスクとして引き継ぐ。commit・push・PRの変更は行っていない。[L4の技術判定](docs/acceptance.md#l4の技術試験)
+
+## 統合時の証跡保全
+
+L0〜L4の保存済み証跡と承認済みの学習済み成果物は、Git管理外の `261202/artifacts/final-review-20261204/` に保全した。保全先の `ARCHIVE-SHA256SUMS` でコピーを照合した。最終Test本文は対象外とし、最終Testの原ログと固定生成例はローカルで保全した。
+
+L4はCPU回帰のJUnit XMLと終了記録を照合した。性能測定の4条件・計40試行から中央値と生成速度比を再計算し、KV領域の実ストレージと理論容量を照合した。固定3例の生成IDと停止理由をL3原ログと照合した。READMEにG1固定環境の復旧、学習記録、CPU Validation、生成・計測への入口を追記した。試験、GPU実行、学習、最終Testの再実行は行っていない。[最終レビューへの引継ぎ](docs/acceptance.md#最終レビューへの引継ぎ)
+
+測定時と確定版の `generate.py` のSHA-256は異なる。実装担当は試験後に空行の空白を削除し、構文木の一致を確認したと記録した。統合時は修正前のファイルを取得できず、構文木の一致は独立には確認していない。測定結果は取得時の証跡として引き継ぐ。

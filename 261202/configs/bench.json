@@ -1,0 +1,17 @@
+{
+  "dtype": "float32",
+  "threads": 2,
+  "interop_threads": 1,
+  "warmups": 3,
+  "trials": 10,
+  "atol": 1e-5,
+  "rtol": 1e-4,
+  "max_wall_seconds": 120,
+  "max_rss_kib": 2097152,
+  "min_available_kib": 3145728,
+  "generated_tokens": 32,
+  "cases": [
+    {"prompt_tokens": 32, "batch_size": 1},
+    {"prompt_tokens": 128, "batch_size": 4}
+  ]
+}
