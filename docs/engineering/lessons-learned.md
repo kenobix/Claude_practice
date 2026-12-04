@@ -35,3 +35,11 @@ PR #8では、Workerが待機中のrunを取得する説明で、初回だけに
 ## 現行版の再現手順に残った旧SHA
 
 ファイル同期ソフトの独立レビューで現行版の実演手順を対象HEADで実行したところ、スクリプトが製品ファイルの差分を検出して停止しました。現行版のコマンドに以前の `--product-sha` 指定が残っていたためです。その指定を外し、スクリプトの既定動作で現在のHEADと照合するように手順を直しました。最終承認HEADで掲載どおりに実行し、出力の `product_sha` がそのHEADと一致することを確認しました。実演の観測19項目は試行ごとに変わるIDとポートをそろえて動画の記録と照合しました。次回も最終確認の対象HEADで掲載コマンドを実行します。過去の計測の再現では、取得時の製品コードを明示する手順を使います。 [修正コミット](https://github.com/kenobix/Claude_practice/commit/63aecdad22d3ced70b296395bd390150d8c1e347)・[実演スクリプト](../../261128/file-sync/tools/verify_mvp.py)・[PR #13](https://github.com/kenobix/Claude_practice/pull/13)
+
+## 指定した失敗に無関係なpanicが混ざる
+
+System Verification Labの判定器は、変異版の診断が想定どおりかを確認します。対象テスト以外のpanicがパッケージイベントや標準エラーに混ざると、判定器が見逃す場合があります。最終レビューでは保存済みログに該当出力がないことを確かめ、利用者がこの制約を受け入れました。同種の試験では [判定器の負例と原ログの確認](formal-verification.md#モデルを実装の回帰に結びつける) を使います。 [PR #18の正式受入](https://github.com/kenobix/Claude_practice/pull/18)
+
+## checkpointの確定途中で以前の世代が欠ける
+
+MiniLM Labの独立レビューで、保存中に容量不足が起きると、置換途中で保持対象のcheckpointがそろわなくなることが分かりました。修正後は [世代ファイルとマニフェストの確定](testing-and-reliability.md#世代ファイルの確定と復旧) を使い、確定点の前後で参照できる世代と、再試行後の整理を確認しました。FIFOの相手を待つ時間も上限に収めるため、期限を起動側に移しました。 [保存・待機時間の再確認](../../261202/docs/l2_recheck.md#レビュー後の世代管理と待機時間)・[PR #17の正式受入](https://github.com/kenobix/Claude_practice/pull/17)
