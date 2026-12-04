@@ -4,8 +4,20 @@
 
 最適化は両企画の受入または承認済み正式保留後に別途判断する。G7へ進むにはO4の受入、検査済み結果、比較表が必要となる。主力に正式保留があれば、G7ではその再開または今回の終了だけを判断する。Agent GuardにはG7での別途採択が必要となる。
 
-2026年12月4日に利用者が261201 System Verification Labと261202 MiniLM Labの正式受入、PR #18・#17のmain統合を確認し、[261204 Optimization Lab](../261204/)の着手を承認した。着手時の基準はPR #19統合後の `bc5a13351cf3a37f9a802d573368accacf90e7c4`。今回の作業はO0の技術検証と独立レビューへの引継ぎまで。
+2026年12月4日に利用者が261201 System Verification Labと261202 MiniLM Labの正式受入、PR #18・#17のmain統合を確認し、[261204 Optimization Lab](../261204/)の着手を承認した。着手時の基準はPR #19統合後の `bc5a13351cf3a37f9a802d573368accacf90e7c4`。着手時はO0の技術検証と独立レビューへの引継ぎまでを対象とした。
 
+## 現在の進捗
+
+| 企画・工程 | 状態 |
+| --- | --- |
+| System Verification Lab | 正式受入・main統合済み。[PR #18](https://github.com/kenobix/Claude_practice/pull/18) |
+| MiniLM Lab | 正式受入・main統合済み。[PR #17](https://github.com/kenobix/Claude_practice/pull/17) |
+| Optimization Lab | O0・O1・O3・O4を正式受入し、main統合済み。O2は承認済み省略。[PR #20](https://github.com/kenobix/Claude_practice/pull/20) |
+| G7 | 未実施 |
+| Agent Benchmark | G2で正式保留。[保留記録](work_log.md#g2-agent-benchmarkの正式保留2026-12-03) |
+| Agent Guard | G7まで保留 |
+
+## 計画と記録
 
 | 文書 | 読む目的 |
 |---|---|
@@ -19,7 +31,7 @@
 | [リスク台帳](risk_register.md) | 工程別の検知・停止・再開条件 |
 | [過去のレビュー報告](review_report.md) | 対象は並列化前の[基準mainの計画](https://github.com/kenobix/Claude_practice/tree/f3c3bbdf76c1be6493f3d935cbac77dfd5889514/261130)。並列化後の計画は対象外 |
 | [作業記録](work_log.md) | 調査版、情報源、G0〜G3の判断と証跡 |
-| [並列開発の開始手順](g1_environment_runbook.md#共通準備の統合後に並列開発を始める) | 共通開始SHA、worktree、企画別の固定プロンプト |
+| [並列開発の開始手順](g1_environment_runbook.md#共通準備の統合後に並列開発を始める) | 当時の共通開始SHA、worktree、企画別の固定プロンプト |
 
 背景は[第1期計画](../261014/README.md)と[共通技術資料](https://github.com/kenobix/Claude_practice/tree/f3c3bbdf76c1be6493f3d935cbac77dfd5889514/docs/engineering)を参照する。
 
