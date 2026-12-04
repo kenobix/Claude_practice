@@ -273,7 +273,7 @@ class CpuProfileTests(unittest.TestCase):
             p0_profile.assert_finite(torch.tensor([float("nan")]))
 
     def test_cuda_trace_requires_real_kernel_activity(self):
-        base_events = [{"name": p0_profile.RANGE, "ph": "X"} for _ in range(5)]
+        base_events = [{"cat": "user_annotation", "name": p0_profile.RANGE, "ph": "X"} for _ in range(5)]
         with tempfile.TemporaryDirectory() as tmp:
             trace = Path(tmp) / "trace.json"
             p0_profile.write_json(trace, {"traceEvents": base_events + [
@@ -284,6 +284,20 @@ class CpuProfileTests(unittest.TestCase):
                 {"cat": "kernel", "name": "kernel", "ph": "X"},
             ]})
             self.assertEqual(p0_profile.summarize_trace(trace)["gpu_kernel_events"], 1)
+
+    def test_forward_range_count_excludes_gpu_annotations(self):
+        cpu = {"cat": "user_annotation", "name": p0_profile.RANGE, "ph": "X"}
+        gpu = {**cpu, "cat": "gpu_user_annotation"}
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "trace.json"
+            p0_profile.write_json(trace, {"traceEvents": [cpu, gpu] * 5})
+            self.assertEqual(p0_profile.summarize_trace(trace)["forward_ranges"], 5)
+
+            for count in (0, 4, 6):
+                with self.subTest(cpu_ranges=count):
+                    p0_profile.write_json(trace, {"traceEvents": [cpu] * count + [gpu] * 5})
+                    with self.assertRaisesRegex(p0_run.Stop, f"found {count}$"):
+                        p0_profile.summarize_trace(trace)
 
 
 if __name__ == "__main__":

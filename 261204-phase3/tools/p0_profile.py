@@ -110,10 +110,14 @@ def summarize_trace(path):
     if not 0 < path.stat().st_size <= TRACE_LIMIT:
         raise Stop("trace size outside the per-file output limit")
     events = json.loads(path.read_text())["traceEvents"]
-    forward = sum(event.get("name") == RANGE and event.get("ph") == "X" for event in events)
+    # Kineto can also emit GPU annotations with the same name as the CPU ranges.
+    forward = sum(
+        event.get("cat") == "user_annotation" and event.get("name") == RANGE and event.get("ph") == "X"
+        for event in events
+    )
     kernels = sum(event.get("cat") == "kernel" and event.get("ph") == "X" for event in events)
     if forward != WINDOW_STEPS:
-        raise Stop("the trace is missing forward ranges")
+        raise Stop(f"expected {WINDOW_STEPS} CPU forward ranges in the trace, found {forward}")
     return {"file": path.name, "forward_ranges": forward, "gpu_kernel_events": kernels}
 
 
