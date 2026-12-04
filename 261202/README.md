@@ -2,7 +2,7 @@
 
 小規模なdecoder-only言語モデルを初期重みから学習し、データ分割、評価、テキスト生成をローカルで再現する実験です。[承認済み開発計画](../261130/plan_minilm_lab.md)を実装と受入の基準にします。
 
-L0〜L3は正式受入済みです。L4はCPUでの生成、KV Cacheの照合、回帰試験、性能測定に技術合格し、独立レビューと正式受入を待っています。[受入記録](docs/acceptance.md#l4の技術試験)・[L4の生成とCPU測定](docs/l4_inference.md)・[L3の評価条件](docs/l3_evaluation.md)・[作業記録](work_log.md)
+L0〜L3は正式受入済みです。L4はCPUでの生成、KV Cacheの照合、回帰試験、性能測定に技術合格しました。L4とプロジェクト全体の独立最終レビューで出たLow 3件に対応し、限定再レビューと正式受入を待っています。実用的な自然言語生成能力は保証しません。[L0〜L4の成果と受入状況](docs/acceptance.md#限定再レビューへの引継ぎ)・[L4の再現手順と再測定](docs/l4_inference.md)・[L3の評価条件](docs/l3_evaluation.md)・[作業記録](work_log.md)
 
 ## 環境と再現手順
 
@@ -25,7 +25,7 @@ python3.12 -m venv "$minilm_restore"
 | データとTokenizer | [L0の再現](#l0の再現)。固定seed、train、Tokenizerの対応を作業記録のSHA-256で照合します。 |
 | モデルと学習 | [L1のCPU試験](#l1の試験)と[L2のcheckpoint復元手順](docs/l2_recheck.md#容量不足中断後の復元)。[L2の本学習コマンド](docs/l2_recheck.md#本学習の単発起動)は使用済みの個別承認に基づく実行記録です。 |
 | 評価 | 下記のCPU Validationで選択を再現できます。最終Testは承認済みの1回で完了しており、[結果と凍結条件](docs/l3_evaluation.md)を保存済みの証跡で照合します。 |
-| 生成と性能測定 | [L4の手順](docs/l4_inference.md#再現手順)。固定Tokenizer、L3の凍結ファイル、採用checkpointから固定3例を生成し、CPUでキャッシュ有無を計測します。 |
+| 全CPU回帰試験と推論性能測定 | GitHubからのコード取得、ローカル成果物の配置、実行条件は[L4の再現手順](docs/l4_inference.md#再現手順)を参照してください。 |
 
 ### CPU Validationでの選択
 
