@@ -6,7 +6,7 @@ O0では[入力形式と独立検査器](docs/input-and-checker.md)を実装し�
 
 ## O0を試す
 
-Python 3.12とpytestを使います。実行時の依存はPython標準ライブラリだけです。G1で確認済みのpytest 9.2.0を使う場合は、リポジトリのルートから次を実行します。
+Python 3.12とpytestを使います。O0の実行時依存はPython標準ライブラリです。G1で確認済みのpytest 9.2.0を使う場合は、リポジトリのルートから次を実行します。
 
 ```bash
 (
@@ -40,3 +40,16 @@ Python 3.12とpytestを使います。実行時の依存はPython標準ライブ
 
 - [貪欲法が失敗する例](fixtures/greedy_trap.json)では貪欲法が早番にAを選び、遅番を埋められません。総当たり法は早番にB、遅番にAを割り当て、目的値0を得ます。
 - [全員勤務不能の例](fixtures/all_unavailable.json)では総当たり法が唯一の候補である空の割当を検査し、`INFEASIBLE` を返します。貪欲法は `SEARCH_FAILED` を返します。
+
+## O3を試す
+
+O3はCPUでGoogle OR-Tools 9.15.6755を使います。[固定入力](fixtures/tiny.json)を求解し、状態、割当、整数目的値、下界、経過秒、設定、停止理由をJSONで出力します。
+
+```bash
+cd 261204
+PYTHONPATH=src "$o3_python" -B -m shift.solve fixtures/tiny.json --solver cp-sat
+PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+  "$o3_python" -m pytest -q -p no:cacheprovider tests/test_cp_sat.py
+```
+
+[O3の再現手順と結果の読み方](docs/cp-sat.md)に、`o3_python` の準備、整数範囲、期限の扱いを示します。
