@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "validation_documents": 247,
+  "validation_tokens": 22924,
+  "test_documents": 255,
+  "test_sha256": "596d9b571fbec4b4afade4e387bd9c60defded8fa890c04e05a5290f6ffb8dd6",
+  "initial_seed": 261204,
+  "unigram_alpha": 1,
+  "selection": "lowest_validation_mean_nll_then_earlier_step",
+  "pass_condition": "selected_test_mean_nll_strictly_below_initial",
+  "checkpoints": {
+    "step_1300": {
+      "generation": "previous",
+      "step": 1300,
+      "tokens": 966497,
+      "sha256": "3ca3790c83f37ad637acaea83fbe5f4bd404de5fab16fc239cc6d8386d671619"
+    },
+    "step_1345": {
+      "generation": "last",
+      "step": 1345,
+      "tokens": 1000000,
+      "sha256": "4c14c309804dd2f7b2cf27ce622b069a4bf3347b951e183f22af5269c9154d5c"
+    }
+  },
+  "reference_atol": 1e-9,
+  "reference_rtol": 1e-12,
+  "threads": 2,
+  "interop_threads": 1,
+  "max_wall_seconds": 60,
+  "max_rss_kib": 2097152,
+  "min_available_kib": 3145728,
+  "generation": {
+    "max_new_tokens": 32,
+    "prompts": [
+      "At the library,",
+      "A traveler found a small lantern.",
+      "Before the rain began,"
+    ]
+  }
+}

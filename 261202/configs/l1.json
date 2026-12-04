@@ -1,0 +1,19 @@
+{
+  "model": {
+    "vocab_size": 1419,
+    "context_length": 256,
+    "width": 256,
+    "heads": 4,
+    "layers": 6,
+    "ffn_width": 1024
+  },
+  "dtype": "float32",
+  "seed": 261202,
+  "tokenizer_sha256": "9212bc52f53e927e1e4c64a09587d49b7eb683f2dfce739b5df5fc10f7e8bb6f",
+  "cpu_overfit": {
+    "sequences": 8,
+    "length": 16,
+    "steps": 32,
+    "learning_rate": 0.003
+  }
+}

@@ -1,0 +1,10 @@
+/data/
+/runs/
+/checkpoints/
+/artifacts/
+/.venv/
+__pycache__/
+.pytest_cache/
+*.pt
+*.pth
+*.safetensors
