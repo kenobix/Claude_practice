@@ -1,0 +1,10 @@
+[project]
+name = "optimization-lab"
+version = "0.1.0"
+description = "Synthetic shift scheduling and independent assignment checking"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
