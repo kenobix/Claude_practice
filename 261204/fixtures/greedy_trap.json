@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "days": ["D1"],
+  "shifts": [{"id": "early", "minutes": 60}, {"id": "late", "minutes": 60}],
+  "slots": [
+    {"day": "D1", "shift_id": "early", "required": 1},
+    {"day": "D1", "shift_id": "late", "required": 1}
+  ],
+  "employees": [
+    {
+      "id": "A",
+      "max_minutes": 120,
+      "availability": [{"day": "D1", "shift_id": "early"}, {"day": "D1", "shift_id": "late"}],
+      "day_off": []
+    },
+    {
+      "id": "B",
+      "max_minutes": 60,
+      "availability": [{"day": "D1", "shift_id": "early"}],
+      "day_off": []
+    }
+  ]
+}
