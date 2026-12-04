@@ -1,69 +1,70 @@
-# 261204 Optimization Lab
+# 第3期開発計画
 
-合成データから、必要人数と勤務条件を満たすシフトを求めます。希望休に勤務を割り当てた場合は違反重みを加え、合計が最小になる割当を探します。対象と工程ごとの受入条件は[既存計画](../261130/plan_optimization_lab.md)に従います。
+旧 `261204` にあった Optimization Lab は `261205` に移動しました。 [Optimization Lab](../261205/)
 
-O0では[入力形式と独立検査器](docs/input-and-checker.md)を実装しました。利用者がO0を正式受入し、O1では総当たり法と決定的な貪欲法を追加しました。[作業記録](work_log.md)
+2026年12月4日（JST）時点の承認案。基準 `main` は `197fe325348ca49054e3f066b41b00221a3c8443`。第2期はG7でE「第2期開発終了・既存成果の整理」を採択し、成果整理を受け入れたPR #23の統合で終了した。第3期ではGPU Performance LabのP0を最初の候補とする。今回の作業枠は約30分、追加支出は0円。 [G7評価書](../261130/g7_evaluation.md)・[第2期の正式受入](https://github.com/kenobix/Claude_practice/pull/23)
 
-## O0を試す
+現有PCと契約内のCodexで、AIの実装・運用を支える原理を学び、就職活動で設計判断、比較条件、失敗例、適用限界を説明できる成果を作る。Codexの残り利用枠は未確認。利用できる間は新規技術の開発を優先する。利用上限に達したら最後に確認した状態を保存し、コードリーディングと設計原理の理解に集中する。利用枠の消費を目的とした実装・試験・調査は作業範囲から外す。 [既存成果と再現手順](../261130/README.md#成果の説明と再現)
 
-Python 3.12とpytestを使います。O0の実行時依存はPython標準ライブラリです。G1で確認済みのpytest 9.2.0を使う場合は、リポジトリのルートから次を実行します。
+## 候補比較
 
-```bash
-(
-  cd 261204 || exit 1
-  PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
-    "$HOME/.local/share/claude-practice/g1/261202/venv/bin/python" \
-    -m pytest -q -p no:cacheprovider tests/test_checker.py
-)
-```
+第1期のCI Runner、DB Engine、PCAP Analyzer、言語VM、MLOpsなどで使った実行期限、障害の再現、独立判定の方法を再利用する。第2期のSystem Verification、MiniLM、Optimizationからは仕様・数値・性能の比較方法を引き継ぐ。Agent GuardとAgent Benchmarkの開始・受入条件は既存の個別計画に従う。 [第1期の終了点](../261130/next_project_plan.md#第1期から引き継ぐもの)・[第2期の受入](../261130/README.md)・[PR #21の共通技術資料](../docs/engineering/README.md)
 
-[固定入力](fixtures/tiny.json)は2人・1日・1枠で、必要人数は1人です。Aの希望休違反の重みは2、Bは0です。Bを1人割り当てると必須制約を満たし、目的値は0になります。Aを1人割り当てても必須制約を満たしますが、目的値は2です。
+| 優先候補 | 新規性と学ぶ原理 | MVP・受入 | 開始・順序・停止 | 工数・環境・リスク |
+| --- | --- | --- | --- | --- |
+| 1. GPU Performance Lab | MiniLMは学習全体とCPUのKV Cacheを計測済み。GPUで演算の寄与を測り、並列実行、転送・帯域、演算精度と起動コストを扱う。 | P0で根拠を得られた一演算を自作し、固定fixtureで数値、単体性能、呼出元の効果を比較する。 | 計画の受入と予備GPU計測の個別承認後にP0を実行。候補が特定できたらP1で比較条件を固定し、受入後にP2〜P5へ。律速の根拠不足、誤差、効果不足、資源や時間の超過で停止。 | 8〜20作業時間の案。既存のWSL2、RTX 5070 Ti、固定venv。GPUトレースに必要な互換性と計測権限は未確認。追加支出0円。 |
+| 2. Agent Guard | CI Runnerのジョブ隔離や状態遷移の試験を再利用し、操作と対象版に結び付いた承認の一回性、強制境界、監査障害からの復旧を学ぶ。 | 専用VM内の模擬ファイルのread/write。拒否や実行前の監査失敗時は副作用0、同一承認の消費成功は最大1件。結果が不明な場合は復旧時に照合する。 | G7での別途採択が開始条件で、今回のG7では未採択。O4と主力2企画の受入記録、検査済み結果・比較表を前提に、保護対象と強制可能な境界の確定も必要。開始条件を満たした場合はA0→A4。A0で境界に不明な経路が残れば停止。 | 既存見積もり40〜80作業時間。専用CPU VM、Python、SQLite、pytest。VM・権限・隔離は未確認。現有の無償環境を確保できる場合の追加支出0円。 [個別計画](../261130/plan_agent_guard.md) |
+| 3. Agent Benchmark Lab | CI Runnerの固定fixture、期限、結果保存を活用。クライアントの認証、生成物の実行、採点の分離と、小標本での比較・欠測の扱いを学ぶ。 | 同じ3課題×2条件。採点器は未修正を落とし、正解例を通す。全6セルの成功・中断・未開始を記録して独立採点し、継続評価への投資を判断する。 | G2の正式保留を維持。利用者が解除し、別途開始を承認した後、契約で許される操作・費用・送信データを固定してB0→B3。認証・実行・採点の境界をB0で確認できなければ再保留。汚染した組は無効。 | 予備8時間、全体15〜35時間案の内数。CPU、契約内で比較できる2条件、隔離した実行・採点環境。各run最大30分。許可される経路と利用枠は未確認。追加支出0円で成立する場合に実施。 [保留記録](../261130/work_log.md#g2-agent-benchmarkの正式保留2026-12-03)・[個別計画](../261130/plan_agent_benchmark.md) |
 
-## O1を試す
+次の5候補は第2期の保留理由を引き継ぐ。工数は各MVPの粗い見積もりで、いずれも追加支出0円が前提。必要な環境や検証課題が決まった段階で着手を判断する。 [第2期の保留案](../261130/next_project_plan.md#選定と保留)
 
-リポジトリのルートから、O1の試験を実行します。
+| 追加調査候補 | 新規性・原理と既存成果との差 | MVP・順序・受入 | 開始・停止・工数・環境 |
+| --- | --- | --- | --- |
+| 自作自動微分エンジン | MiniLMのPyTorch学習や言語VMの評価器と関連。計算グラフ、連鎖律、共有ノードの勾配加算を自作する。 | スカラー演算と分岐・合流のある計算グラフ。前向き評価→逆伝播→解析解と有限差分で照合。 | 汎用自動微分を自作して答える学習課題を1件決めて開始。基本演算を超える互換対応が必要なら保留。6〜12時間、CPUとPython。有限差分の丸めが主な検証リスク。 |
+| 自作OS | 言語VMやLinux隔離の知識を再利用し、特権境界と例外処理を実機相当の命令体系で学ぶ。 | エミュレータで起動→シリアル出力→例外処理。固定の正常起動と例外で処理経路を確認。 | 主力完了後、学習課題と無償のQEMU・ビルド環境が決まれば開始。環境構築や対応機種の拡張が作業枠を超える場合に停止。12〜24時間、CPU。ツール連携の負担が大きい。 |
+| 検索エンジン | RAGの検索利用とDBの索引を足場に、転置索引、関連度スコア、ランキング評価を実装する。 | 小さな固定文書とクエリ→転置索引→BM25→期待順位と全探索参照を比較。 | クエリと関連性の基準を決めて開始。評価用正解を用意できない場合は保留。8〜16時間、CPUとPython、合成文書。順位の代表性に限界がある。 |
+| 物理シミュレータ | Optimizationの静的制約と異なり、時間刻み、誤差の蓄積、数値安定性を扱う。 | 1次元のばね振動→積分法2種→解析解と刻み幅別の誤差・エネルギーを比較。 | 主力完了後、説明する数値現象を1件決めて開始。衝突や描画が必要になれば再見積もり。6〜12時間、CPUとPython。結論は選んだ系と刻み幅に限る。 |
+| ストリーム処理エンジン | PCAPの記録集計や同期の再送と関連。イベント時刻、遅延イベント、処理済みとみなす時刻の目安（watermark）、状態の期限を扱う。 | 固定イベントを窓集計→順不同・遅延・重複を注入→許容遅延と破棄を含む期待結果を比較。 | 遅延許容の具体例を決めて開始。分散化や永続化が必須になれば保留。8〜16時間、CPUとPython。境界時刻と遅延規則の見落としが主なリスク。 |
 
-```bash
-(
-  cd 261204 || exit 1
-  PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
-    "$HOME/.local/share/claude-practice/g1/261202/venv/bin/python" \
-    -m pytest -q -p no:cacheprovider tests/test_baselines.py
-)
-```
+## GPU Performance Lab
 
-`shift.baselines.brute_force(problem_json)` は勤務可能な割当変数16個までを対象とし、最大65,536通りを列挙し、元JSONで独立検査を通過した候補の中から目的値が最小の割当を1つ返します。`OPTIMAL` と `INFEASIBLE` は全候補の検査を終えた場合の結果です。同じ目的値の最適解は複数あり得ます。
+成果物は律速と判断した根拠、基準実装と自作一演算、固定fixture、誤差・速度の比較表、再現手順。MiniLMは測定対象として使い、並列性、メモリ帯域、起動コスト、演算単体と全体への寄与を他のモデルでも説明できる形で残す。実装は独立したブランチと作業ツリーの新規ディレクトリに置く。 [機械学習の性能計測](../docs/engineering/ml-engineering.md#推論の正しさと性能計測)・[比較条件](../docs/engineering/development-workflow.md#性能測定の条件)
 
-両方式は既定で30秒、`time_limit_seconds` で0〜30秒の制限を指定できます。子プロセスでJSON解析・探索・独立検査を行い、期限切れで実行中の子プロセスを終了して回収します。時間切れや総当たり法の変数数超過で打ち切ったときの結果は `UNKNOWN` です。時間切れの場合、割当・目的値・探索途中の候補数は返しません。
+| 工程 | 作業と判定 | 作業時間の案 |
+| --- | --- | --- |
+| P0 GPU分析 | 既存計測と下記の予備計測で、演算とGPUカーネルの対応・頻度・時間、CPUからの起動と待ちを確認する。繰り返し上位に現れ、置換可能で、呼出元の改善余地が見込める演算を1件提案する。根拠が足りなければ未特定として停止。 | 1〜2時間 |
+| P1 基準と判定 | 採用候補のPyTorch実装と可能なら独立したCPU高精度参照を固定。形状、dtype、stride、境界値、マスクなど選んだ演算に関わる条件、seed・fixture指紋、誤差指標、計時境界、速度の最低改善幅を実装前に固定する。 | 1〜3時間 |
+| P2 自作 | P1受入と実装経路の承認後、TritonまたはCUDAで固定構成の一演算を実装。事前に決めた正例・境界例、対応外入力の拒否・参照経路を確認する。 | 2〜5時間 |
+| P3 最適化 | P0とP2の実測に従ってメモリ配置、タイル、融合、起動回数などから仮説を一つ選び、変更を一つずつ比較する。誤差が上限を超えた実装は採用しない。 | 2〜5時間 |
+| P4 比較 | PyTorch基準・自作初版・最適化版を同一条件で照合。合格条件は数値許容差内かつ演算単体・呼出元全体の双方でP1の改善幅を満たすこと。効果不足でも条件と結果を記録し、高速化版の採用を止める。 | 1〜3時間 |
+| P5 受入 | 固定SHAで別コンテキストの担当が数値判定・集計・再現手順を確認。指摘を修正して影響範囲を限定再レビューし、利用者の正式受入と公開の判断を得る。再利用できる知見が得られた場合は共通資料に追加する。 | 1〜2時間 |
 
-`shift.baselines.greedy(problem_json)` は日ID・シフトID順に枠を処理し、その枠に入れる従業員を希望休の重み、従業員IDの順に選びます。元JSONで独立検査を通過した割当を `FEASIBLE` として返し、埋められない枠があれば `SEARCH_FAILED` を返します。
+P1の初期案はFP32で `abs(actual - ref) <= atol + rtol * abs(ref)`。MiniLMのCPU logitsの `atol=1e-5` と `rtol=1e-4` は参考値とし、採用演算の参照・集約長・出力の尺度を根拠に固定する。参照と同じ出力形状・dtypeを確認し、非有限値や誤差超過を検出できる負例を試す。必要に応じて上位IDとマスク位置の一致も確認する。速度の初期案は演算単体10%以上、呼出元全体3%以上の時間短縮。プロファイラを外し、JIT・初期化と定常を分け、CUDA Eventsと同期済みwall timeを併記する。同じ入出力、精度、配置条件で測り、呼出元はP0と同じforward全体とする。独立した3回以上の測定で比較順を交替し、各試行と中央値・ばらつきを保存する。改善が測定のばらつきに埋もれる場合は採用を保留する。 [L4数値照合](../261202/docs/l4_inference.md#数値照合)・[CUDA Events](https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html)
 
-- [貪欲法が失敗する例](fixtures/greedy_trap.json)では貪欲法が早番にAを選び、遅番を埋められません。総当たり法は早番にB、遅番にAを割り当て、目的値0を得ます。
-- [全員勤務不能の例](fixtures/all_unavailable.json)では総当たり法が唯一の候補である空の割当を検査し、`INFEASIBLE` を返します。貪欲法は `SEARCH_FAILED` を返します。
+### 既存証跡と今回の読み取り
 
-## O3を試す
+- G3の合成fixtureではWSL2のRTX 5070 Ti、16,303 MiB、compute capability 12.0、Python 3.12.3、PyTorch `2.15.0+cu132` でCUDAを確認。L2の採用構成は定常13,009.68有効token/s、機器全体の最大観測VRAM 2,012 MiB・最高42℃だった。いずれも取得時点の測定。L4のCPU FP32では確定版のKV Cacheが3.27倍（系列長32×batch 1）と7.99倍（128×4）。演算別GPU時間は未測定。 [G3の実行結果](../261130/work_log.md#g3-gpu予備実験2026-12-03)・[L2資源実測](../261202/docs/acceptance.md#修正版のgpu再確認)・[L4確定版](../261202/docs/l4_inference.md#cpu性能)
+- 今回はファイルと実行コマンドの有無を確認した。標準サンドボックスでは `/dev/dxg` が見えず、WSL付属の `nvidia-smi` と `timeout` は存在した。MiniLMのvenv、PyTorch・CUPTI・Triton 3.9.0の配布物メタデータ、既存worktreeの最終レビュー保全先にある採用checkpointと凍結ファイルを確認した。標準のPATHでは `nvcc`、`nsys`、`ncu` は確認できなかった。ドライバ・CUPTIの稼働、GPU負荷と資源の現在値、パッケージの実行、保全ファイルの再ハッシュは今回未実施。GPUへのアクセスと既存の試験は開始していない。 [固定venv](../261202/README.md#環境と再現手順)・[保全先と指紋](../261202/docs/l4_inference.md#ローカル成果物の配置)
 
-O3はCPUでGoogle OR-Tools 9.15.6755を使います。[固定入力](fixtures/tiny.json)を求解し、状態、割当、整数目的値、下界、経過秒、設定、停止理由をJSONで出力します。
+### 予備GPU計測の承認案
 
-```bash
-cd 261204
-PYTHONPATH=src "$o3_python" -B -m shift.solve fixtures/tiny.json --solver cp-sat
-PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
-  "$o3_python" -m pytest -q -p no:cacheprovider tests/test_cp_sat.py
-```
+| 項目 | 承認範囲と停止条件 |
+| --- | --- |
+| 経路 | P0のハーネスと起動スクリプトを新規作業ツリーに作る。GPUを隠し、CPUの模擬入力で監視欠測時の拒否、書込み先、短い期限でのTERM・KILLと子プロセス回収を確認する。レビュー後に固定SHA、実コマンド、作業・入出力先、実効権限、承認の有効期限を提示する。標準サンドボックスでGPUが見えない場合はG3/L2と同様に管理された単発承認を使う。経路を確認できなければ保留し、承認は固定コマンド1回限りとする。失敗時の再試行は別承認。 |
+| 入力・書込み | 基準mainのMiniLMコード、固定venv、`configs/l1.json`・`configs/l3.json`・`configs/pilot.json`、最終レビューの凍結ファイルと採用1,345更新checkpointを読取り専用で使う。checkpointのSHA-256 `4c14c309804dd2f7b2cf27ce622b069a4bf3347b951e183f22af5269c9154d5c`、凍結ファイルの指紋とモデル指紋を照合する。凍結した識別情報と設定から署名を組み立て、`CheckpointStore.read`、`evaluate.load_weights` と `tensor_fingerprint` を再利用する。Tokenizer、コーパス本文、最終Test、認証情報は入出力の対象外。固定venvのPythonを `-B` で起動し、出力・一時ファイル・キャッシュを新規の非公開ディレクトリ（モード0700、計64 MiBまで）に限る。既存プロジェクト・venv・重み・証跡への書込み、外部通信、依存の導入、恒久的な権限変更、追加支出は承認対象外。 |
+| 計測範囲 | RTX 5070 Ti 1台、GPUジョブは同時1件。元の `DecoderLM.forward` を `eval`・`inference_mode`・FP32、TF32とautocastを無効にして計測。入力は語彙内の固定整数IDと全有効maskで、系列長×batchは32×1と128×4。CPU専用のKV Cache付き生成、学習、品質評価は計測範囲外。重み転送と初期化を除き、各条件でウォームアップ3回、非プロファイル計時10回、CPU/CUDAトレースを独立した3区間（各5 forward）取得する。 |
+| 時間・監視 | 事前の監視確認を含めて120秒枠。コマンド案は `/usr/bin/timeout --kill-after=5s 115s /usr/bin/bash <固定した起動スクリプト> <固定した入出力引数>`。115秒でプロセス群にTERM、必要なら120秒でKILLを送り、子プロセスの終了を確認する。実行前後と実行中の2秒間隔で `nvidia-smi` と `/proc` を観測する。監視コマンドにも1秒の期限を設け、PyTorchのピークallocated/reservedは別に記録する。機器全体VRAM 85%以上、GPU温度80℃以上、WSL availableメモリ3 GiB未満、実行プロセスRSS 3 GiB以上、Swap使用量の変化、他のGPU計算プロセス、取得できる電力の上限超過で停止する。電力を取得できない場合は未測定と記録する。温度・VRAM・メモリ・Swap・競合のいずれかを確認できない場合は起動を保留し、実行中なら停止する。 |
+| 異常・証跡 | OOM、非有限な出力、入力の不一致、ログ容量の超過、期限、権限拒否でも停止する。環境版、入力とコードの指紋、承認の記録、開始・終了、停止理由、各試行、資源の観測値、終了コードを保存する。承認原本・実効権限・失効の確認結果は取得できた範囲を記す。PyTorchのピークと間欠採取の最大値を区別する。生のトレースはローカルに保管し、公開は個人情報やローカルパスを除いた集計・合成fixture・再現手順に限る。 |
 
-[O3の再現手順と結果の読み方](docs/cp-sat.md)に、`o3_python` の準備、整数範囲、期限の扱いを示します。
+WSLの `nvidia-smi` には計算プロセス照会の制約がある。利用可能な読取り経路で取得が成功した場合だけ無競合を判定し、実行中は今回のプロセスを照会側の識別子で除外する。空欄・N/A・未対応・呼出し失敗で観測できない場合は保留する。 [CUDA on WSLの制約](https://docs.nvidia.com/cuda/wsl-user-guide/index.html#features-not-yet-supported)
 
-## O4を試す
+`torch.profiler` のCPU/CUDA activityを第一候補とし、形状・スタック・メモリの追加トレースは初回は無効にする。演算ごとの自己GPU時間、呼出回数、CPU起動・同期を記し、トレース上でGPUカーネルを呼出元に対応付ける。重なった区間の二重加算と、親子演算の合算を避ける。非プロファイルのCUDA Eventsと同期済みwall timeから計測負荷と全体時間を把握する。同じトレースのforward区間を分母に、置換対象がクリティカルパス上で占める時間から全体短縮の上限を見積もる。呼出元の改善幅に届く根拠がある場合にP1へ進む。GPUカーネルのトレースが取れない場合、CUDA Eventsは全体と明示区間の計時に限って使い、演算の律速判定を保留する。 [PyTorch Profiler](https://docs.pytorch.org/docs/stable/profiler.html)・[CUPTI不在時の挙動](https://docs.pytorch.org/docs/2.15/profiler.html#torch.profiler.profiler.supported_activities)・[CUDA Events](https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html)
 
-O4は総当たり、貪欲、CP-SATの結果を同じ独立検査器で確認し、割当と整数の目的値を出力します。合成入力の比較と勤務不能枠を追加した再求解は、次のコマンドで同じ条件から実行できます。`o3_python` は[専用venvの手順](docs/cp-sat.md#wslでの再現)で準備します。
+追加調査はP0で残った疑問に限る。CPUとGPUの待ちの切り分けにはNsight Systems、帯域や演算器の利用率には対象カーネルを決めた後にNsight Computeを検討する。WSLではドライバ・ツール版とCUDAトレースの対応、`nvidia-smi` で取得可能な項目、Nsight ComputeのWindows側GPUカウンター権限を確認する。Tritonは既存配布物の互換性、CUDAは既存コンパイラ・ツールチェーンの利用可否を確認してP2で選ぶ。導入・権限変更が必要なら別途判断を得る。 [CUDA on WSL](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)・[Nsight Systems](https://docs.nvidia.com/nsight-systems/UserGuide/)・[Nsight Computeの要件](https://docs.nvidia.com/nsight-compute/ReleaseNotes/topics/system-requirements.html)・[Tritonの公式資料](https://triton-lang.org/)
 
-```bash
-cd 261204
-o4_results=$(mktemp -d /tmp/optimization-o4-results.XXXXXXXX)
-PYTHONPATH=src "$o3_python" -B -m shift.solve --benchmark "$o4_results/benchmark.json"
-PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
-  "$o3_python" -m pytest -q -p no:cacheprovider
-```
+## 継続指示と利用者の判断
 
-結果の状態、計測区間、比較表、再求解の差分を [O4の検証結果](docs/o4-results.md) にまとめています。
+1. このDraft PRの対象HEADで第3期計画とP0の準備範囲を正式受入する。受入後はCodex内でP0ハーネスの実装、CPUでの限定確認、別コンテキストの独立レビューと必要な修正を続ける。
+2. 上表の条件で行う予備GPU計測1回の範囲を承認する。起動は、レビュー済みの固定SHA、実コマンド、経路、出力先、権限と有効期限を照合し、実コマンドの単発承認を得た後とする。計画の受入、計測範囲の承認、実コマンドの承認を記録する。P1以降への移行、計測条件の拡大、依存・権限変更、残存リスクの受入、main統合はそれぞれ必要な判断を得る。
+
+通常の調査・実装・試験・軽微な修正は、受入済みの作業範囲と時間内でCodexが進める。レビューは別担当に固定版と証跡を渡し、修正後は影響する箇所を再確認する。成果は作業ブランチのDraft PRで提示し、mainの更新は統合承認後とする。利用上限や作業枠に達した場合は、ブランチ・基準SHA・最後の確認済み版、差分、原証跡の所在、終了状態、未達条件と承認待ち事項を保存する。再開時は残存プロセス、差分、証跡、経路を照合し、最初の未完了工程から再開する。 [継続指示と独立レビュー](../docs/engineering/development-workflow.md#プロジェクト単位の継続指示)・[中断時の引継ぎ](../docs/engineering/environment-and-operations.md#操作が止まったとき)
