@@ -8,7 +8,7 @@ OR-Tools 9.15のモデル検証は、変数の値域から算出した整数式�
 
 結果が `OPTIMAL` または `FEASIBLE` の場合は、元JSONと割当をO0の独立検査器に渡します。検査器の目的値とモデルの整数式を評価した値も照合します。制約違反や目的値の不一致があった場合、割当を破棄して `MODEL_INVALID` を返します。同じ目的値の最適解は複数あり得ます。
 
-| 状態 | 出力 |
+| 状態 | CP-SAT求解器の戻り値 |
 | --- | --- |
 | `OPTIMAL` | 検査済みの割当と整数目的値。証明済みの最適値を下界にも使う。 |
 | `FEASIBLE` | 検査済みの割当と整数目的値。下界は `null`。 |
@@ -16,7 +16,7 @@ OR-Tools 9.15のモデル検証は、変数の値域から算出した整数式�
 | `UNKNOWN` | 求解器で未確定、または子プロセスの外部期限。割当、目的値、下界は `null`。 |
 | `MODEL_INVALID` | 整数範囲、モデルの検証、求解器、独立検査のいずれかで異常を検出。割当、目的値、下界は `null`。 |
 
-OR-Toolsが公開する目的値と下界は倍精度浮動小数点数です。目的値は元JSONから整数で再計算します。丸めの影響を受ける下界は採用せず、最適性が証明されていない解のgapは出力しません。求解器の絶対・相対gapの早期終了を両方とも無効にします。 [モデル検証の実装](https://github.com/google/or-tools/blob/v9.15/ortools/sat/cp_model_checker.cc)・[結果型の定義](https://github.com/google/or-tools/blob/v9.15/ortools/sat/cp_model.proto)・[gap終了の実装](https://github.com/google/or-tools/blob/v9.15/ortools/sat/synchronization.cc)
+OR-Toolsが公開する目的値と下界は倍精度浮動小数点数です。目的値は元JSONから整数で再計算します。CP-SAT求解器は丸めの影響を受ける下界を渡しません。O4のCLIは検査済みの実行可能解に対して、元JSONから整数の緩和下界とgapを求めます。求解器の絶対・相対gapの早期終了を両方とも無効にします。 [モデル検証の実装](https://github.com/google/or-tools/blob/v9.15/ortools/sat/cp_model_checker.cc)・[結果型の定義](https://github.com/google/or-tools/blob/v9.15/ortools/sat/cp_model.proto)・[gap終了の実装](https://github.com/google/or-tools/blob/v9.15/ortools/sat/synchronization.cc)・[O4の結果と下界](o4-results.md#終了状態と下界)
 
 ## 時間制限
 

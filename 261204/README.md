@@ -53,3 +53,17 @@ PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
 ```
 
 [O3の再現手順と結果の読み方](docs/cp-sat.md)に、`o3_python` の準備、整数範囲、期限の扱いを示します。
+
+## O4を試す
+
+O4は総当たり、貪欲、CP-SATの結果を同じ独立検査器で確認し、割当と整数の目的値を出力します。合成入力の比較と勤務不能枠を追加した再求解は、次のコマンドで同じ条件から実行できます。`o3_python` は[専用venvの手順](docs/cp-sat.md#wslでの再現)で準備します。
+
+```bash
+cd 261204
+o4_results=$(mktemp -d /tmp/optimization-o4-results.XXXXXXXX)
+PYTHONPATH=src "$o3_python" -B -m shift.solve --benchmark "$o4_results/benchmark.json"
+PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+  "$o3_python" -m pytest -q -p no:cacheprovider
+```
+
+結果の状態、計測区間、比較表、再求解の差分を [O4の検証結果](docs/o4-results.md) にまとめています。
