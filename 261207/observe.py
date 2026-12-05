@@ -52,7 +52,7 @@ def scalar(result):
     return value
 
 
-def collect(plan, evidence):
+def collect(plan, evidence, *, plan_path=None):
     case = plan["case_id"]
     if case not in {"BUG-01", "FEAT-01"}:
         raise ValueError("Only executable BUG-01 and FEAT-01 observations are collected")
@@ -60,11 +60,14 @@ def collect(plan, evidence):
     if case == "FEAT-01" and limits["timeout_seconds"] > 60:
         raise ValueError("FEAT-01 CLI deadline must be at most 60 seconds")
     evidence = Path(evidence).resolve()
+    plan_path = Path(plan_path).resolve() if plan_path is not None else None
     jobs = [*plan["gradients"].values(), plan["xor"]] if case == "BUG-01" else plan["cli_cases"].values()
     for job in jobs:
         stage = Path(job["stage"]).resolve(strict=True)
         if stage.is_relative_to(evidence) or evidence.is_relative_to(stage):
             raise ValueError("Worker input and private evidence paths overlap")
+        if plan_path is not None and plan_path.is_relative_to(stage):
+            raise ValueError("Private execution plan is readable from the stage")
     evidence.mkdir(mode=0o700)
     observed = {"case_id": case, "gates": {}}
 
@@ -94,7 +97,9 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        collect(decode_report(args.plan.read_text(encoding="utf-8")), args.new_private_evidence_directory)
+        plan_path = args.plan.resolve(strict=True)
+        collect(decode_report(plan_path.read_text(encoding="utf-8")), args.new_private_evidence_directory,
+                plan_path=plan_path)
     except (OSError, KeyError, TypeError, ValueError, AttributeError, OverflowError, RecursionError, WorkerCleanupError):
         parser.exit(2, "Observation collection failed; check private worker evidence\n")
 

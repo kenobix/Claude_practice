@@ -52,6 +52,14 @@ class ObserverTests(unittest.TestCase):
         worker.assert_not_called()
         self.assertFalse((self.stage / "evidence").exists())
 
+    def test_worker_cannot_read_private_plan_through_staging(self):
+        plan = {"case_id": "BUG-01", "limits": LIMITS, "gradients": {"one": self.job}, "xor": self.job}
+        with patch("observe.run_worker") as worker:
+            with self.assertRaisesRegex(ValueError, "execution plan"):
+                collect(plan, self.evidence, plan_path=self.stage / "plan.json")
+        worker.assert_not_called()
+        self.assertFalse(self.evidence.exists())
+
     @unittest.skipUnless(os.environ.get("B1_TEST_WORKER") == "1", "requires the WSL2 worker preflight")
     def test_real_isolated_scalars_reach_evaluator_without_expected_values(self):
         (self.stage / "entry.py").write_text("import sys\nprint(2 * float(sys.argv[1]))\n", encoding="utf-8")
