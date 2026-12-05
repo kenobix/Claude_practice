@@ -43,11 +43,13 @@ VS Code WSL拡張は `26.1123.101703`。実行基盤から見える拡張同梱�
 | Automatic Differentiation | 欠測（単独への帰属を確認できず） |
 | リポジトリ内で混在・未帰属 | 312,713,965 |
 
-PRのmerge commit時刻の前後各3時間に観測されたリポジトリ全体は、[#19](https://github.com/kenobix/Claude_practice/pull/19) 46,512,700、[#21](https://github.com/kenobix/Claude_practice/pull/21) 64,429,361、[#26](https://github.com/kenobix/Claude_practice/pull/26) 52,577,148トークン。この時間窓には並行作業が含まれ、各PRの消費には帰属できない。特に #21 は総量が最大だが、この3窓の中で非キャッシュ入力は最小（#19 1,946,725、#21 1,591,540、#26 1,631,964）。キャッシュを区別し、同じ課題のA/Bで比較する理由になる。
+PRのmerge commit時刻の前後各3時間に観測されたリポジトリ全体は、[#19](https://github.com/kenobix/Claude_practice/pull/19) 46,512,700、[#21](https://github.com/kenobix/Claude_practice/pull/21) 64,429,361、[#26](https://github.com/kenobix/Claude_practice/pull/26) 52,577,148トークン。この時間窓には並行作業が含まれ、各PRの消費には帰属できない。Automatic Differentiation Labも、先行 #29 の統合から #30 のDraft公開まで（12/05 10:29:52〜12:19:33 JST）に79応答、9,758,975トークンを観測した。この時間窓の親は5,458,068、子は3,960,518、審査は340,389。複数作業が混在し得るため、Lab単独の消費には帰属できない。
+
+特に #21 は3つのPR前後の時間窓で総量が最大だが、この3窓の中で非キャッシュ入力は最小（#19 1,946,725、#21 1,591,540、#26 1,631,964）。キャッシュを区別し、同じ課題のA/Bで比較する理由になる。
 
 ## 集計の再現と公開範囲
 
-Python 3.12標準ライブラリの [measure.py](measure.py) は `token_usage_record.payload.usage` の応答単位だけを集計する。持ち主の異なる継承レコードを除き、現在とアーカイブにまたがる応答ID重複を除く。重複の中で内容が矛盾する応答は欠測とする。thread/turn累積、`token_count` の累積と直近差分、圧縮に埋め込まれた使用量を加算しない。独立した応答を確認できない旧ログは欠測。全入力＋全出力が総量と一致する応答だけを採用する。日付は応答記録時刻をJSTに変換する。活動は終了イベントの記録値を使い、再生された同じturn IDを重ねない。 [Codexの使用量記録](https://github.com/openai/codex/blob/main/codex-rs/core/src/state/session.rs)・[審査側のロールアウト](https://github.com/openai/codex/blob/main/codex-rs/core/src/guardian/review_session.rs)
+Python 3.12標準ライブラリの [measure.py](measure.py) は `token_usage_record.payload.usage` の応答単位だけを集計する。持ち主の異なる継承レコードを除き、現在とアーカイブにまたがる応答ID重複を除く。重複の中で内容が矛盾する応答は欠測とする。thread/turn累積、`token_count` の累積と直近差分、圧縮に埋め込まれた使用量を加算しない。独立した応答を確認できない旧ログや、集計で扱うフィールドの形が未知のレコードは欠測として扱う。全入力＋全出力が総量と一致する応答だけを採用する。日付は応答記録時刻をJSTに変換する。活動は終了イベントの記録値を使い、再生された同じturn IDを重ねない。 [Codexの使用量記録](https://github.com/openai/codex/blob/main/codex-rs/core/src/state/session.rs)・[審査側のロールアウト](https://github.com/openai/codex/blob/main/codex-rs/core/src/guardian/review_session.rs)
 
 リポジトリのルートから実行する。出力先は既存ファイルを上書きしない `/tmp` 内の新規ファイルとする。結果JSONは日別、仮名のセッション別、プロジェクト別、役割別、モデル・強度別の数値を保持し、会話、認証情報、実セッションID、元パス、コマンド文字列を出力しない。JSONは権限0600でローカルに保存し、PRにはこのページの集約結果と合成テストのみを含める。
 

@@ -39,22 +39,30 @@ class MeasurementTests(unittest.TestCase):
         started = event("event_msg", type="task_started", turn_id="p",
                         turn_attribution={"turn_trigger": "composer"})
         shared = model_response("parent", "r1", "p")
+        failed_command = event("event_msg", type="item_completed",
+                               item={"type": "CommandExecution", "id": "cmd", "exit_code": 1})
         base = [event("session_meta", id="parent", source="vscode", cwd=str(REPO)),
-                started, event("turn_context", turn_id="p", model="gpt-test", effort="high"),
+                started, failed_command,
+                event("turn_context", turn_id="p", cwd=str(REPO / "261202"), model="gpt-test", effort="high"),
                 shared, event("event_msg", type="token_count",
                               info={"last_token_usage": AMOUNT, "total_token_usage": AMOUNT})]
         self.write("parent", base)
         self.write("copied", base, archive=True)
         self.write("fork", [event("session_meta", id="child", source={"subagent": {"thread_spawn": {}}},
                                   parent_thread_id="parent", forked_from_id="parent"),
-                            started, shared, model_response("child", "r2", "c", root="p")])
+                            started, failed_command, shared, model_response("child", "r2", "c", root="p")])
+        self.write("parent-fork", [event("session_meta", id="bad", source="vscode",
+                                         cwd="/somewhere/else", forked_from_id="parent"),
+                                   started, event("turn_context", turn_id="p", cwd="/somewhere/else")])
         result = summarize(self.home, BEFORE, REPO)
         total = result["total_observed"]
         self.assertEqual((total["total_tokens"], total["cached_input_tokens"],
                           total["uncached_input_tokens"], total["reasoning_output_tokens"]), (100, 60, 20, 8))
         self.assertEqual(result["diagnostics"]["duplicate_responses"], 1)
         self.assertEqual(result["diagnostics"]["inherited_or_foreign_records"], 1)
-        self.assertEqual(result["diagnostics"]["repeated_activity_turns"], 1)
+        self.assertEqual(result["diagnostics"]["repeated_activity_turns"], 2)
+        self.assertEqual(result["diagnostics"]["nonzero_command_exits_observed"], 1)
+        self.assertEqual(result["lab"]["MiniLM"]["responses"], 2)
         self.assertEqual(result["project"]["Claude_practice"]["responses"], 2)
         self.assertEqual(result["daily"]["2026-12-05"]["responses"], 2)
         self.assertNotIn("child", result["activity_by_role"])
@@ -76,6 +84,14 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(result["diagnostics"]["compactions_without_response_id"], 1)
         self.assertEqual(result["diagnostics"]["counter_only_sessions"], 1)
         self.assertIsNone(result["semantic_retries_or_repairs"])
+
+    def test_unknown_item_shape_does_not_discard_later_usage(self):
+        self.write("future-format", [event("session_meta", id="a", source="cli"),
+                                     event("event_msg", type="item_completed", item=[1]),
+                                     model_response("a", "known", "t")])
+        result = summarize(self.home, BEFORE, REPO)
+        self.assertEqual(result["diagnostics"]["unsupported_record_shapes"], 1)
+        self.assertEqual(result["total_observed"]["total_tokens"], 50)
 
     def test_inconsistent_totals_and_conflicting_responses_are_excluded(self):
         self.assertIsNone(usage({**AMOUNT, "reasoning_output_tokens": 11}))

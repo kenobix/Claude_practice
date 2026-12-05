@@ -27,6 +27,8 @@ LABS = {
     "Stream Processing": r"stream[ -]processing[ -]engine|(?:^|/)261208(?:/|$)",
 }
 USER_TRIGGERS = {"composer", "user"}
+OBJECT_FIELDS = ("git", "turn_attribution", "item", "rate_limits", "latest_token_usage_record")
+ID_FIELDS = ("id", "turn_id", "root_turn_id", "response_id", "compaction_response_id")
 
 
 def time(value):
@@ -112,6 +114,10 @@ def read_rollouts(home, before, repo_root):
                 except (ValueError, KeyError, TypeError, AttributeError):
                     diagnostics["invalid_lines"] += 1
                     continue
+                if (any(payload.get(key) is not None and not isinstance(payload[key], dict) for key in OBJECT_FIELDS)
+                        or any(payload.get(key) is not None and not isinstance(payload[key], str) for key in ID_FIELDS)):
+                    diagnostics["unsupported_record_shapes"] += 1
+                    continue
                 if typ == "session_meta" and owner is None:
                     owner = payload.get("id")
                     if not owner:
@@ -160,14 +166,18 @@ def read_rollouts(home, before, repo_root):
                     if item.get("type") == "UserMessage" and active and role == "parent":
                         turn = turns[owner, active]
                         if item.get("client_id") or turn.get("trigger") in USER_TRIGGERS or not turn.get("trigger"):
-                            for part in item.get("content", []):
+                            content = item.get("content", [])
+                            if not isinstance(content, list):
+                                diagnostics["unsupported_record_shapes"] += 1
+                                continue
+                            for part in content:
                                 value = part.get("text") if isinstance(part, dict) else None
                                 if isinstance(value, str):
                                     turn.setdefault("prompt_labs", set()).update(label_labs(value))
                     if item.get("type") == "CommandExecution" and type(item.get("exit_code")) is int and item["exit_code"] != 0:
                         item_id = item.get("id")
-                        if item_id:
-                            failed_commands.add((owner, item_id))
+                        if isinstance(item_id, str) and item_id:
+                            failed_commands.add(item_id)
                 if typ == "compacted":
                     response = payload.get("compaction_response_id")
                     if response and (payload.get("latest_token_usage_record") or {}).get("response_id") == response:
@@ -181,6 +191,9 @@ def read_rollouts(home, before, repo_root):
                     if role == "parent" and limit_id != "unknown":
                         for window in ("primary", "secondary"):
                             entry = rate.get(window) or {}
+                            if not isinstance(entry, dict):
+                                diagnostics["unsupported_record_shapes"] += 1
+                                continue
                             used, minutes = entry.get("used_percent"), entry.get("window_minutes")
                             key = (limit_id, window)
                             if (type(used) in (int, float) and used >= 0 and type(minutes) is int and minutes > 0
@@ -222,9 +235,17 @@ def summarize(home, before, repo_root):
     sessions, turns, usage_rows, compactions, failed_commands, limits, diagnostics = read_rollouts(home, before, repo_root)
     tables = {name: defaultdict(Counter) for name in
               ("daily", "session", "project", "lab", "role", "model_effort", "pr_merge_windows")}
+    distinct_turns = {}
+    for (owner, turn_id), turn in turns.items():
+        priority = (not sessions[owner]["fork"], "started" in turn, "finish" in turn)
+        if turn_id in distinct_turns:
+            diagnostics["repeated_activity_turns"] += 1
+            if priority <= distinct_turns[turn_id][2]:
+                continue
+        distinct_turns[turn_id] = (owner, turn, priority)
     lab_by_root = {}
     workspace_by_root = {}
-    for (owner, turn_id), turn in turns.items():
+    for turn_id, (owner, turn, _) in distinct_turns.items():
         session = sessions[owner]
         if session["role"] == "parent":
             workspace_by_root[turn_id] = turn.get("workspace", session["workspace"])
@@ -264,15 +285,7 @@ def summarize(home, before, repo_root):
 
     activity = defaultdict(Counter)
     per_session = defaultdict(Counter)
-    distinct_turns = {}
-    for (owner, turn_id), turn in turns.items():
-        preferred = distinct_turns.get(turn_id)
-        if preferred is not None:
-            diagnostics["repeated_activity_turns"] += 1
-            if not sessions[preferred[0]]["fork"] or sessions[owner]["fork"]:
-                continue
-        distinct_turns[turn_id] = (owner, turn)
-    for owner, turn in distinct_turns.values():
+    for owner, turn, _ in distinct_turns.values():
         role = sessions[owner]["role"]
         for row in (activity[role], per_session[aliases[owner]]):
             if "started" in turn:
