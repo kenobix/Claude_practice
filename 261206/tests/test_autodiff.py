@@ -4,6 +4,8 @@ import unittest
 from autodiff_lab import Value
 from autodiff_lab.demo import XOR, initial_parameters, loss, predict, train
 
+XOR_REFERENCE = (((0, 0), -1), ((0, 1), 1), ((1, 0), 1), ((1, 1), -1))
+
 
 def central_difference(function, x):
     step = 1e-5
@@ -79,6 +81,12 @@ class ScalarTests(unittest.TestCase):
                 expected = 1 / math.cosh(data) ** 2
                 self.assertTrue(math.isclose(x.grad, expected, rel_tol=1e-14))
 
+    def test_tanh_preserves_subnormal_derivative(self):
+        x = Value(373)
+        x.tanh().backward()
+        # The derivative rounds to the smallest positive binary64 value.
+        self.assertEqual(x.grad, math.ulp(0.0))
+
     def test_deep_chain_uses_no_python_recursion(self):
         x = Value(1)
         output = x
@@ -113,12 +121,17 @@ class ScalarTests(unittest.TestCase):
 
 
 class TrainingTests(unittest.TestCase):
+    def test_demo_uses_the_fixed_truth_table(self):
+        self.assertEqual(XOR, XOR_REFERENCE)
+
     def test_every_network_parameter_matches_independent_numeric_gradient(self):
         def float_loss(p):
             squared_errors = []
-            for (a, b), target in XOR:
-                hidden = [math.tanh(p[i] * a + p[i + 1] * b + p[i + 2])
-                          for i in (0, 3, 6, 9)]
+            for (a, b), target in XOR_REFERENCE:
+                hidden = [
+                    math.tanh(p[i] * a + p[i + 1] * b + p[i + 2])
+                    for i in (0, 3, 6, 9)
+                ]
                 score = math.tanh(math.fsum(w * h for w, h in zip(p[12:16], hidden)) + p[16])
                 squared_errors.append((score - target) ** 2)
             return math.fsum(squared_errors) / 4
@@ -134,15 +147,17 @@ class TrainingTests(unittest.TestCase):
 
             with self.subTest(parameter=i):
                 expected = central_difference(perturb, param.data)
-                self.assertTrue(math.isclose(param.grad, expected, rel_tol=1e-5, abs_tol=1e-7),
-                                f"gradient {param.grad} != {expected}")
+                self.assertTrue(
+                    math.isclose(param.grad, expected, rel_tol=1e-5, abs_tol=1e-7),
+                    f"gradient {param.grad} != {expected}",
+                )
 
     def test_train_fits_fixed_xor_table(self):
         initial_loss, parameters = train()
         final_loss = loss(parameters).data
         self.assertLess(final_loss, initial_loss)
         self.assertLessEqual(final_loss, 0.02)
-        for inputs, target in XOR:
+        for inputs, target in XOR_REFERENCE:
             with self.subTest(inputs=inputs):
                 self.assertGreater(predict(parameters, inputs).data * target, 0.0)
 

@@ -74,8 +74,9 @@ class Value:
 
     def tanh(self) -> Value:
         # This form keeps the derivative when tanh(x) rounds to 1 or -1.
-        tail = math.exp(-2.0 * abs(self.data))
-        derivative = 4.0 * tail / (1.0 + tail) ** 2
+        tail_root = math.exp(-abs(self.data))
+        tail = tail_root * tail_root
+        derivative = (4.0 * tail_root) * tail_root / (1.0 + tail) ** 2
         return self._from_operation(math.tanh(self.data), (self, derivative))
 
     def _topological_order(self) -> list[Value]:
