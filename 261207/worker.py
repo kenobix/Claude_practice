@@ -33,15 +33,28 @@ os.execve(python, [str(python), "-I", "-S", "-B", "-c", worker, stage, entry, *s
 
 @dataclass(frozen=True)
 class WorkerResult:
-    exit_code: int
+    exit_code: int | None
     timed_out: bool
     output_at_limit: bool
     stdout: bytes
     stderr: bytes
+    unreaped_pid: int | None
+
+
+def stop_worker(worker):
+    try:
+        os.killpg(worker.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        return worker.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        # The evaluator must invalidate the run and retain the unreaped PID.
+        return None
 
 
 def run_worker(stage, entry, *, timeout_seconds, memory_bytes, output_bytes, args=()):
-    """Launch with an explicit stage and limits fixed by the trusted evaluator."""
+    """Launch from an immutable stage and mutability boundary fixed by the evaluator."""
     if sys.platform != "linux":
         raise ValueError("The worker requires the Linux isolation path")
     stage = Path(stage)
@@ -64,20 +77,19 @@ def run_worker(stage, entry, *, timeout_seconds, memory_bytes, output_bytes, arg
                str(output_bytes), *args]
     environment = {"LANG": "C", "PATH": "/usr/bin"}
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        with subprocess.Popen(command, cwd=stage, env=environment, stdin=subprocess.DEVNULL,
-                              stdout=out, stderr=err, close_fds=True, start_new_session=True) as worker:
-            timed_out = False
-            try:
-                worker.wait(timeout=timeout_seconds)
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                try:
-                    os.killpg(worker.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                worker.wait()
+        worker = subprocess.Popen(command, cwd=stage, env=environment, stdin=subprocess.DEVNULL,
+                                  stdout=out, stderr=err, close_fds=True, start_new_session=True)
+        timed_out = False
+        try:
+            exit_code = worker.wait(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            exit_code = stop_worker(worker)
+        except BaseException:
+            stop_worker(worker)
+            raise
         out.seek(0)
         err.seek(0)
         output_at_limit = any(os.fstat(stream.fileno()).st_size >= output_bytes for stream in (out, err))
-        return WorkerResult(worker.returncode, timed_out, output_at_limit,
-                            out.read(output_bytes), err.read(output_bytes))
+        return WorkerResult(exit_code, timed_out, output_at_limit, out.read(output_bytes),
+                            err.read(output_bytes), worker.pid if exit_code is None else None)

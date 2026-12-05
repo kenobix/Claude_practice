@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import Mock, call, patch
 
 from worker import run_worker
 
@@ -67,12 +68,28 @@ class WorkerTests(unittest.TestCase):
         timed = run_worker(self.stage, "entry.py", **{**LIMITS, "timeout_seconds": 0.25})
         self.assertTrue(timed.timed_out)
         self.assertLess(timed.exit_code, 0)
+        self.assertIsNone(timed.unreaped_pid)
 
         self.entry("import os\nos.write(1, b'x' * 16384)\n")
         bounded = run_worker(self.stage, "entry.py", **LIMITS)
         self.assertFalse(bounded.timed_out)
         self.assertTrue(bounded.output_at_limit)
         self.assertEqual(len(bounded.stdout), LIMITS["output_bytes"])
+
+    def test_cleanup_timeout_returns_unreaped_worker(self):
+        self.entry("pass\n")
+        worker = Mock(pid=12345)
+        worker.wait.side_effect = [
+            subprocess.TimeoutExpired("synthetic", LIMITS["timeout_seconds"]),
+            subprocess.TimeoutExpired("synthetic", 1),
+        ]
+        with patch("worker.subprocess.Popen", return_value=worker), patch("worker.os.killpg") as kill:
+            result = run_worker(self.stage, "entry.py", **LIMITS)
+        self.assertEqual(worker.wait.call_args_list, [call(timeout=3), call(timeout=1)])
+        kill.assert_called_once()
+        self.assertIsNone(result.exit_code)
+        self.assertTrue(result.timed_out)
+        self.assertEqual(result.unreaped_pid, 12345)
 
     @unittest.skipUnless(SCAPY_SITE, "requires the existing pinned PCAP 2.6.1 Scapy runtime")
     def test_offline_pcap_cli_can_read_only_staged_input(self):
