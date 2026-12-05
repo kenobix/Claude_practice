@@ -107,7 +107,7 @@ def quota_pair(rate, stamp, before):
     return {"time_jst": stamp.isoformat(), **windows}
 
 
-def read_rollouts(home, before, repo_root):
+def read_rollouts(home, before, repo_root, *, quota_since=None, quota_owner=None):
     files = [(kind, file) for kind in ("sessions", "archived_sessions")
              for file in sorted((home / kind).rglob("rollout-*.jsonl")) if not file.is_symlink()]
     diagnostics = Counter()
@@ -209,7 +209,8 @@ def read_rollouts(home, before, repo_root):
                     rate = payload.get("rate_limits") or {}
                     limit_id = safe_label(rate.get("limit_id"), r"codex(?:_[a-z0-9_]{1,35})?")
                     if role == "parent" and limit_id != "unknown":
-                        if limit_id == "codex":
+                        if (limit_id == "codex" and (quota_since is None or stamp >= quota_since)
+                                and (quota_owner is None or owner == quota_owner)):
                             paired = quota_pair(rate, stamp, before)
                             if latest_paired_event is None or stamp > latest_paired_event[0]:
                                 latest_paired_event = stamp, paired
@@ -359,7 +360,7 @@ def summarize_run(home, after, before, repo_root, owner, roots):
     if not after < before or not roots:
         raise ValueError("Expected an ordered interval and at least one root turn")
     sessions, turns, responses, compactions, _, limits, diagnostics, quota = read_rollouts(
-        home, before, repo_root
+        home, before, repo_root, quota_since=after, quota_owner=owner
     )
     if sessions.get(owner, {}).get("role") != "parent" or not all(
             after <= turns.get((owner, root), {}).get("started", before) < before
@@ -430,6 +431,8 @@ def main():
     parser.add_argument("--run-session")
     parser.add_argument("--root-turn", action="append")
     parser.add_argument("--quota-only", action="store_true", help="emit only the paired Codex observation")
+    parser.add_argument("--observed-since", type=time, help="earliest acceptable quota observation (required for --quota-only)")
+    parser.add_argument("--quota-session", help="restrict quota observations to this parent session")
     parser.add_argument("--repo-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -441,10 +444,16 @@ def main():
         parser.error("--after, --run-session and at least one --root-turn must be supplied together")
     if args.quota_only and any(selected):
         parser.error("--quota-only cannot be combined with a run selection")
+    if args.quota_only and (args.observed_since is None or args.observed_since >= args.before):
+        parser.error("--quota-only requires --observed-since earlier than --before")
+    if not args.quota_only and (args.observed_since is not None or args.quota_session is not None):
+        parser.error("--observed-since and --quota-session require --quota-only")
     try:
         if args.quota_only:
-            *_, quota = read_rollouts(args.home, args.before, repo_root)
-            summary = {"cutoff_jst_exclusive": args.before.isoformat(), "paired_codex_quota": quota}
+            *_, quota = read_rollouts(args.home, args.before, repo_root,
+                                      quota_since=args.observed_since, quota_owner=args.quota_session)
+            summary = {"cutoff_jst_exclusive": args.before.isoformat(),
+                       "observed_since_jst_inclusive": args.observed_since.isoformat(), "paired_codex_quota": quota}
         elif all(selected):
             summary = summarize_run(args.home, args.after, args.before, repo_root,
                                     args.run_session, set(args.root_turn))

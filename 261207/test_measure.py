@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from measure import summarize, summarize_run, time, usage
+from measure import read_rollouts, summarize, summarize_run, time, usage
 
 
 STAMP = "2026-12-04T15:12:00Z"
@@ -46,11 +46,17 @@ class MeasurementTests(unittest.TestCase):
         result = summarize(self.home, BEFORE, REPO)["paired_codex_quota"]
         self.assertEqual(result["primary"]["remaining_percent"], 40)
         self.assertEqual(result["secondary"]["remaining_percent"], 6)
+        after_observation = time("2026-12-04T15:12:01Z")
+        self.assertIsNone(read_rollouts(self.home, BEFORE, REPO, quota_since=after_observation)[-1])
         self.assertIsNone(summarize(self.home, time("2026-12-05T02:01:00+09:00"), REPO)["paired_codex_quota"])
         partial = event("event_msg", type="token_count", rate_limits={"limit_id": "codex", "primary": hour})
         partial["timestamp"] = "2026-12-04T15:13:00Z"
         self.write("parent", [meta, paired, partial])
         self.assertIsNone(summarize(self.home, BEFORE, REPO)["paired_codex_quota"])
+        self.write("parent", [meta, paired])
+        self.write("unrelated", [event("session_meta", id="other", source="cli"), partial])
+        pair = read_rollouts(self.home, BEFORE, REPO, quota_since=time(STAMP), quota_owner="parent")[-1]
+        self.assertEqual(pair["secondary"]["remaining_percent"], 6)
 
     def test_deduplicate_archive_fork_and_cumulative_usage(self):
         started = event("event_msg", type="task_started", turn_id="p",
