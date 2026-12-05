@@ -71,6 +71,18 @@ Cloudにはタスクごとの作業環境があり、利用可能な場合はリ
 
 Cloudのタスク状態と差分を取得するCLIは確認した。契約枠は使用量ページ、LocalのApp Serverでは契約枠APIまたは観測ログで確認できる。組織のAnalytics APIは集約値を返す。Cloudの各runについて、既存集計器が求める応答単位・役割・キャッシュ・推論の内訳を取得できる公式経路は確認できていない。Cloud環境のVMに別料金がない場合もモデル使用量は契約枠等の対象になる。Cloud環境の利用、接続変更、外部送信は承認後に行う。 [ChatGPT契約の使用量](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)・[App Serverの計測仕様](https://learn.chatgpt.com/docs/app-server)・[組織のAnalytics API](https://learn.chatgpt.com/docs/enterprise/analytics-api)
 
+#### 通常起動からの再開
+
+VS CodeのWSL統合ターミナルから、保存済みの `artifacts/261207-b1/native-wsl-preflight.py` を実行する。入れ子のApp Serverは起動しない。検査は一時的なCodex設定で同梱App Serverを起動し、合成ファイルに対するシェルの読み取り結果だけを保存する。既存設定や認証情報に触れず、モデルは起動しない。合格後も、実装担当が使える全ツールと候補コードの経路で実効隔離を確認する。隠し評価データは、実装側と評価側を分離できると確認してから固定する。 [App Server](https://learn.chatgpt.com/docs/app-server)・[権限プロファイル](https://learn.chatgpt.com/docs/permissions)
+
+既存環境にScapy 2.6.1が見つからない場合は、追加承認後にPyPIの `scapy-2.6.1-py3-none-any.whl` を専用環境へ導入する。SHA-256は `88a998572049b511a1f3e44f4aa7c62dd39c6ea2aa1bb58434f503956641789d`。依存解決とソースビルドを行わず、FEAT-01の評価ステージに必要なライブラリだけを渡す。 [PyPIの配布ファイル](https://pypi.org/project/scapy/2.6.1/#files)
+
+2026-12-05時点のPATH上のCLIは `0.167.0`、VS Code拡張 `26.1123.101703` の同梱App Serverは `0.173.0-alpha.4.1`。両バイナリのヘルプに `cloud exec/list/status/diff` と `apply` がある。対話用の `codex --cloud` と `codex resume --cloud` は12月4日公開のCLI `0.174.0` で追加された。VS CodeからのCloud起動は公式に案内されている。現在のアカウントで選べる環境や、現行CloudのタスクIDを従来のCLIで取得・適用できるかは未確認。Legacy環境は引き続きコードレビューとLinear/GitHub連携に使われている。 [IDE拡張](https://learn.chatgpt.com/docs/ide)・[Cloud環境](https://learn.chatgpt.com/docs/environments/cloud-environments)・[CLIリファレンス](https://learn.chatgpt.com/docs/cli/reference)・[0.174.0の変更履歴](https://learn.chatgpt.com/docs/changelog)
+
+Cloudを通常開発に使う場合は、利用可能な環境で公開の合成課題1件を扱えるか確認する。承認済みの範囲内でLocalの担当がタスクを開始し、状態と差分を取得する。差分は固定した基準の専用worktreeで検証し、結果をLocalに集約する。アカウントとタスクの互換性が確認できるまでは、自動委任を運用に組み込まない。セットアップや送信範囲は別途承認を得る。
+
+両経路の実効隔離を確認できない間は正式なB1を保留する。別枠の予備比較を承認された場合は、公開済みの自動微分コードと公開試験だけを使い、同じCPU課題をA/B各1回で比較する。変更要因はB1追記だけとし、公開試験と既存性能条件、観測トークンと利用枠を記録する。予備比較は計測手順の確認に使い、B1の回数や20%削減の判定には含めない。
+
 ## 計測と再開
 
 1. 5時間枠・週次枠、現在のApp Server、モデル・推論強度、既存Skills、Auto-review、実効権限を開始前に記録する。再開時に最新版mainへ移しても、課題の基準SHAを動かさない。
