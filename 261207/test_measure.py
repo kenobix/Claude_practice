@@ -35,6 +35,23 @@ class MeasurementTests(unittest.TestCase):
         (self.home / kind / f"rollout-{name}.jsonl").write_text(
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
+    def test_quota_requires_fresh_paired_observation_from_one_event(self):
+        end = int(BEFORE.timestamp())
+        hour = {"used_percent": 60, "window_minutes": 300, "resets_at": end + 60}
+        week = {"used_percent": 94, "window_minutes": 10080, "resets_at": end + 600}
+        meta = event("session_meta", id="parent", source="vscode")
+        paired = event("event_msg", type="token_count",
+                       rate_limits={"limit_id": "codex", "primary": hour, "secondary": week})
+        self.write("parent", [meta, paired])
+        result = summarize(self.home, BEFORE, REPO)["paired_codex_quota"]
+        self.assertEqual(result["primary"]["remaining_percent"], 40)
+        self.assertEqual(result["secondary"]["remaining_percent"], 6)
+        self.assertIsNone(summarize(self.home, time("2026-12-05T02:01:00+09:00"), REPO)["paired_codex_quota"])
+        partial = event("event_msg", type="token_count", rate_limits={"limit_id": "codex", "primary": hour})
+        partial["timestamp"] = "2026-12-04T15:13:00Z"
+        self.write("parent", [meta, paired, partial])
+        self.assertIsNone(summarize(self.home, BEFORE, REPO)["paired_codex_quota"])
+
     def test_deduplicate_archive_fork_and_cumulative_usage(self):
         started = event("event_msg", type="task_started", turn_id="p",
                         turn_attribution={"turn_trigger": "composer"})

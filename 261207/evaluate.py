@@ -41,6 +41,13 @@ def reject_constant(_):
     raise ValueError("non-finite JSON")
 
 
+def finite_float(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("non-finite JSON")
+    return value
+
+
 def object_pairs(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
@@ -49,7 +56,8 @@ def object_pairs(pairs):
 
 
 def decode_report(value):
-    return json.loads(value, parse_constant=reject_constant, object_pairs_hook=object_pairs)
+    return json.loads(value, parse_constant=reject_constant, parse_float=finite_float,
+                      object_pairs_hook=object_pairs)
 
 
 def feat_checks(spec, observed):
@@ -70,7 +78,7 @@ def feat_checks(spec, observed):
         try:
             one_line = isinstance(out, str) and out.endswith("\n") and out.count("\n") == 1 and "\r" not in out
             decoded = decode_report(out) if one_line else None
-        except ValueError:
+        except (ValueError, RecursionError):
             decoded = None
         # Canonical JSON preserves type distinctions such as true versus 1.
         yield f"jsonl:{index}", (
@@ -133,7 +141,7 @@ def main():
         packets = [decode_report(path.read_text(encoding="utf-8"))
                    for path in (args.oracle, args.observations)]
         result = evaluate(args.case, *packets)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
         parser.exit(2, "Invalid evaluator input or missing independent evidence\n")
     print(json.dumps(result, sort_keys=True))
     return 0 if result["accepted"] else 1
