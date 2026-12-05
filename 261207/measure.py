@@ -329,16 +329,95 @@ def summarize(home, before, repo_root):
     }
 
 
+def summarize_run(home, after, before, repo_root, owner, roots):
+    """Attribute responses by one parent session and pre-recorded root turns."""
+    if not after < before or not roots:
+        raise ValueError("Expected an ordered interval and at least one root turn")
+    sessions, turns, responses, compactions, _, limits, diagnostics = read_rollouts(
+        home, before, repo_root
+    )
+    if sessions.get(owner, {}).get("role") != "parent" or not all(
+            after <= turns.get((owner, root), {}).get("started", before) < before
+            for root in roots):
+        raise ValueError("Selected root turns must start in the nominated parent session and interval")
+
+    total, compact = Counter(), Counter()
+    roles, models = defaultdict(Counter), defaultdict(Counter)
+    unmatched = Counter()
+    for response, row in responses.items():
+        if row is None:
+            continue
+        (thread, turn_id, recorded_root, amount), stamp = row
+        if stamp < after:
+            continue
+        role = sessions[thread]["role"]
+        turn = turns.get((thread, turn_id), {})
+        inferred_root = turn.get("root") or (turn_id if thread == owner else None)
+        if recorded_root and inferred_root and recorded_root != inferred_root:
+            if recorded_root in roots or inferred_root in roots:
+                unmatched["conflicting_root_links"] += 1
+            continue
+        if (recorded_root or inferred_root) not in roots:
+            if not (recorded_root or inferred_root):
+                unmatched["unlinked_responses_in_interval"] += 1
+            continue
+        if role == "parent" and thread != owner:
+            unmatched["foreign_parent_with_selected_root"] += 1
+            continue
+        add({"all": total}, "all", amount)
+        add(roles, role, amount)
+        add(models, f"{role} / {turn.get('model', 'unknown')} / {turn.get('effort', 'unknown')}", amount)
+        if (thread, response) in compactions:
+            add({"all": compact}, "all", amount)
+
+    def metrics(counter):
+        if not counter:
+            return None
+        result = dict(counter)
+        result["input_cache_rate"] = (counter["cached_input_tokens"] / counter["input_tokens"]
+                                      if counter["input_tokens"] else None)
+        return result
+
+    return {
+        "start_jst_inclusive": after.isoformat(),
+        "end_jst_exclusive": before.isoformat(),
+        "interval_seconds": (before - after).total_seconds(),
+        "selected_root_count": len(roots),
+        "total_observed": metrics(total),
+        "role": {key: metrics(roles.get(key)) for key in ("parent", "subagent", "auto_review", "unknown")},
+        "model_effort": {key: metrics(value) for key, value in sorted(models.items())},
+        "identified_compaction_subset": metrics(compact),
+        "unlogged_auxiliary_model_usage": None,
+        "coverage_confirmed": None,
+        "attribution_diagnostics": dict(unmatched),
+        "scan_diagnostics": dict(diagnostics),
+        "latest_rate_limit_snapshots": {f"{k[0]}/{k[1]}": {"time_jst": v[0].isoformat(), "used_percent": v[1],
+                                                         "window_minutes": v[2]} for k, v in limits.items()} or None,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, required=True)
     parser.add_argument("--before", type=time, required=True)
+    parser.add_argument("--after", type=time)
+    parser.add_argument("--run-session")
+    parser.add_argument("--root-turn", action="append")
     parser.add_argument("--repo-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not all((args.home / directory).is_dir() for directory in ("sessions", "archived_sessions")):
         parser.error("expected both rollout directories")
-    summary = summarize(args.home, args.before, args.repo_root.resolve())
+    repo_root = args.repo_root.resolve()
+    selected = (args.after, args.run_session, args.root_turn)
+    if any(selected) and not all(selected):
+        parser.error("--after, --run-session and at least one --root-turn must be supplied together")
+    try:
+        summary = (summarize_run(args.home, args.after, args.before, repo_root,
+                                 args.run_session, set(args.root_turn))
+                   if all(selected) else summarize(args.home, args.before, repo_root))
+    except ValueError as error:
+        parser.error(str(error))
     # Exclusive creation with a restrictive mode avoids overwriting a log or creating a public report.
     args.output.parent.resolve().relative_to(Path("/tmp"))
     with os.fdopen(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as output:
