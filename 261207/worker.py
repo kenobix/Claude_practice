@@ -41,10 +41,16 @@ class WorkerResult:
     unreaped_pid: int | None
 
 
+class WorkerCleanupError(RuntimeError):
+    def __init__(self, pid):
+        self.unreaped_pid = pid
+        super().__init__(f"Worker termination unconfirmed (PID {pid})")
+
+
 def stop_worker(worker):
     try:
         os.killpg(worker.pid, signal.SIGKILL)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
         pass
     try:
         return worker.wait(timeout=1)
@@ -85,8 +91,9 @@ def run_worker(stage, entry, *, timeout_seconds, memory_bytes, output_bytes, arg
         except subprocess.TimeoutExpired:
             timed_out = True
             exit_code = stop_worker(worker)
-        except BaseException:
-            stop_worker(worker)
+        except BaseException as error:
+            if stop_worker(worker) is None:
+                raise WorkerCleanupError(worker.pid) from error
             raise
         out.seek(0)
         err.seek(0)

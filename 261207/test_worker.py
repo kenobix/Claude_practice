@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, call, patch
 
-from worker import run_worker
+from worker import WorkerCleanupError, run_worker
 
 
 BASE = "0d53354aa484e8a5f9cc17278a1829e0c3df985c"
@@ -90,6 +90,16 @@ class WorkerTests(unittest.TestCase):
         self.assertIsNone(result.exit_code)
         self.assertTrue(result.timed_out)
         self.assertEqual(result.unreaped_pid, 12345)
+
+    def test_interrupted_worker_retains_pid_if_cleanup_cannot_finish(self):
+        self.entry("pass\n")
+        worker = Mock(pid=12345)
+        worker.wait.side_effect = [KeyboardInterrupt(), subprocess.TimeoutExpired("synthetic", 1)]
+        with patch("worker.subprocess.Popen", return_value=worker), patch("worker.os.killpg"):
+            with self.assertRaises(WorkerCleanupError) as caught:
+                run_worker(self.stage, "entry.py", **LIMITS)
+        self.assertEqual(caught.exception.unreaped_pid, 12345)
+        self.assertIsInstance(caught.exception.__cause__, KeyboardInterrupt)
 
     @unittest.skipUnless(SCAPY_SITE, "requires the existing pinned PCAP 2.6.1 Scapy runtime")
     def test_offline_pcap_cli_can_read_only_staged_input(self):
