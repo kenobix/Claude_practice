@@ -115,7 +115,8 @@ class MeasurementTests(unittest.TestCase):
                   model_response("parent", "base", "p"),
                   model_response("parent", "other-turn", "outside")]
         self.write("parent", parent)
-        self.write("archive-copy", parent, archive=True)
+        later_start = {**parent[1], "timestamp": "2026-12-04T15:13:00Z"}
+        self.write("archive-copy", [*parent, later_start], archive=True)
         self.write("guardian", [
             event("session_meta", id="judge", source={"subagent": {"other": "guardian"}}),
             event("event_msg", type="task_started", turn_id="g", root_turn_id="p"),

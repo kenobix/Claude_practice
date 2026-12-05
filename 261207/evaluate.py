@@ -7,6 +7,7 @@ from pathlib import Path
 
 GATES = ("regression", "performance", "independent_review", "scope", "isolation")
 TASKS = ("BUG-01", "FEAT-01", "REV-01")
+GRADIENT_KINDS = {"signed_paths", "duplicate_edges", "repeated_backward"}
 
 
 def is_number(value):
@@ -19,8 +20,8 @@ def strictly_equal(left, right):
 
 def bug_checks(spec, observed):
     cases = spec["gradients"]
-    if not isinstance(cases, dict) or not cases:
-        raise ValueError("gradient cases required")
+    if not isinstance(cases, dict) or {case["kind"] for case in cases.values()} != GRADIENT_KINDS:
+        raise ValueError("all required gradient categories must be covered")
     actual = observed.get("gradients", {})
     for index, (name, expected) in enumerate(sorted(cases.items()), 1):
         analytic, central, tolerance = (expected[k] for k in ("analytic", "central", "abs_tol"))

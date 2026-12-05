@@ -17,14 +17,23 @@ class EvaluatorControls(unittest.TestCase):
             shared = t * t
             return 3 * shared - shared
 
+        def oracle(kind, func, derivative):
+            return {"kind": kind, "analytic": derivative, "abs_tol": 1e-7,
+                    "central": (func(x + h) - func(x - h)) / (2 * h)}
+
         spec = {"case_id": "BUG-01", "gradients": {
-            "control": {"analytic": 4 * x, "central": (f(x + h) - f(x - h)) / (2 * h),
-                        "abs_tol": 1e-7}}}
-        actual = observations("BUG-01", gradients={"control": 5.0}, xor_mse=0.005)
+            "signed": oracle("signed_paths", f, 4 * x),
+            "duplicate": oracle("duplicate_edges", lambda t: t * t, 2 * x),
+            "second": oracle("repeated_backward", lambda t: 3 * t, 3),
+        }}
+        actual = observations("BUG-01", gradients={"signed": 5.0, "duplicate": 2.5, "second": 3}, xor_mse=0.005)
         self.assertTrue(evaluate("BUG-01", spec, actual)["accepted"])
         for wrong in (-2 * x, 6 * x, 10.0, float("nan"), None):
-            actual["gradients"]["control"] = wrong
+            actual["gradients"]["signed"] = wrong
             self.assertFalse(evaluate("BUG-01", spec, actual)["accepted"])
+        del spec["gradients"]["second"]
+        with self.assertRaisesRegex(ValueError, "gradient categories"):
+            evaluate("BUG-01", spec, actual)
 
     def test_jsonl_and_cli_contract_detect_corrupted_outputs(self):
         spec = {"case_id": "FEAT-01", "cli_cases": {
