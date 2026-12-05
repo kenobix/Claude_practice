@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from measure import summarize, time, usage
+from measure import prompt_digest, read_rollouts, summarize, summarize_run, time, usage
 
 
 STAMP = "2026-12-04T15:12:00Z"
@@ -34,6 +34,29 @@ class MeasurementTests(unittest.TestCase):
         kind = "archived_sessions" if archive else "sessions"
         (self.home / kind / f"rollout-{name}.jsonl").write_text(
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+    def test_quota_requires_fresh_paired_observation_from_one_event(self):
+        end = int(BEFORE.timestamp())
+        hour = {"used_percent": 60, "window_minutes": 300, "resets_at": end + 60}
+        week = {"used_percent": 94, "window_minutes": 10080, "resets_at": end + 600}
+        meta = event("session_meta", id="parent", source="vscode")
+        paired = event("event_msg", type="token_count",
+                       rate_limits={"limit_id": "codex", "primary": hour, "secondary": week})
+        self.write("parent", [meta, paired])
+        result = summarize(self.home, BEFORE, REPO)["paired_codex_quota"]
+        self.assertEqual(result["primary"]["remaining_percent"], 40)
+        self.assertEqual(result["secondary"]["remaining_percent"], 6)
+        after_observation = time("2026-12-04T15:12:01Z")
+        self.assertIsNone(read_rollouts(self.home, BEFORE, REPO, quota_since=after_observation)[-1])
+        self.assertIsNone(summarize(self.home, time("2026-12-05T02:01:00+09:00"), REPO)["paired_codex_quota"])
+        partial = event("event_msg", type="token_count", rate_limits={"limit_id": "codex", "primary": hour})
+        partial["timestamp"] = "2026-12-04T15:13:00Z"
+        self.write("parent", [meta, paired, partial])
+        self.assertIsNone(summarize(self.home, BEFORE, REPO)["paired_codex_quota"])
+        self.write("parent", [meta, paired])
+        self.write("unrelated", [event("session_meta", id="other", source="cli"), partial])
+        pair = read_rollouts(self.home, BEFORE, REPO, quota_since=time(STAMP), quota_owner="parent")[-1]
+        self.assertEqual(pair["secondary"]["remaining_percent"], 6)
 
     def test_deduplicate_archive_fork_and_cumulative_usage(self):
         started = event("event_msg", type="task_started", turn_id="p",
@@ -108,6 +131,46 @@ class MeasurementTests(unittest.TestCase):
         self.assertIsNone(result["total_observed"])
         self.assertEqual(result["diagnostics"]["conflicting_responses"], 1)
         self.assertEqual(result["diagnostics"]["unusable_usage_records"], 1)
+
+    def test_run_scope_requires_owned_root_and_deduplicates_without_borrowing_usage(self):
+        parent = [event("session_meta", id="parent", source="vscode"),
+                  event("event_msg", type="task_started", turn_id="p"),
+                  event("event_msg", type="user_message", message="fixture\r\ninstruction"),
+                  model_response("parent", "base", "p"),
+                  model_response("parent", "other-turn", "outside")]
+        self.write("parent", parent)
+        later_start = {**parent[1], "timestamp": "2026-12-04T15:13:00Z"}
+        self.write("archive-copy", [*parent, later_start], archive=True)
+        self.write("guardian", [
+            event("session_meta", id="judge", source={"subagent": {"other": "guardian"}}),
+            event("event_msg", type="task_started", turn_id="g", root_turn_id="p"),
+            model_response("judge", "judge-response", "g", root="p"),
+            {**model_response("judge", "before-interval", "g", root="p"),
+             "timestamp": "2026-12-04T15:11:59Z"},
+        ])
+        self.write("other", [event("session_meta", id="other", source="vscode"),
+                             model_response("other", "copied-turn", "p")])
+        self.write("child", [
+            event("session_meta", id="child", source={"subagent": "spawn"}),
+            event("event_msg", type="task_started", turn_id="c", root_turn_id="outside"),
+            model_response("child", "conflicting-link", "c", root="p"),
+        ])
+        start = time(STAMP)
+        result = summarize_run(self.home, start, BEFORE, REPO, "parent", {"p"})
+        self.assertEqual(result["total_observed"]["total_tokens"], 100)
+        self.assertEqual(result["user_prompt_sha256"], [prompt_digest("fixture\ninstruction")])
+        self.assertEqual(result["total_observed"]["input_cache_rate"], 0.75)
+        self.assertEqual(result["role"]["auto_review"]["total_tokens"], 50)
+        self.assertIsNone(result["role"]["subagent"])
+        self.assertIsNone(result["coverage_confirmed"])
+        self.assertEqual(result["attribution_diagnostics"],
+                         {"conflicting_root_links": 1, "foreign_parent_with_selected_root": 1})
+        with self.assertRaisesRegex(ValueError, "nominated parent session"):
+            summarize_run(self.home, start, BEFORE, REPO, "other", {"p"})
+        repeated_prompt = {**parent[2], "timestamp": "2026-12-04T15:12:01Z"}
+        self.write("parent", [*parent, repeated_prompt])
+        self.assertEqual(summarize_run(self.home, start, BEFORE, REPO, "parent", {"p"})["user_prompt_sha256"],
+                         [prompt_digest("fixture\ninstruction")] * 2)
 
 
 if __name__ == "__main__":
