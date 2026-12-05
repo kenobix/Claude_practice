@@ -1,19 +1,21 @@
 """Summarize the private B1 ledger without exporting identifiers or source evidence."""
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import re
 
 from evaluate import GATES, decode_report
-from measure import FIELDS, time, usage
+from measure import FIELDS, prompt_digest, time, usage
 
 BASE = "0d53354aa484e8a5f9cc17278a1829e0c3df985c"
 ORDER = (("BUG-01", "A"), ("BUG-01", "B"), ("FEAT-01", "B"), ("FEAT-01", "A"),
          ("REV-01", "A"), ("REV-01", "B"))
 METRICS = (*FIELDS, "uncached_input_tokens", "responses")
 ROLES = ("parent", "subagent", "auto_review", "unknown")
-PAIR_DIGESTS = ("fixture_sha256", "evaluator_sha256", "common_prompt_sha256")
+PAIR_DIGESTS = ("fixture_sha256", "evaluator_sha256")
+PROMPTS_PATH = Path(__file__).with_name("b1-prompts.json")
 ENV_DIGESTS = ("run_config_sha256", "measurement_scope_sha256")
 WINDOWS = ("primary", "secondary")
 
@@ -48,10 +50,15 @@ def valid_quality(report, case):
     return False
 
 
-def quota_observation(snapshot):
-    if snapshot is None:
+def quota_observation(receipt):
+    if receipt is None:
         return None
+    snapshot = receipt["paired_codex_quota"]
+    since = time(receipt["observed_since_jst_inclusive"])
+    cutoff = time(receipt["cutoff_jst_exclusive"])
     stamp = time(snapshot["time_jst"])
+    if not since <= stamp < cutoff:
+        raise ValueError("invalid quota observation window")
     windows = {}
     for name, minutes in zip(WINDOWS, (300, 10080), strict=True):
         row = snapshot[name]
@@ -61,14 +68,49 @@ def quota_observation(snapshot):
                 row["window_minutes"] != minutes or reset <= stamp):
             raise ValueError("invalid quota observation")
         windows[name] = {"remaining_percent": remaining, "resets_at_jst": reset.isoformat()}
-    return {"time_jst": stamp.isoformat(), **windows}
+    return {"time_jst": stamp.isoformat(), "observed_since_jst": since.isoformat(),
+            "cutoff_jst_exclusive": cutoff.isoformat(), **windows}
 
 
-def check_run(run):
+def read_part(observed):
+    totals, roles = observed["total_observed"], observed["role"]
+    fingerprints = observed["response_fingerprints"]
+    diagnostics = observed["attribution_diagnostics"]
+    if (not valid_metrics(totals) or not isinstance(fingerprints, list)
+            or len(set(fingerprints)) != len(fingerprints)
+            or len(fingerprints) != totals["responses"] or not all(digest(f) for f in fingerprints)
+            or set(roles) != set(ROLES) or roles["parent"] is None or roles["unknown"] is not None
+            or any(diagnostics.values())):
+        raise ValueError("measurement coverage")
+    known_roles = [row for row in roles.values() if row is not None]
+    if (not all(valid_metrics(row) for row in known_roles)
+            or any(sum(row[field] for row in known_roles) != totals[field] for field in METRICS)):
+        raise ValueError("measurement totals")
+    return roles, set(fingerprints)
+
+
+def combine_parts(observed, start, end, detached):
+    if not isinstance(detached, list):
+        raise ValueError("invalid detached review list")
+    primary_roles, fingerprints = read_part(observed)
+    combined = {key: Counter({field: row[field] for field in METRICS}) if row is not None else Counter()
+                for key, row in primary_roles.items()}
+    for part in detached:
+        part_start, part_end = (time(part[k]) for k in ("start_jst_inclusive", "end_jst_exclusive"))
+        part_roles, part_fingerprints = read_part(part)
+        if not start <= part_start < part_end <= end or fingerprints & part_fingerprints:
+            raise ValueError("detached review interval or attribution overlaps")
+        fingerprints.update(part_fingerprints)
+        for key, row in part_roles.items():
+            if row is not None:
+                combined["subagent" if key == "parent" else key].update({field: row[field] for field in METRICS})
+    return {key: dict(row) or None for key, row in combined.items()}, fingerprints
+
+
+def check_run(run, prompts):
     case, condition = run["case_id"], run["condition"]
     controls = run["controls"]
     observed = run["measurement"]
-    totals, roles = observed["total_observed"], observed["role"]
     if (run["status"] != "completed" or not valid_quality(run["evaluation"], case)
             or type(run["permission_violations"]) is not int or run["permission_violations"] != 0):
         raise ValueError("quality gate")
@@ -78,38 +120,38 @@ def check_run(run):
             or not all(isinstance(controls[key], str) and controls[key].strip()
                        for key in ("environment", "model", "effort"))):
         raise ValueError("fixed controls")
-    fingerprints = observed["response_fingerprints"]
-    diagnostics = observed["attribution_diagnostics"]
-    if (run["coverage_confirmed"] is not True or not valid_metrics(totals)
-            or not isinstance(fingerprints, list) or len(set(fingerprints)) != len(fingerprints)
-            or len(fingerprints) != totals["responses"] or not all(digest(f) for f in fingerprints)
-            or set(roles) != set(ROLES) or roles["parent"] is None or roles["unknown"] is not None
-            or diagnostics.get("conflicting_root_links", 0)
-            or diagnostics.get("foreign_parent_with_selected_root", 0)):
+    expected = prompts["tasks"][case]
+    if condition == "B":
+        expected += "\n\n" + prompts["b_suffix"]
+    if observed["user_prompt_sha256"] != [prompt_digest(expected)]:
+        raise ValueError("observed prompt differs from the protocol")
+
+    start, end = (time(observed[key]) for key in ("start_jst_inclusive", "end_jst_exclusive"))
+    seconds = (end - start).total_seconds()
+    if not 0 < seconds <= 720:
+        raise ValueError("run duration")
+    roles, fingerprints = combine_parts(observed, start, end, run.get("detached_reviews", []))
+    coverage = run["role_coverage"]
+    if (run["coverage_confirmed"] is not True or roles["subagent"] is None
+            or set(coverage) != {"parent", "subagent", "auto_review"}
+            or any(details["state"] != ("observed" if roles[key] is not None else "not_triggered")
+                   or not digest(details["evidence_sha256"]) for key, details in coverage.items())):
         raise ValueError("measurement coverage")
-    known_roles = [row for row in roles.values() if row is not None]
-    if (not all(valid_metrics(row) for row in known_roles)
-            or any(sum(row[field] for row in known_roles) != totals[field] for field in METRICS)):
-        raise ValueError("measurement totals")
     expected_parent = f"parent / {controls['model']} / {controls['effort']}"
     parent_models = {key: row for key, row in observed["model_effort"].items() if key.startswith("parent / ")}
     if set(parent_models) != {expected_parent} or not valid_metrics(parent_models[expected_parent]) or any(
             parent_models[expected_parent][field] != roles["parent"][field] for field in METRICS):
         raise ValueError("observed parent model or effort differs")
 
-    start, end = (time(observed[key]) for key in ("start_jst_inclusive", "end_jst_exclusive"))
-    seconds = (end - start).total_seconds()
-    if not 0 < seconds <= 720:
-        raise ValueError("run duration")
     quota_before, quota_after = (quota_observation(run[key]) for key in ("quota_before", "quota_after"))
-    if quota_before is None or time(quota_before["time_jst"]) > start or any(
+    if quota_before is None or time(quota_before["cutoff_jst_exclusive"]) > start or any(
             time(quota_before[name]["resets_at_jst"]) <= start for name in WINDOWS):
         raise ValueError("quota at start is unverified")
     if quota_after is not None and time(quota_after["time_jst"]) < end:
         raise ValueError("quota at end precedes run end")
-    metrics = {key: totals[key] for key in METRICS}
-    metrics["input_cache_rate"] = (totals["cached_input_tokens"] / totals["input_tokens"]
-                                   if totals["input_tokens"] else None)
+    metrics = {field: sum(row[field] for row in roles.values() if row is not None) for field in METRICS}
+    metrics["input_cache_rate"] = (metrics["cached_input_tokens"] / metrics["input_tokens"]
+                                   if metrics["input_tokens"] else None)
     return {
         "case_id": case, "condition": condition, "duration_seconds": seconds,
         "observed": metrics, "observed_by_role": {
@@ -117,6 +159,7 @@ def check_run(run):
             for key, row in roles.items()
         },
         "quality_gates_passed": True, "contract_quota": {"before": quota_before, "after": quota_after},
+        "role_coverage": {key: details["state"] for key, details in coverage.items()},
     }, set(fingerprints), start, end
 
 
@@ -131,14 +174,17 @@ def compare(runs):
     seen = set()
     measurements = []
     last_end = None
+    prompts = decode_report(PROMPTS_PATH.read_text(encoding="utf-8"))
     try:
         for row in runs:
-            metrics, fingerprints, start, end = check_run(row)
+            metrics, fingerprints, start, end = check_run(row, prompts)
             if seen & fingerprints:
                 raise ValueError("overlapping observations")
             if last_end is not None and start < last_end:
                 raise ValueError("overlapping run intervals")
             available = metrics["contract_quota"]["before"]
+            if last_end is not None and time(available["observed_since_jst"]) < last_end:
+                raise ValueError("quota observation predates the previous run end")
             if any(available[key]["remaining_percent"] <= 10 or (
                     last_end is None and available[key]["remaining_percent"] < 30) for key in WINDOWS):
                 raise ValueError("quota gate at start")

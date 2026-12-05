@@ -91,6 +91,10 @@ def add(table, key, amounts):
         table[key]["responses"] += 1
 
 
+def prompt_digest(message):
+    return hashlib.sha256(message.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
 def quota_pair(rate, stamp, before):
     windows = {}
     for name, expected_minutes in (("primary", 300), ("secondary", 10080)):
@@ -107,7 +111,7 @@ def quota_pair(rate, stamp, before):
     return {"time_jst": stamp.isoformat(), **windows}
 
 
-def read_rollouts(home, before, repo_root, *, quota_since=None, quota_owner=None):
+def read_rollouts(home, before, repo_root, *, quota_since=None, quota_owner=None, prompt_owner=None):
     files = [(kind, file) for kind in ("sessions", "archived_sessions")
              for file in sorted((home / kind).rglob("rollout-*.jsonl")) if not file.is_symlink()]
     diagnostics = Counter()
@@ -180,7 +184,10 @@ def read_rollouts(home, before, repo_root, *, quota_since=None, quota_owner=None
                 if event_type == "user_message" and active and role == "parent":
                     value = payload.get("message")
                     if isinstance(value, str):
-                        turns[owner, active].setdefault("prompt_labs", set()).update(label_labs(value))
+                        turn = turns[owner, active]
+                        turn.setdefault("prompt_labs", set()).update(label_labs(value))
+                        if owner == prompt_owner:
+                            turn.setdefault("prompt_hashes", set()).add((stamp, prompt_digest(value)))
                 if event_type == "item_completed":
                     item = payload.get("item") or {}
                     if item.get("type") == "UserMessage" and active and role == "parent":
@@ -360,7 +367,7 @@ def summarize_run(home, after, before, repo_root, owner, roots):
     if not after < before or not roots:
         raise ValueError("Expected an ordered interval and at least one root turn")
     sessions, turns, responses, compactions, _, limits, diagnostics, quota = read_rollouts(
-        home, before, repo_root, quota_since=after, quota_owner=owner
+        home, before, repo_root, quota_since=after, quota_owner=owner, prompt_owner=owner
     )
     if sessions.get(owner, {}).get("role") != "parent" or not all(
             after <= turns.get((owner, root), {}).get("started", before) < before
@@ -411,6 +418,9 @@ def summarize_run(home, after, before, repo_root, owner, roots):
         "end_jst_exclusive": before.isoformat(),
         "interval_seconds": (before - after).total_seconds(),
         "selected_root_count": len(roots),
+        "user_prompt_sha256": sorted(
+            digest for root in roots for _, digest in turns[owner, root].get("prompt_hashes", ())
+        ),
         "response_fingerprints": sorted(fingerprints),
         "total_observed": metrics(total),
         "role": {key: metrics(roles.get(key)) for key in ("parent", "subagent", "auto_review", "unknown")},
