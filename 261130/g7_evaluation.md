@@ -13,14 +13,14 @@ GitHubの `main`、ローカル `main`、追跡参照 `origin/main` は基準SHA
 | G0・G1・G2・G3 | G0受入済み。G1は2026-12-03に改定基準で正式受入。G2はB0〜B3未着手のまま正式保留。G3は同日に必須5項目を正式受入。共通準備は[PR #16](https://github.com/kenobix/Claude_practice/pull/16)で統合。 [G1](g1_work_log.md#g1の正式受入2026-12-03)・[G2/G3](work_log.md#g2-agent-benchmarkの正式保留2026-12-03) | G1は標準シェルによる通常開発の運用。範囲外の読取りは強制遮断されず、MCP全経路の強制拒否は未検証。G3は合成fixtureで環境・数値・性能/資源・再開・予算を確認。GPU単発承認の原本・実効権限詳細・失効の確認不足は受入済みLow 1件。 [残存リスク](risk_register.md#g3の正式受入に伴う残存リスク2026-12-03) |
 | System Verification Lab | V0〜V4正式受入。[PR #18](https://github.com/kenobix/Claude_practice/pull/18)の受入HEAD `f994ee9afe4de82f84114e0e469f509a2ad43f98`、merge `95bac2830ed14b0c61bb8e82db183c89f671bd9e`。 | TLA+/TLCで単一writerのKVエンジンの成功応答とプロセス停止後の復旧をモデル化。1,047相異状態を全探索し、早期応答の反例を固定DBのGo回帰に移した。正常版合格、試験専用変異版は `ACK_PREFIX_MISSING`。電源断・複数writerは範囲外。判定器が無関係なpanicの一部を見逃すLow 1件は受入済み。 [受入・原ログ](../261201/docs/acceptance.md#残存リスクと正式受入) |
 | MiniLM Lab | L0〜L4正式受入。[PR #17](https://github.com/kenobix/Claude_practice/pull/17)の受入HEAD `94f021b3b48206062df9030ee08a3ff117c2d689`、merge `1de0bb7be2199b727a8fc467073f1814125cda5e`。 | 合成コーパス・Byte BPE・約517万パラメータのDecoder-only Transformerを用い、初期重みからGPU学習、checkpoint、凍結Test、CPU KV Cacheまで検証。最終Testは255文書・23,574有効予測で平均NLLが初期重み7.521057から0.268187。受入済みLow 5件は合成分布、L1/L2のGPU承認原証跡、L3/L4の端末回収応答。自然文への一般化、L4 GPU性能、本学習checkpointからのGPU再開、停電時の永続性は未検証。 [学習・評価の証跡](../261202/docs/acceptance.md#l3の最終test評価)・[CPU推論](../261202/docs/l4_inference.md#cpu性能) |
-| Optimization Lab | O0・O1・O3・O4正式受入、O2は承認済み省略。[PR #20](https://github.com/kenobix/Claude_practice/pull/20)の受入HEAD `90e2246ed28234c39d5b608eeee271ca6886402d`、merge `51e7bdb09275db58f8f07710eab0fda0d6bec2b7`。 | 勤務シフトを整数制約で表し、総当たり・貪欲・CP-SATを比較。元入力からの独立検査、期限、下界とgap、入力変更後の再求解を検証。既存CPU試験200件・独立追試48件は全件成功。O0対照試験の変異差分・完全な失敗出力の一部を保存できなかった点は受入済みLow 1件。合成入力のみ。 [作業記録](../261204/work_log.md)・[O4結果](../261204/docs/o4-results.md) |
+| Optimization Lab | O0・O1・O3・O4正式受入、O2は承認済み省略。[PR #20](https://github.com/kenobix/Claude_practice/pull/20)の受入HEAD `90e2246ed28234c39d5b608eeee271ca6886402d`、merge `51e7bdb09275db58f8f07710eab0fda0d6bec2b7`。 | 勤務シフトを整数制約で表し、総当たり・貪欲・CP-SATを比較。元入力からの独立検査、期限、下界とgap、入力変更後の再求解を検証。既存CPU試験200件・独立追試48件は全件成功。O0対照試験の変異差分・完全な失敗出力の一部を保存できなかった点は受入済みLow 1件。合成入力のみ。 [作業記録](../261205/work_log.md)・[O4結果](../261205/docs/o4-results.md) |
 | 共通技術資料・Skills | [PR #19](https://github.com/kenobix/Claude_practice/pull/19)の受入HEAD `706bf31cfbc09bc6cccd3bc7c906cbba0169dba7`、merge `bc5a13351cf3a37f9a802d573368accacf90e7c4`。[PR #21](https://github.com/kenobix/Claude_practice/pull/21)の受入HEAD `381dbffafbb243a153fcfe486a7b76f5424b3796`、mergeは基準 main。両PRとも限定再レビュー後の残存指摘0件。 | 形式検証、機械学習、数理最適化、影響範囲に応じた検証、環境・証跡の再利用、Codexでの独立レビューとGit公開。Hooks発火・Skill自動選択・開発短縮率は未確認。 [共通資料索引](../docs/engineering/README.md) |
 
 既存成果に共通する技術は、仕様と実行の対応付け、変更前後で比べる条件の固定、実装と独立した期待値、失敗時の証跡保存である。System Verificationは保証できる履歴の範囲、MiniLMは数値・評価データ・計測条件、Optimizationは実行可能性と最適性を説明する材料になる。今回は `engineering-workflow`、`reliability-testing`、`ml-engineering` の該当節で条件と証跡を読み、`yomiyasu` で本文を点検した。製品試験・GPU試験・環境受入の再実行、依存導入、新規Hooks・Custom Agentsの追加は行っていない。
 
 ### O4の検査済み結果と比較表
 
-保存済みの20実行で得た13解は全件、元JSONによる独立検査で制約違反0件。公開文書には状態別の扱い、比較表、再求解前後のSHA-256、再現手順がある。各入力の指紋と検査済み割当は比較出力 `benchmark.json` に記録される。実装の独立検査器と公開前の結果変換が制約・目的値を照合し、不一致の出力を止める。合成入力・CPU・各条件1回、Python 3.12.3、OR-Tools 9.15.6755、CP-SAT 1 worker。 [O4の比較表と再現手順](../261204/docs/o4-results.md#同一入力の比較)・[独立検査器](../261204/src/shift/checker.py)・[公開前の結果変換](../261204/src/shift/report.py)
+保存済みの20実行で得た13解は全件、元JSONによる独立検査で制約違反0件。公開文書には状態別の扱い、比較表、再求解前後のSHA-256、再現手順がある。各入力の指紋と検査済み割当は比較出力 `benchmark.json` に記録される。実装の独立検査器と公開前の結果変換が制約・目的値を照合し、不一致の出力を止める。合成入力・CPU・各条件1回、Python 3.12.3、OR-Tools 9.15.6755、CP-SAT 1 worker。 [O4の比較表と再現手順](../261205/docs/o4-results.md#同一入力の比較)・[独立検査器](../261205/src/shift/checker.py)・[公開前の結果変換](../261205/src/shift/report.py)
 
 | 比較条件 | 採否判断に用いた結果 |
 | --- | --- |
@@ -29,7 +29,7 @@ GitHubの `main`、ローカル `main`、追跡参照 `origin/main` は基準SHA
 | 同じ中規模20人×14日×3枠 | 30秒制限で `FEASIBLE`、目的値4260、下界1774、gap 0.584、求解27.463秒。2秒制限で `FEASIBLE`、4296、1774、0.587、1.863秒。求解秒は子プロセス起動込みで、準備・公開前の再検査は別計測。 |
 | 勤務不能枠の追加 | 入力の指紋を変更して再求解。検査済み最適値0→2。旧解は変更後の入力で勤務不能として拒否。 |
 
-O2の省略を覆す比較上の問題は記録されていない。大規模性能や実業務の制約への適合を判断するには別の入力と反復が要る。 [再求解の証跡](../261204/docs/o4-results.md#勤務不能枠を追加した再求解)・[比較の基準](../docs/engineering/optimization-engineering.md#公平に比較し変更後に再検査する)
+O2の省略を覆す比較上の問題は記録されていない。大規模性能や実業務の制約への適合を判断するには別の入力と反復が要る。 [再求解の証跡](../261205/docs/o4-results.md#勤務不能枠を追加した再求解)・[比較の基準](../docs/engineering/optimization-engineering.md#公平に比較し変更後に再検査する)
 
 ## 候補比較
 
@@ -60,7 +60,7 @@ O2の省略を覆す比較上の問題は記録されていない。大規模性
 - **C**。G7の通常候補はA・B・D・E。CはG2の正式保留を維持し、点数は比較の参考とする。認証済み側は固定入力と差分提出に絞る。生成差分の適用・ビルド・実行は秘密のない隔離側で行い、隠し試験と期待値は採点側が保持する。OpenAIの個人向け規約では自動抽出が制限され、Anthropicも個人向けとAPIで適用する契約を分けている。実際に使う契約と経路の許可は未確定。条件ごとに実行モード、認証分離、送信データ、許可された対話・自動操作・結果回収、利用枠と費用を確かめる。自動化の許可が確認できない場合は許可された手動台本を検討し、同じ機能を両条件に提供できなければ保留する。 [G2の正式保留](work_log.md#g2-agent-benchmarkの正式保留2026-12-03)・[Benchmark計画](plan_agent_benchmark.md)・[OpenAI利用規約](https://openai.com/policies/terms-of-use/)・[Anthropicの契約種別](https://www.anthropic.com/legal)
 
   B1の対照で採点器を確認した後、3課題×2条件の最大6 run（各30分）で実行の成立と課題ごとの差を観測する。開始不能を含む完遂率、開始済み成功率、介入、時間、実支出または欠測を記録する。利用者の継続需要と費用・隔離・規約への適合を確認してから拡張を検討する。 [B0〜B3の合否と予算](plan_agent_benchmark.md#予備評価の手順)
-- **D**。MiniLMの代表性は実際の制約だが、現行の成果説明は合成分布内に限っている。別手順の集合を使えば分布間の差を学べる。具体的な利用判断がない状態では追加評価の価値を限定的とみる。System Verificationの別の停止点・複数writerには新しい保証要件、Optimizationの大規模反復には入力規模と判断に使う期限が先に要る。 [MiniLMの保証範囲](../261202/docs/acceptance.md#保証範囲と未検証事項)・[形式検証の範囲](../261201/docs/acceptance.md#残存リスクと正式受入)・[O4結果](../261204/docs/o4-results.md)
+- **D**。MiniLMの代表性は実際の制約だが、現行の成果説明は合成分布内に限っている。別手順の集合を使えば分布間の差を学べる。具体的な利用判断がない状態では追加評価の価値を限定的とみる。System Verificationの別の停止点・複数writerには新しい保証要件、Optimizationの大規模反復には入力規模と判断に使う期限が先に要る。 [MiniLMの保証範囲](../261202/docs/acceptance.md#保証範囲と未検証事項)・[形式検証の範囲](../261201/docs/acceptance.md#残存リスクと正式受入)・[O4結果](../261205/docs/o4-results.md)
 - **E**。既存索引には進捗と受入PRへのリンクがある。応募先への説明や再現に使う代表例を各Labから一つ選び、必要な情報に直接たどれるようにする余地がある。整理の追加価値が小さければ短い確認で終了でき、次の判断を変える証拠が得られるまで実装の時間を確保できる。 [成果の索引](README.md#現在の進捗)
 
 ## 採点

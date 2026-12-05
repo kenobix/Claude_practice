@@ -26,7 +26,7 @@ CLIの入力ファイル読み込み後から、子プロセスで行うJSON検�
 
 Python 3.12、Linux x86_64、glibc 2.27以上が対象です。OR-Toolsと推移依存を [requirements-cp-sat.lock](../requirements-cp-sat.lock) に固定しています。G1で検証したPython 3.12.3とpytest 9.2.0を使い、O3用のvenvを一時領域に作ります。MiniLMのvenvは変更しません。 [Googleの導入手順](https://developers.google.com/optimization/install/python)・[OR-ToolsのPyPI配布](https://pypi.org/project/ortools/9.15.6755/)
 
-`261204` で実行します。ネットワーク利用を承認済みの通常WSL端末で、ハッシュに一致するwheelを公式PyPIから取得します。すでに取得したwheelがある場合は、そのwheelhouseからオフラインでインストールできます。
+`261205` で実行します。ネットワーク利用を承認済みの通常WSL端末で、ハッシュに一致するwheelを公式PyPIから取得します。すでに取得したwheelがある場合は、そのwheelhouseからオフラインでインストールできます。
 
 ```bash
 o3_env=$(mktemp -d /tmp/optimization-o3-env.XXXXXXXX)
