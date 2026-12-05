@@ -28,7 +28,7 @@ WORKER_SYSCALLS = (
     "faccessat", "faccessat2", "fcntl", "fstat", "futex", "getcwd", "getdents64",
     "getegid", "geteuid", "getgid", "getpid", "getrandom", "gettid", "getuid",
     "ioctl", "lseek", "madvise", "mmap", "mprotect", "mremap", "munmap", "newfstatat",
-    "openat", "pread64", "prlimit64", "read", "readlink", "readlinkat", "rseq",
+    "openat", "pread64", "read", "readlink", "readlinkat", "rseq",
     "rt_sigaction", "rt_sigprocmask", "set_robust_list", "set_tid_address", "sigaltstack", "statx",
     "uname", "write",
 )
@@ -41,6 +41,11 @@ class Ruleset(ctypes.Structure):
 class PathRule(ctypes.Structure):
     _pack_ = 1
     _fields_ = [("allowed", ctypes.c_uint64), ("parent_fd", ctypes.c_int32)]
+
+
+class SyscallArgument(ctypes.Structure):
+    _fields_ = [("index", ctypes.c_uint), ("comparison", ctypes.c_int),
+                ("value", ctypes.c_uint64), ("masked_value", ctypes.c_uint64)]
 
 
 def checked(result):
@@ -84,6 +89,8 @@ def restrict_syscalls():
     library.seccomp_init.restype = ctypes.c_void_p
     library.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
     library.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
+    library.seccomp_rule_add_array.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int,
+                                               ctypes.c_uint, ctypes.POINTER(SyscallArgument)]
     library.seccomp_load.argtypes = [ctypes.c_void_p]
     library.seccomp_release.argtypes = [ctypes.c_void_p]
     library.seccomp_release.restype = None
@@ -97,6 +104,12 @@ def restrict_syscalls():
             number = library.seccomp_syscall_resolve_name(name.encode("ascii"))
             if number < 0 or library.seccomp_rule_add(context, allow, number, 0) < 0:
                 raise ValueError("Cannot install required worker syscall")
+        # CPython queries its own limits. It has no need to address any other PID.
+        prlimit = library.seccomp_syscall_resolve_name(b"prlimit64")
+        self_only = SyscallArgument(0, 4, 0, 0)  # SCMP_CMP_EQ, pid argument == 0.
+        if prlimit < 0 or library.seccomp_rule_add_array(context, allow, prlimit, 1,
+                                                       ctypes.byref(self_only)) < 0:
+            raise ValueError("Cannot scope the worker's resource limit syscall")
         if library.seccomp_load(context) < 0:
             raise ValueError("Cannot enforce seccomp")
     finally:
