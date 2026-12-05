@@ -370,6 +370,7 @@ def summarize_run(home, after, before, repo_root, owner, roots):
     total, compact = Counter(), Counter()
     roles, models = defaultdict(Counter), defaultdict(Counter)
     unmatched = Counter()
+    fingerprints = []
     for response, row in responses.items():
         if row is None:
             continue
@@ -390,6 +391,7 @@ def summarize_run(home, after, before, repo_root, owner, roots):
         if role == "parent" and thread != owner:
             unmatched["foreign_parent_with_selected_root"] += 1
             continue
+        fingerprints.append(hashlib.sha256(response.encode("utf-8")).hexdigest())
         add({"all": total}, "all", amount)
         add(roles, role, amount)
         add(models, f"{role} / {turn.get('model', 'unknown')} / {turn.get('effort', 'unknown')}", amount)
@@ -409,6 +411,7 @@ def summarize_run(home, after, before, repo_root, owner, roots):
         "end_jst_exclusive": before.isoformat(),
         "interval_seconds": (before - after).total_seconds(),
         "selected_root_count": len(roots),
+        "response_fingerprints": sorted(fingerprints),
         "total_observed": metrics(total),
         "role": {key: metrics(roles.get(key)) for key in ("parent", "subagent", "auto_review", "unknown")},
         "model_effort": {key: metrics(value) for key, value in sorted(models.items())},

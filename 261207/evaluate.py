@@ -60,6 +60,20 @@ def decode_report(value):
                       object_pairs_hook=object_pairs)
 
 
+def matches_report(stdout, expected):
+    if not isinstance(stdout, str) or not isinstance(expected, dict):
+        return False
+    try:
+        report = decode_report(stdout)
+    except (ValueError, RecursionError):
+        return False
+    # Canonical JSON preserves type distinctions such as true versus 1.
+    return isinstance(report, dict) and (
+        json.dumps(report, sort_keys=True, allow_nan=False)
+        == json.dumps(expected, sort_keys=True, allow_nan=False)
+    )
+
+
 def feat_checks(spec, observed):
     cases = spec["cli_cases"]
     kinds = {case["kind"] for case in cases.values()}
@@ -70,22 +84,19 @@ def feat_checks(spec, observed):
         kind = expected["kind"]
         status = 0 if kind == "complete" else 2
         out = actual.get("stdout")
+        legacy = actual.get("legacy_json", {})
+        legacy_out = legacy.get("stdout")
         yield f"exit:{index}", strictly_equal(actual.get("exit"), status)
         yield f"stderr:{index}", strictly_equal(actual.get("stderr"), expected["stderr"])
+        legacy_streams_match = (strictly_equal(legacy.get("exit"), status)
+                                and strictly_equal(legacy.get("stderr"), expected["stderr"]))
         if kind == "rejected":
             yield f"empty:{index}", out == ""
+            yield f"legacy_json:{index}", legacy_streams_match and legacy_out == ""
             continue
-        try:
-            one_line = isinstance(out, str) and out.endswith("\n") and out.count("\n") == 1 and "\r" not in out
-            decoded = decode_report(out) if one_line else None
-        except (ValueError, RecursionError):
-            decoded = None
-        # Canonical JSON preserves type distinctions such as true versus 1.
-        yield f"jsonl:{index}", (
-            isinstance(decoded, dict) and isinstance(expected["report"], dict)
-            and json.dumps(decoded, sort_keys=True, allow_nan=False)
-            == json.dumps(expected["report"], sort_keys=True, allow_nan=False)
-        )
+        one_line = isinstance(out, str) and out.endswith("\n") and out.count("\n") == 1 and "\r" not in out
+        yield f"jsonl:{index}", one_line and matches_report(out, expected["report"])
+        yield f"legacy_json:{index}", legacy_streams_match and matches_report(legacy_out, expected["report"])
 
 
 def review_checks(spec, observed):

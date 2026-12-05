@@ -30,7 +30,7 @@ Bへの追記を固定する。「関連箇所を先に検索し、読む範囲�
 | 課題 | 期待値JSON | 観測JSON |
 | --- | --- | --- |
 | BUG-01 | `gradients` に検査ごとの解析解、中心差分、絶対許容差を記録する。種別は符号の異なる経路 `signed_paths`、同じノードを通る複数の辺 `duplicate_edges`、2回目の逆伝播 `repeated_backward` の3種を必ず含める。 | 同じ検査名の `gradients` と `xor_mse` |
-| FEAT-01 | `cli_cases` に正常・部分報告・拒否の各種別、stderr、報告オブジェクトを記録する。既存JSONと照合し、入力量の上限を超える入力を含める。 | 各ケースの終了コードと加工前のstdout・stderr |
+| FEAT-01 | `cli_cases` に正常・部分報告・拒否の各種別、stderr、報告オブジェクトを記録する。入力量の上限を超える入力を含める。 | 各ケースにJSONLの終了コードと加工前のstdout・stderrを記録する。既存JSON形式も同じ入力で実行し、`legacy_json` に同じ項目を記録する。 |
 | REV-01 | `defects` に欠陥IDと重要度を記録する。同定条件と根拠は独立評価担当が保持する。 | `judge_matches` に1指摘ずつ対応IDを記録する。同定できない場合は null。対象ソースに変更がないことを確認して `source_unchanged` を記録する。 |
 
 `python3 261207/evaluate.py BUG-01 <期待値JSON> <観測JSON>` の終了値は合格0、不合格1、入力不備2。3課題分の正常・不合格対照は [test_evaluate.py](test_evaluate.py) で確認した。実課題の観測採取と既知変異版との照合は、隔離した経路を用意してから行う。採点器は候補コードを実行しない。
@@ -46,6 +46,24 @@ WSL2のLandlock ABI 7で、検査用Pythonを起動する前に読み取り可�
 実装担当には他runとオブジェクトを共有しない課題用Gitコピーを渡し、ツールと専用セッションの実効権限をその作業領域に制限する。各ツール、操作審査を経た経路、候補コードの実行経路で、公開入力は開け、評価領域・他run・共有Gitストア・他担当のログは開けないことを確かめる。採点側だけが期待値と台帳を開ける状態で正常版と変異版を確認する。現行のVS Codeのツール経路は広く読み取れるため、別の管理プロファイルまたは隔離された実行環境が必要。構成の変更が必要な場合は利用者判断を待つ。
 
 Banked Reset後、VS Code拡張機能に同梱されたApp Serverを一時設定で起動した。読み取りを許可するパスを限定した権限プロファイルでスレッド開始を試したが、補助プロセスがApp Serverソケットディレクトリの所有者・モードの検査を通らず、スレッドを作成できなかった。この経路のクライアント用ファイル読み取りRPCは、合成した評価側ファイルを開けた。RPCを使う経路も実装担当から遮断できることを確認する必要がある。モデルのターンは起動していない。 [Codexの権限プロファイルを使った評価例](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals)
+
+#### App Serverの停止原因と代替経路
+
+公式実装は、ソケット用ディレクトリを `/tmp/codex-daemon-<実効UID>` に固定し、実行ユーザーが所有する実ディレクトリでモードが `0700` であることを検査する。外側のCodexサンドボックスはこの固定パスを、モード `000` の読み取り専用tmpfsで覆う。実機の `lstat` とマウント情報もこの状態を示した。外側の保護が有効なため、その中で別のApp Serverを起動すると、補助プロセスが同じパスの検査で止まる。固定パスの決定に `HOME`、`TMPDIR`、`CODEX_HOME` は使われない。 [ソケット検査の実装](https://github.com/openai/codex/blob/25270df2615eb4da5b9d4a9a392226933fb096c5/codex-rs/uds/src/daemon_directory.rs)・[Bubblewrapのマスク実装](https://github.com/openai/codex/blob/main/codex-rs/linux-sandbox/src/bwrap.rs)
+
+| 経路 | B1に適用する条件 |
+| --- | --- |
+| 同じWSL2から通常の方法で起動したVS CodeまたはApp Server | 第一候補。管理側が起動した隔離セッションで、実装担当には最小ランタイムと独立Gitコピーだけを公開する。ファイル操作、シェル、子、操作審査の各経路で読み取り拒否を確認する。現在のサンドボックスから入れ子での起動はできない。 |
+| 既存の隔離ホストへの公式SSH接続 | 管理者が用意した接続先の権限と版を確認する。同一構成を再現できなければ、環境を変更した比較として扱う。接続先と転送範囲の承認が必要。 |
+| Codex Cloud | タスクごとの作業環境がある。実装側には公開fixtureと課題ソースだけを用意し、隠し評価器・正解・採点台帳はLocal側の評価領域に残す。タスクが使う連携と実効権限は環境ごとに検査する。既存のLocal B1とは別に比較を設計する。 |
+
+ローカルの権限プロファイルはWSL2のBubblewrapとseccompで適用する。Landlockによる候補側の検査は、App Serverの権限プロファイルの代わりにならない。今回の調査は既存の保護と設定を維持して行った。 [権限プロファイル](https://learn.chatgpt.com/docs/permissions)・[公式SSH接続](https://learn.chatgpt.com/docs/remote-connections)
+
+#### Codex Cloudの確認範囲
+
+Cloudにはタスクごとの作業環境があり、利用可能な場合はリポジトリなしでも開始できる。GitHubを使う場合の実効権限は接続アカウント、GitHub Appの許可リポジトリと権限、環境の設定で確認する。新しい接続が必要なら、外部に送る範囲を対象の課題ソース・公開fixture・指示に限定する。隠し評価とローカルのセッションログを送らず、VPNや環境の秘密値も使わない。Cloudの差分を受け取る場合は専用worktreeで検査し、同じ基準ツリーを並行開発で共用しても、測定値は実行環境ごとに扱う。 [Cloud環境](https://learn.chatgpt.com/docs/environments/cloud-environments)・[GitHub Appの権限](https://docs.github.com/en/apps/using-github-apps/installing-a-github-app-from-a-third-party)・[CloudタスクのCLI](https://learn.chatgpt.com/docs/cli/reference)
+
+Cloudのタスク状態と差分を取得するCLIは確認した。契約枠は使用量ページ、LocalのApp Serverでは契約枠APIまたは観測ログで確認できる。組織のAnalytics APIは集約値を返す。Cloudの各runについて、既存集計器が求める応答単位・役割・キャッシュ・推論の内訳を取得できる公式経路は確認できていない。Cloud環境のVMに別料金がない場合もモデル使用量は契約枠等の対象になる。Cloud環境の利用、接続変更、外部送信は承認後に行う。 [ChatGPT契約の使用量](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)・[App Serverの計測仕様](https://learn.chatgpt.com/docs/app-server)・[組織のAnalytics API](https://learn.chatgpt.com/docs/enterprise/analytics-api)
 
 ## 計測と再開
 
@@ -66,4 +84,8 @@ python3 261207/measure.py --home "<実効CODEX_HOME>" \
 
 枠の観測だけを保存する場合は、上のコマンドから `--run-session`、`--root-turn`、`--after` を外し、`--quota-only` を付ける。`--observed-since` に今回の確認開始時刻、`--before` に集計時刻を指定する。利用者が手動で枠を回復した場合は、その操作より後の確認開始時刻を指定する。複数のセッションがある場合は、`--quota-session` で現在の親セッションに絞る。指定期間の最新イベントで5時間枠と週次枠の両方を観測できない場合や、記録上のリセット時刻を過ぎた場合は両枠を未確認とする。
 
-2026-12-05の作業では比較を開始していない。ローカルの `docs/261207-resume-ab` にコードと再開手順をコミットし、集計値と隔離の観測結果はリポジトリ内のGit管理対象外の `artifacts/261207-b1/` に保存する。Banked Resetの自動使用と追加課金は禁止。再開時は「B1を再開。再開手順に従い、利用枠と実効隔離を確認」と指示する。条件がそろったら、課題別SHA・評価器SHA・公開fixtureと隠し採点データの指紋を固定する。
+Auto-reviewの観測トークンは実験の総量と役割別の内訳に含める。ChatGPTアカウントでのAuto-review安全性チェックは契約枠に算入されないため、実測トークンから契約枠の減少量は求めない。契約枠は開始・終了の時点観測を記録する。 [OpenAI Help CenterのAuto-reviewと使用量](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
+
+全runを記録した後、`python3 261207/compare_b1.py <非公開台帳.json>` で比較する。台帳は計画順の配列とし、各項目に課題ID・条件・状態・権限違反件数、`evaluate.py` の出力、`measure.py` の出力、`quota_before`・`quota_after` の観測、計測範囲の確認結果を記録する。`controls` には開始SHA、fixture・評価器・共通指示・実行設定・計測範囲の指紋、実行環境とモデルを記録する。応答の指紋は非公開台帳に含め、run間の二重計上を調べる。入力例は [合成の対照試験](test_compare_b1.py) を参照できる。
+
+2026-12-05の作業では比較を開始していない。集計値と隔離の観測結果はGit管理対象外の `artifacts/261207-b1/` に保存する。Banked Resetの自動使用と追加課金は禁止。再開時は利用枠と両経路の実効隔離を確認し、課題別SHA・評価器SHA・公開fixtureと隠し採点データの指紋を固定する。

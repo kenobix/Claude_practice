@@ -46,7 +46,14 @@ class EvaluatorControls(unittest.TestCase):
             "partial": {"exit": 2, "stderr": "E_LIMIT: control\n", "stdout": '{"complete": false}\n'},
             "rejected": {"exit": 2, "stderr": "E_LIMIT: control\n", "stdout": ""},
         })
+        for case in actual["cli_cases"].values():
+            case["legacy_json"] = dict(case)
+        actual["cli_cases"]["ok"]["legacy_json"]["stdout"] = '{\n"complete": true\n}\n'
         self.assertTrue(evaluate("FEAT-01", spec, actual)["accepted"])
+        legacy = actual["cli_cases"]["ok"]["legacy_json"]
+        legacy["stdout"] = '{"complete": false}\n'
+        self.assertFalse(evaluate("FEAT-01", spec, actual)["accepted"])
+        legacy["stdout"] = '{"complete": true}\n'
         for bad in ('{"complete": 1}\n', '{"complete": 1e999}\n', '{"complete": true}', '{"complete": true}\n\n',
                     '{"complete": false, "complete": true}\n', '{\n"complete": true}\n'):
             actual["cli_cases"]["ok"]["stdout"] = bad
