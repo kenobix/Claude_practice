@@ -2,7 +2,9 @@
 import argparse
 from hashlib import file_digest, sha256
 import json
+import os
 from pathlib import Path
+import signal
 import statistics
 import subprocess
 import sys
@@ -44,6 +46,22 @@ def digest(path):
         return file_digest(content, sha256).hexdigest()
 
 
+def run_timed(command, output, diagnostics, timeout):
+    # GNU time wraps a child. Terminate the session's process group on timeout.
+    with subprocess.Popen(command, stdout=output, stderr=diagnostics, start_new_session=True) as process:
+        try:
+            returncode = process.wait(timeout=timeout)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
+            raise
+    if returncode:
+        raise subprocess.CalledProcessError(returncode, command)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory for fixture, raw results and RSS")
@@ -63,8 +81,7 @@ def main():
         stderr = directory / f"diagnostics-{run}.json"
         with stdout.open("wb") as out, stderr.open("wb") as err:
             start = time.perf_counter()
-            subprocess.run(["/usr/bin/time", "-f", "%M", "-o", str(rss), *cmd],
-                           stdout=out, stderr=err, check=True, timeout=30)
+            run_timed(["/usr/bin/time", "-f", "%M", "-o", str(rss), *cmd], out, err, timeout=30)
             elapsed = time.perf_counter() - start
         if digest(stdout) != output_sha or json.loads(stderr.read_text()) != counts:
             raise SystemExit(f"run {run}: output or diagnostics failed independent expectations")

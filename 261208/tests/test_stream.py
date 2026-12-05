@@ -106,8 +106,8 @@ class StreamTests(unittest.TestCase):
         def feed():
             yield encode([event("a", 0, 5)])
             yield encode([watermark(12)])
+            self.assertTrue(writer.flushed, "the boundary must publish before reading again")
             self.assertEqual(json.loads(output.getvalue()), result(10, "x", 1, 5))
-            self.assertTrue(writer.flushed)
 
         class Input:
             def __init__(self):
