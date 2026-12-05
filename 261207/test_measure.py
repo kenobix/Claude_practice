@@ -88,9 +88,13 @@ class MeasurementTests(unittest.TestCase):
     def test_unknown_item_shape_does_not_discard_later_usage(self):
         self.write("future-format", [event("session_meta", id="a", source="cli"),
                                      event("event_msg", type="item_completed", item=[1]),
+                                     event("event_msg", type="task_started", turn_id="t",
+                                           turn_attribution={"turn_trigger": []}),
+                                     event("event_msg", type="item_completed",
+                                           item={"type": "UserMessage", "content": []}),
                                      model_response("a", "known", "t")])
         result = summarize(self.home, BEFORE, REPO)
-        self.assertEqual(result["diagnostics"]["unsupported_record_shapes"], 1)
+        self.assertEqual(result["diagnostics"]["unsupported_record_shapes"], 2)
         self.assertEqual(result["total_observed"]["total_tokens"], 50)
 
     def test_inconsistent_totals_and_conflicting_responses_are_excluded(self):

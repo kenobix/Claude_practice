@@ -1,8 +1,8 @@
 # Codexの基準計測
 
-計測境界は **2026-12-05 12:58:20 JST未満**。WSL2の実環境で、シェルとCodex拡張同梱プロセスのいずれにも `CODEX_HOME` の指定がなく、既定の `~/.codex` に現行のrolloutが書かれていた。対象は `sessions` 82ファイルと `archived_sessions` 2ファイル。使用量を持つのは83セッションで、残る1件は欠測。
+計測境界は **2026-12-05 12:58:20 JST未満**。WSL2の実環境で、シェルと稼働中のApp Serverのいずれにも `CODEX_HOME` の指定がなく、既定の `~/.codex` に現行のrolloutが書かれていた。対象は `sessions` 82ファイルと `archived_sessions` 2ファイル。使用量を持つのは83セッションで、残る1件は欠測。
 
-VS Code WSL拡張は `26.1123.101703`。実行基盤から見える拡張同梱バイナリの `--version` と新しいrolloutの版が `0.173.0-alpha.4.1` で一致した。PATHのCodex CLIは `0.167.0`。隔離シェルから親App Serverのプロセスを直接参照できることは未確認。過去のrolloutには複数版が含まれる。
+VS Code WSL拡張は `26.1123.101703`。WSLのプロセスからApp Serverが拡張同梱バイナリを使用していることを確認した。同梱バイナリの `--version` と書き込み中のVS Code rolloutの版は `0.173.0-alpha.4.1` で一致した。PATHのCodex CLIは `0.167.0`。過去のrolloutには複数版が含まれる。
 
 ## 実測
 
@@ -49,7 +49,7 @@ PRのmerge commit時刻の前後各3時間に観測されたリポジトリ全�
 
 ## 集計の再現と公開範囲
 
-Python 3.12標準ライブラリの [measure.py](measure.py) は `token_usage_record.payload.usage` の応答単位だけを集計する。持ち主の異なる継承レコードを除き、現在とアーカイブにまたがる応答ID重複を除く。重複の中で内容が矛盾する応答は欠測とする。thread/turn累積、`token_count` の累積と直近差分、圧縮に埋め込まれた使用量を加算しない。独立した応答を確認できない旧ログや、集計で扱うフィールドの形が未知のレコードは欠測として扱う。全入力＋全出力が総量と一致する応答だけを採用する。日付は応答記録時刻をJSTに変換する。活動は終了イベントの記録値を使い、再生された同じturn IDを重ねない。 [Codexの使用量記録](https://github.com/openai/codex/blob/main/codex-rs/core/src/state/session.rs)・[審査側のロールアウト](https://github.com/openai/codex/blob/main/codex-rs/core/src/guardian/review_session.rs)
+Python 3.12標準ライブラリの [measure.py](measure.py) は `token_usage_record.payload.usage` の応答単位だけを集計する。持ち主の異なる継承レコードを除き、現在とアーカイブにまたがる応答ID重複を除く。重複の中で内容が矛盾する応答は欠測とする。thread/turn累積、`token_count` の累積と直近差分、圧縮に埋め込まれた使用量を加算しない。独立した応答を確認できない旧ログや、集計時に検出した未対応形式のレコードは欠測として扱う。全入力＋全出力が総量と一致する応答だけを採用する。日付は応答記録時刻をJSTに変換する。活動は終了イベントの記録値を使い、再生された同じturn IDを重ねない。 [Codexの使用量記録](https://github.com/openai/codex/blob/main/codex-rs/core/src/state/session.rs)・[審査側のロールアウト](https://github.com/openai/codex/blob/main/codex-rs/core/src/guardian/review_session.rs)
 
 リポジトリのルートから実行する。出力先は既存ファイルを上書きしない `/tmp` 内の新規ファイルとする。結果JSONは日別、仮名のセッション別、プロジェクト別、役割別、モデル・強度別の数値を保持し、会話、認証情報、実セッションID、元パス、コマンド文字列を出力しない。JSONは権限0600でローカルに保存し、PRにはこのページの集約結果と合成テストのみを含める。
 

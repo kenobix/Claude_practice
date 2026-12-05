@@ -137,6 +137,9 @@ def read_rollouts(home, before, repo_root):
                     if not active:
                         continue
                     trigger = (payload.get("turn_attribution") or {}).get("turn_trigger")
+                    if trigger is not None and not isinstance(trigger, str):
+                        diagnostics["unsupported_record_shapes"] += 1
+                        trigger = None
                     turns[owner, active].update(
                         root=payload.get("root_turn_id"), started=stamp, trigger=trigger,
                     )
