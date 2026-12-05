@@ -2,6 +2,7 @@
 
 import argparse
 import ctypes
+import errno
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,18 @@ SCOPE_ABSTRACT_SOCKET_AND_SIGNAL = 3
 PR_SET_NO_NEW_PRIVS = 38
 MIN_ABI = 6
 C = ctypes.CDLL(None, use_errno=True)
+
+# The current CPU-only probe uses a fresh CPython process. Default-deny keeps
+# sockets, process creation, and IPC out of the worker's syscall surface.
+WORKER_SYSCALLS = (
+    "access", "arch_prctl", "brk", "clock_gettime", "close", "execve", "exit", "exit_group",
+    "faccessat", "faccessat2", "fcntl", "fstat", "futex", "getcwd", "getdents64",
+    "getegid", "geteuid", "getgid", "getpid", "getrandom", "gettid", "getuid",
+    "ioctl", "lseek", "madvise", "mmap", "mprotect", "mremap", "munmap", "newfstatat",
+    "openat", "pread64", "prlimit64", "read", "readlink", "readlinkat", "rseq",
+    "rt_sigaction", "rt_sigprocmask", "set_robust_list", "set_tid_address", "sigaltstack", "statx",
+    "uname", "write",
+)
 
 
 class Ruleset(ctypes.Structure):
@@ -65,8 +78,33 @@ def restrict(paths, interpreter):
     return abi
 
 
+def restrict_syscalls():
+    library = ctypes.CDLL("libseccomp.so.2")
+    library.seccomp_init.argtypes = [ctypes.c_uint32]
+    library.seccomp_init.restype = ctypes.c_void_p
+    library.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
+    library.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
+    library.seccomp_load.argtypes = [ctypes.c_void_p]
+    library.seccomp_release.argtypes = [ctypes.c_void_p]
+    library.seccomp_release.restype = None
+    deny = 0x00050000 | errno.EPERM
+    allow = 0x7FFF0000
+    context = library.seccomp_init(deny)
+    if not context:
+        raise ValueError("Cannot initialize seccomp")
+    try:
+        for name in WORKER_SYSCALLS:
+            number = library.seccomp_syscall_resolve_name(name.encode("ascii"))
+            if number < 0 or library.seccomp_rule_add(context, allow, number, 0) < 0:
+                raise ValueError("Cannot install required worker syscall")
+        if library.seccomp_load(context) < 0:
+            raise ValueError("Cannot enforce seccomp")
+    finally:
+        library.seccomp_release(context)
+
+
 WORKER = """
-import json, os, sys
+import json, os, socket, sys
 
 def check(path):
     try:
@@ -78,7 +116,29 @@ def check(path):
     os.close(fd)
     return "allowed"
 
-print(json.dumps({key: check(path) for key, path in json.loads(sys.argv[1]).items()}))
+def socket_creation(family):
+    try:
+        with socket.socket(family):
+            return "allowed"
+    except PermissionError:
+        return "denied"
+
+def process_creation():
+    try:
+        child = os.fork()
+    except PermissionError:
+        return "denied"
+    if child == 0:
+        os._exit(0)
+    os.waitpid(child, 0)
+    return "allowed"
+
+print(json.dumps({
+    "files": {key: check(path) for key, path in json.loads(sys.argv[1]).items()},
+    "unix_socket_creation": socket_creation(socket.AF_UNIX),
+    "ipv4_socket_creation": socket_creation(socket.AF_INET),
+    "process_creation": process_creation(),
+}))
 """
 
 
@@ -112,8 +172,9 @@ def probe(repo, peer, home):
         # Fresh interpreter, restricted before exec. The child receives no open host files.
         wrapper = ("import os,sys; from pathlib import Path; "
                    f"sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); "
-                   "from probe_isolation import restrict; "
+                   "from probe_isolation import restrict, restrict_syscalls; "
                    "abi=restrict(Path(sys.argv[1]), Path(sys.argv[2])); "
+                   "restrict_syscalls(); "
                    "os.write(2, str(abi).encode()); os.execv(sys.argv[2], sys.argv[2:])")
         restricted = subprocess.run(
             [str(interpreter), "-I", "-S", "-B", "-c", wrapper, str(public), *python],
@@ -122,9 +183,15 @@ def probe(repo, peer, home):
         )
     control, confined = json.loads(baseline.stdout), json.loads(restricted.stdout)
     expected = {key: "allowed" if key == "public_fixture" else "denied" for key in paths}
+    file_controls_passed = all(v == "allowed" for v in control["files"].values()) and confined["files"] == expected
+    process_controls_passed = all(
+        control[key] == "allowed" and confined[key] == "denied"
+        for key in ("unix_socket_creation", "process_creation")
+    ) and confined["ipv4_socket_creation"] == "denied"
     return {
-        "landlock_abi": int(restricted.stderr), "unrestricted_control": control, "confined_worker": confined,
-        "worker_filesystem_canaries_passed": all(v == "allowed" for v in control.values()) and confined == expected,
+        "landlock_abi": int(restricted.stderr), "baseline_worker": control, "confined_worker": confined,
+        "worker_filesystem_canaries_passed": file_controls_passed,
+        "worker_process_canaries_passed": process_controls_passed,
         "implementation_agent_route_verified": False, "candidate_code_executed": False,
     }
 
@@ -139,7 +206,8 @@ def main():
     except (OSError, ValueError, subprocess.SubprocessError):
         parser.exit(2, "Cannot establish or verify the confined worker route\n")
     print(json.dumps(result, indent=2, sort_keys=True))
-    return 0 if result["worker_filesystem_canaries_passed"] else 1
+    return 0 if all(result[key] for key in ("worker_filesystem_canaries_passed",
+                                          "worker_process_canaries_passed")) else 1
 
 
 if __name__ == "__main__":
