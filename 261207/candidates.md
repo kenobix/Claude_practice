@@ -17,6 +17,12 @@
 | [bm629/agent-skills](https://github.com/bm629/agent-skills/tree/7f3a7ecc18621deac40b5c366bcceeb84089d912) MIT | Codex向けSkill。GitHub／skills CLI経由。各Skillのスクリプトと要求権限は個別。 | token-optimizationの観点は自前のB1と重なる。全体導入の根拠がなく、該当手順の照合に留める。 |
 | [codex-token-discipline](https://github.com/Yice-AI/codex-token-discipline/tree/451325e5767477022d6b0c2ef6ed8d6caf60b8f5) MIT | 個別Skill対応。まとめて導入するとGitHub配布コードがグローバルAGENTSやMCP、ローカルコマンドを書き換え、RTK・Serenaを導入し得る。報告はセッションログを読む。 | RTK推計と履歴を扱う。設定の重複と複合要因が大きいため、まとめて導入する候補から外す。 |
 
+## 次に比較する候補
+
+[公開予備比較](resume-ab.md#公開課題の予備比較)では、実装担当の非キャッシュ入力が減る一方で出力は増え、共通親の消費も大きかった。次の候補では、追加導入が要らないB2を優先する。systematic-debuggingを参考に、仮説と反証を先に固定する手順だけを比較し、親の調査と再試行も測る。次はB3で、任意の専門エージェントを起動する条件を比較する。必須の独立レビューは両条件で維持する。
+
+外部ツールは、既存の出力制限を使っても定型出力が消費の主因ならRTK、`rg`で足りないシンボル探索が主因ならSerenaを個別に検討する。TokenEconomizerは、ログ読み取りと補助モデルの接続先・使用量を確認でき、個別機能を分けて比較できる場合に検討する。いずれも表の導入条件を照合し、必要な承認を得てから試す。
+
 ## 品質向上
 
 | 候補・ライセンス | Codex対応、導入と接続・権限 | 根拠、重複と保守判断 |
