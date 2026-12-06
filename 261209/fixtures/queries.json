@@ -1,0 +1,10 @@
+[
+  {"query": "alpha", "ranking": ["a", "b"], "relevant": ["a", "b"]},
+  {"query": "delta", "ranking": ["c", "d"], "relevant": ["c", "d"]},
+  {"query": "beta", "ranking": ["c", "d", "a"], "relevant": ["a", "c", "d"]},
+  {"query": " ALPHA alpha\tBeta ", "ranking": ["a", "b", "c", "d"], "relevant": ["a", "b", "c", "d"]},
+  {"query": "gamma", "ranking": ["f", "b"], "relevant": ["b", "f"]},
+  {"query": "gamma unknown", "ranking": ["f", "b"], "relevant": ["b", "f"]},
+  {"query": "unknown", "ranking": [], "relevant": []},
+  {"query": " \t ", "ranking": [], "relevant": []}
+]
