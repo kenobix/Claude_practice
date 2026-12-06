@@ -3,9 +3,9 @@ name: Raft KV simulator
 on:
   push:
     branches: [main]
-    paths: ['261206/raft-kv/**', '.github/workflows/raft-kv.yml']
+    paths: ['261211/**', '.github/workflows/raft-kv.yml']
   pull_request:
-    paths: ['261206/raft-kv/**', '.github/workflows/raft-kv.yml']
+    paths: ['261211/**', '.github/workflows/raft-kv.yml']
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     defaults:
       run:
-        working-directory: '261206/raft-kv'
+        working-directory: '261211/raft-kv'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -1,6 +1,6 @@
 # SQLのハッシュ結合と索引選択
 
-キーごとに行を束ね、重複がある場合の結合と、WHEREの一部を使った索引検索を実装します。Pythonのタプル、リスト、辞書を使います。 [製品の実行例](../../../261206/sql-executor/README.md)
+キーごとに行を束ね、重複がある場合の結合と、WHEREの一部を使った索引検索を実装します。Pythonのタプル、リスト、辞書を使います。 [製品の実行例](../../../261212/sql-executor/README.md)
 
 | 関数 | 入力と期待結果 |
 | --- | --- |
@@ -18,4 +18,4 @@
 
 ## 採点と解答
 
-`kata.py` を実装した後、このディレクトリで `python3 -B -m unittest discover -v` の4件すべてが合格すれば完了です。 `KATA_IMPL=solution python3 -B -m unittest discover -v` で解答例を採点できます。バケットを行1件で上書きする変異は、重複キーの試験で失敗します。 [解答例](solution.py)・[製品の結合・索引・計画実装](../../../261206/sql-executor/mini_sql/engine.py)
+`kata.py` を実装した後、このディレクトリで `python3 -B -m unittest discover -v` の4件すべてが合格すれば完了です。 `KATA_IMPL=solution python3 -B -m unittest discover -v` で解答例を採点できます。バケットを行1件で上書きする変異は、重複キーの試験で失敗します。 [解答例](solution.py)・[製品の結合・索引・計画実装](../../../261212/sql-executor/mini_sql/engine.py)

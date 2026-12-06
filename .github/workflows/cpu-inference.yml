@@ -3,9 +3,9 @@ name: CPU inference runtime
 on:
   push:
     branches: [main]
-    paths: ['261206/cpu-inference/**', '.github/workflows/cpu-inference.yml']
+    paths: ['261210/**', '.github/workflows/cpu-inference.yml']
   pull_request:
-    paths: ['261206/cpu-inference/**', '.github/workflows/cpu-inference.yml']
+    paths: ['261210/**', '.github/workflows/cpu-inference.yml']
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     defaults:
       run:
-        working-directory: '261206/cpu-inference'
+        working-directory: '261210/cpu-inference'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
