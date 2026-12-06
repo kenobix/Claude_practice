@@ -5,7 +5,8 @@ import unittest
 
 from runtime import compile_graph
 from tests.reference import BATCHES, WIDTHS, fixture, flatten
-from tests.test_runtime import STAGES, assert_close, model
+from tests.test_runtime import assert_close
+from tests.workload import STAGES, model
 
 
 @unittest.skipUnless(os.environ.get("RUN_CPU_TORCH") == "1", "set RUN_CPU_TORCH=1 in the existing environment")

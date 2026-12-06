@@ -18,6 +18,8 @@ MUTATIONS = {
     "verification": ("if state.durable and not state.acknowledged:",
                      "if state.written and not state.acknowledged:", "test_normal_model_and_early_ack_counterexample"),
     "minilm": ("keys[:i + 1], values[:i + 1]", "keys, values", "test_causal_prefixes"),
+    "cpu-inference": ("last_use[source] = index", "last_use.setdefault(source, index)",
+                      "test_fanout_late_reader"),
 }
 
 

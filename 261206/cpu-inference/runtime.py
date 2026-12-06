@@ -3,6 +3,7 @@
 from array import array
 from dataclasses import dataclass
 from heapq import heappop, heappush
+from itertools import islice
 from math import isfinite
 
 
@@ -25,6 +26,8 @@ def _bounded_size(value, maximum, label):
 
 
 def _floats(values, size):
+    if isinstance(values, (str, bytes, bytearray)):
+        raise ValueError("expected a sized sequence of float32 values")
     try:
         count = len(values)
     except TypeError as exc:
@@ -32,7 +35,7 @@ def _floats(values, size):
     if count != size:
         raise ValueError(f"expected {size} float32 values")
     try:
-        data = array("f", values)
+        data = array("f", islice(values, size + 1))
     except (TypeError, OverflowError) as exc:
         raise ValueError("expected finite float32 values") from exc
     # Some Python conversion paths saturate to infinity instead of raising.
@@ -152,6 +155,8 @@ def _validate_names(names):
 
 
 def _graph_order(nodes, outputs):
+    if not isinstance(nodes, (list, tuple)) or not isinstance(outputs, (list, tuple)):
+        raise ValueError("nodes and outputs must be lists or tuples")
     if not 1 <= len(nodes) <= MAX_NODES or not 1 <= len(outputs) <= len(nodes) + 1:
         raise ValueError("invalid number of nodes or outputs")
     if any(type(node) not in (Linear, Relu) for node in nodes):

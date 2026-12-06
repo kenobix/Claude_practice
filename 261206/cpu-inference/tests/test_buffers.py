@@ -2,7 +2,7 @@ import unittest
 
 from runtime import BufferStats, Linear, Relu, Weights, compile_graph
 from tests.reference import BATCHES, WIDTHS, fixture, flatten
-from tests.test_runtime import model
+from tests.workload import model
 
 
 class BufferTests(unittest.TestCase):

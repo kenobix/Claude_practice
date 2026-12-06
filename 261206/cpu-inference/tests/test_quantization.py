@@ -5,12 +5,8 @@ from runtime import FLOAT_MAX, Linear, QuantizedWeights, Weights, compile_graph,
 from tests.reference import (BATCHES, MAX_QUANT_ERROR, MIN_TOP_MARGIN, WIDTHS,
                              encode_channel, fixture, flatten, forward, near_tie,
                              quantized_layers, ranking)
-from tests.test_runtime import STAGES, assert_close, model
-
-
-def packed_model(layers):
-    return [replace(node, weights=quantize(node.weights)) if isinstance(node, Linear) else node
-            for node in model(layers)]
+from tests.test_runtime import assert_close
+from tests.workload import STAGES, model, packed_model
 
 
 class QuantizationTests(unittest.TestCase):

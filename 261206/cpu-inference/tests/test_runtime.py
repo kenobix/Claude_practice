@@ -3,22 +3,7 @@ import unittest
 
 from runtime import Linear, Relu, Weights, compile_graph
 from tests.reference import ATOL, BATCHES, RTOL, WIDTHS, fixture, flatten, forward
-
-
-STAGES = ("hidden1", "relu1", "hidden2", "relu2", "logits")
-
-
-def model(layers):
-    nodes = []
-    source = "x"
-    for i, (rows, bias) in enumerate(layers):
-        name = STAGES[i * 2]
-        weights = Weights.from_floats(len(rows), len(rows[0]), flatten(rows))
-        nodes.append(Linear.from_floats(name, source, weights, bias))
-        if i < len(layers) - 1:
-            source = STAGES[i * 2 + 1]
-            nodes.append(Relu(source, name))
-    return nodes
+from tests.workload import STAGES, model
 
 
 def assert_close(test, outputs, references):
@@ -51,6 +36,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_graph_rejections(self):
         cases = [
+            (None, ["a"], "lists or tuples"),
             ([Relu("a", "missing")], ["a"], "unknown input"),
             ([Relu("a", "a")], ["a"], "cycle"),
             ([Relu("a", "b"), Relu("b", "a")], ["b"], "cycle"),
@@ -83,7 +69,7 @@ class RuntimeTests(unittest.TestCase):
     def test_invalid_values_and_overflow_do_not_poison_next_run(self):
         weights = Weights.from_floats(1, 1, [2.])
         plan = compile_graph(1, 1, [Linear.from_floats("h", "x", weights, [0.])], ["h"])
-        for inputs in (None, [], [1, 2], [None], [math.nan], [math.inf], [1e50]):
+        for inputs in (None, [], b"x", [1, 2], [None], [math.nan], [math.inf], [1e50]):
             with self.subTest(inputs=inputs), self.assertRaises(ValueError):
                 plan.run(inputs)
         with self.assertRaisesRegex(ValueError, "non-finite result"):
