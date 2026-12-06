@@ -15,19 +15,19 @@
 | [260401](260401/) | Claude.aiのコネクタ機能（Google Drive・Gmail・Calendar・GitHub・Notion・TickTick・Figma）を設定し動作確認。 |
 | [260402](260402/) | RemotionとClaude Codeを使いClaude Code紹介動画（MP4・28秒）を作成。WSL環境でのChrome依存ライブラリ・日本語フォント問題の解決含む。 |
 | [260405](260405/) | スマホからClaude Codeを操作する2つの方法（Remote Control・Dispatch）を調査・設定。WSLとWindowsの制約と使い分けを整理。 |
-| [260406](260406/) | Claude Codeのサブエージェント・エージェントチームを活用して個人開発管理ダッシュボード（React + Hono + SQLite）をフルスタックで構築。 |
+| [260406](260406/dashboard/README.md) | 個人開発管理ダッシュボード（React・Hono・SQLite）。Claude Codeで構築したタスク管理とタイマーに、日次・週次レポート、タスク検索、タグ絞り込みを追加。 |
 | [260413](260413/work_log.md) | Anthropic Academyの学習記録。Claude Codeで使う既存のSkills MCPサーバーに、Skill内のファイル一覧とローカル参照の検証を追加。 |
 | [260427](260427/) | WSL2上にOpenClaw（AIエージェントフレームワーク）とOllama（ローカルLLM）を構築。qwen2.5モデルの動作確認・パラメータ調整を記録。Gemini 2.5 Flash APIへの移行も実施。 |
 | [260502](260502/) | Claude Designを調査・実践。Kenshinデザインシステム（ポートフォリオ・提案デッキ・ワンページャー・紹介アニメーション）をClaude Designハンドオフから実装。 |
 | [260510](260510/) | WSL2セキュリティ学習カリキュラム第1回。Linux権限・プロセス分離をブラウザ上のフェイクターミナルゲーム形式で体験学習（UID/GID・Capability・SUID・sudo・/proc・namespace）。 |
 | [260521](260521/) | GitHub Pages上で動作するチャットアプリを構築。OpenAI API版とGemini API版の2種類を実装。APIキーはlocalStorageのみ保存。Gemini版（gemini-2.5-flash）は無料枠で動作確認済み。 |
-| [260525](260525/) | RAG（Retrieval-Augmented Generation）の学習ロードマップ。前回提示された内容を精査・修正し、WSL2でPhase 1〜6の順序で実装しながら学ぶ手順をまとめた。 |
+| [260525](260525/README.md) | RAGの学習記録。Phase 1の実装と、Phase 2〜6のChromaDB・LCEL・PDF対応・検索比較・ローカルWeb画面を収録。 |
 | [260630](260630/) | システムプロンプト（プリプロンプト）をユーザーに意識させず自動注入するチャットアプリを構築。Gemini APIの`systemInstruction`を使い「生成AIシステムアーキテクト」専門家AIにチューニング。動作確認済み。 |
 | [260701](260701/) | AI箱庭シミュレーション。複数のAIペルソナを実在の地図（渋谷駅周辺）上で1日分行動させ、架空のコーヒーショップへの購買行動をA/Bテスト・思考ログ(CoT)のJSON化で分析。Python製ターン制シミュレータ(v1)。 |
-| [260702](260702/) | 生成AI（Gemini API）連携ブロックチェーンの学習ロードマップとフェーズ1実装。Pythonでハッシュ連結・PoWマイニング・ECDSA署名検証・複数ノードの最長チェーン優先ルールをスクラッチ実装し動作確認。 |
-| [260804](260804/) | 機械学習・ディープラーニング学習ロードマップ（約100手法をStage 0〜13に整理）。WSL環境でStage 0(環境構築)〜Stage 2(決定木・アンサンブル・SVM)まで実装・動作確認済み。 |
+| [260702](260702/) | ブロックチェーンの学習記録。自作チェーン、Hardhat上のスマートコントラクト、Gemini APIの審査結果をハッシュで照合する実験まで、[フェーズ1〜3](260702/work_log.md#次のステップ)を完了。 |
+| [260804](260804/) | 機械学習・ディープラーニングの学習記録。WSL環境でStage 0（環境構築）からStage 14（音声処理）まで完了。 [ロードマップ](260804/roadmap.md)・[作業ログ](260804/work_log.md) |
 | [260805](260805/) | 静的サイトのホスティング方針（GitHub Pages/Netlify/Vercel使い分け）の調査・整理、および外部エージェントランタイム（ponytail/Hermes Agent等）のGitHub API裏取り調査。 |
-| [260905](260905/) | エビングハウスの忘却曲線を使った間隔反復フラッシュカードアプリをGitHub Pages上に構築。UIデザインはGitHub上のAgent Skill `anthropics/skills@frontend-design` を導入して設計、忘却曲線（個別カード+全体平均）を自作SVGで可視化。データベーススペシャリスト試験・簿記2級の2セット（計141枚、単元別ファイル分割）をサブエージェントのWeb調査で追加し、複数デッキの切り替え・キーボード操作・元に戻すに対応。 |
+| [260905](260905/) | 忘却曲線を使う間隔反復フラッシュカードアプリ。UIはAgent Skill `anthropics/skills@frontend-design` を使って設計。データベーススペシャリスト・簿記2級・AZ-900の3セット（計433枚）を収録し、カード一覧の頻度絞り込みと並べ替えに対応。 |
 | [261014](261014/) | Codex移行・GitHub認証・Pages公開の記録と、[今後の開発企画](261014/next_project_plan.md)。広い開発力とAI/MLを重視して7案を再評価し、MLOps・CI基盤・自作DBなどを個別の詳細作業計画に整理。 |
 | [261021](261021/) | UCI Bike Sharingを題材に、時系列リーク対策・再現学習・MLflow登録・版固定API・承認付きモデル切り替え・遅延ラベル監視を扱うMLOps基盤。[最新差分監査](261021/docs/evidence.md#20261030-checkpoint-review)と[優先度・難易度・Sol/Luna別の残作業](261014/plan_mlops.md#remaining-work-20261030)を記録。 |
 | [261109](261109/) | デスクトップAI環境と実験記録。[環境構築・Ollama](261109/environment.md)、[開発AIツール](261109/coding_tools.md)、[ComfyUI画像](261109/image_experiments.md)・[動画](261109/video_experiments.md)、[公開手順の履歴](261109/publishing_history.md)へ種類別に整理。 |

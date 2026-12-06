@@ -91,14 +91,14 @@ SQLite（./backend/data/dashboard.db）
 | F-10 | レスポンシブレイアウト | ✅ |
 | F-11 | ヘルスチェックエンドポイント（GET /health） | ✅ |
 
-#### Phase 2（未実装）
+#### 追加機能（F-12〜F-15）
 
 | ID | 機能 |
 |----|------|
-| F-12 | Cloudflare Tunnel によるインターネット公開 |
-| F-13 | Firebase Auth による認証 |
-| F-14 | 日次・週次レポート |
-| F-15 | タスク検索・タグ絞り込み |
+| F-12 | Cloudflare Tunnel によるインターネット公開（保留） |
+| F-13 | Firebase Auth による認証（保留） |
+| F-14 | 日次・週次レポート（実装済み） |
+| F-15 | タスク検索・タグ絞り込み（実装済み） |
 
 ### 4.3 画面構成
 
@@ -157,8 +157,8 @@ Task 1 ── N TimeLog
 | フェーズ | 内容 | 状態 |
 |---------|------|------|
 | **Phase 1 MVP** | SQLite + Hono API + React フロント | ✅ 完了 |
-| **Phase 2** | Cloudflare Tunnel + Firebase Auth | 未着手 |
-| **Phase 3** | レポート・検索・タグ等の Should 機能 | 未着手 |
+| **Phase 2** | Cloudflare Tunnel + Firebase Auth | 保留 |
+| **Phase 3** | 日次・週次レポート、タスク検索・タグ絞り込み | 実装済み。 [操作と集計仕様](dashboard/README.md#レポートとタスク検索) |
 
 ---
 
