@@ -313,13 +313,14 @@ class Database:
         self._tables[name] = Table(name, tuple(schema.items()), tuple(snapshot))
 
     def table(self, name: str) -> Table:
+        name = identifier(name)
         try:
             return self._tables[name]
         except KeyError:
             raise SQLError(f"unknown table: {name}") from None
 
     def create_index(self, table: str, column: str) -> None:
-        source = self.table(identifier(table))
+        source = self.table(table)
         column = identifier(column)
         field = resolve(Column(None, column), self.fields(source, source.name))
         name = (source.name, column)

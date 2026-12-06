@@ -101,3 +101,11 @@ class BasicSQL(unittest.TestCase):
         plan = self.db.run("EXPLAIN select k from items where k is not null order by seq desc;")
         self.assertEqual(plan.splitlines(), ["Project items.k", "  Sort items.seq DESC",
                                              "    Filter WHERE", "      TableScan items AS items (5 rows)"])
+
+    def test_catalog_lookup_uses_the_same_identifier_rules_as_registration(self):
+        self.assertIs(self.db.table("ItEmS"), self.db.table("items"))
+        for name in ([], "SELECT", "not a table name"):
+            with self.subTest(name=name), self.assertRaisesRegex(SQLError, "invalid identifier"):
+                self.db.table(name)
+        with self.assertRaisesRegex(SQLError, "unknown table"):
+            self.db.table("missing")

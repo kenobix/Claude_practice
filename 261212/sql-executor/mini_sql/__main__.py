@@ -13,8 +13,15 @@ ORDER BY p.name, o.item"""
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("sql", nargs="?", default=DEMO, help="one query, quoted as a shell argument")
+    cli = argparse.ArgumentParser(
+        prog="python -m mini_sql",
+        description="Run a read-only SELECT against the built-in sample tables.",
+        epilog="Sample schema: people(id INT, name TEXT), orders(person_id INT, item TEXT).",
+    )
+    cli.add_argument(
+        "sql", nargs="?", default=DEMO,
+        help="one SELECT or EXPLAIN SELECT, quoted as a shell argument; omit to run the join demo",
+    )
     cli.add_argument("--trace", action="store_true", help="show AST and physical plan")
     args = cli.parse_args()
 
