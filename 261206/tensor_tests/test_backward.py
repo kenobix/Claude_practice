@@ -1,6 +1,7 @@
 import math
 import unittest
 
+from autodiff_lab import Value
 from autodiff_lab.tensor import Tensor
 from reference import affine, fixture, squared_loss
 from test_forward import flat
@@ -69,6 +70,21 @@ class BackwardTests(unittest.TestCase):
             self.assertEqual((y.data, u.grad, x.grad, other.grad), ((28,), (11,), (44,), (8,)))
         u.backward()
         self.assertEqual((u.grad, x.grad, y.grad, other.grad), ((1,), (4,), (1,), (8,)))
+
+    def test_rank_zero_agrees_with_scalar_value_on_shared_operands(self):
+        def expression(x, y):
+            return (x * y + x) * (y + x * x)
+
+        x, y = Value(2), Value(-3)
+        scalar = expression(x, y)
+        a, b = Tensor(2), Tensor(-3)
+        tensor = expression(a, b)
+        for _ in range(2):
+            scalar.backward()
+            tensor.backward()
+            expected = (-4.0, -18.0, -2.0)
+            self.assertEqual((scalar.data, x.grad, y.grad), expected)
+            self.assertEqual((tensor.data, a.grad, b.grad), tuple((v,) for v in expected))
 
     def test_shared_non_scalar_node_and_two_matmul_edges(self):
         matrix = Tensor([1, 2, 3, 4], (2, 2))

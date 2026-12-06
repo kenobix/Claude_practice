@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from raft import Cluster, Command, Entry, Vote, log_is_current
 from tests.contract import (NODES, NORMAL_KV, NORMAL_REPLIES, OLD_PREFIX_KV,
@@ -76,6 +77,8 @@ class ConsensusTests(unittest.TestCase):
             cluster.run(2001)
         with self.assertRaises(ValueError):
             cluster.at(-1, cluster.heal)
+        with self.assertRaisesRegex(TypeError, "callable"):
+            cluster.at(0, None)
         with self.assertRaises(ValueError):
             cluster.submit("A", "bad", "put", "key")
         cluster.submit("B", "too-early", "put", "x", "y")
@@ -86,3 +89,47 @@ class ConsensusTests(unittest.TestCase):
         cluster.run(60)
         self.assertEqual([e["request"] for e in of_kind(cluster, "ack")], ["missing"])
         self.assertEqual(cluster.snapshot("C")["kv"], {})
+
+    def test_submit_does_not_consume_request_id_when_queue_is_full(self):
+        cluster = Cluster(SEED)
+        with patch("raft.MAX_EVENTS", len(NODES)):
+            with self.assertRaisesRegex(RuntimeError, "queue limit"):
+                cluster.submit("A", "retry", "put", "x", "v")
+        self.assertEqual(of_kind(cluster, "submit"), [])
+        cluster.run(35)
+        cluster.submit("A", "retry", "put", "x", "v")
+        with self.assertRaisesRegex(ValueError, "new nonempty string"):
+            cluster.submit("A", "retry", "put", "x", "v")
+        cluster.run(60)
+        self.assertEqual([e["request"] for e in of_kind(cluster, "ack")], ["retry"])
+
+    def test_request_id_depends_on_text_even_for_a_string_subclass(self):
+        class RequestId(str):
+            calls = 0
+
+            def __hash__(self):
+                self.calls += 1
+                if self.calls == 2:
+                    raise ValueError("second hash failed")
+                return super().__hash__()
+
+        cluster = Cluster(SEED)
+        cluster.run(35)
+        request = RequestId("once")
+        cluster.submit("A", request, "put", "x", "v")
+        with self.assertRaisesRegex(ValueError, "new nonempty string"):
+            cluster.submit("A", "once", "put", "y", "v")
+        cluster.run(60)
+        self.assertEqual(request.calls, 0)
+        self.assertEqual([e["request"] for e in of_kind(cluster, "ack")], ["once"])
+        self.assertEqual(cluster.snapshot("C")["kv"], {"x": "v"})
+
+    def test_scheduled_actions_cannot_reenter_run(self):
+        cluster = Cluster(SEED)
+        cluster.at(0, cluster.run, 5)
+        with self.assertRaisesRegex(RuntimeError, "scheduled action"):
+            cluster.run(1)
+        self.assertEqual(cluster.now, 0)
+        cluster.at(2, cluster.at, 3, cluster.heal)
+        cluster.run(3)
+        self.assertEqual([e["time"] for e in of_kind(cluster, "heal")], [3])

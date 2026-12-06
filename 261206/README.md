@@ -1,10 +1,36 @@
 # Automatic Differentiation Lab
 
-Pythonの実数スカラー演算から計算グラフを組み立て、出力から入力へ勾配を伝える実験です。共有した変数や重みの勾配を、分岐した経路から届く勾配の和として求めます。最後に同じエンジンを使い、小さなニューラルネットワークでXORを学習します。 [第3期の候補比較](../261204/README.md#候補比較)
+スカラーとランク0〜2のテンソルで計算グラフを組み立て、出力から入力へ勾配を伝えて一次微分を計算します。スカラー版ではXORを、テンソル版では2特徴の線形モデルを学習します。 [テンソルの仕様](tensor-spec.md)・[CPU試験と性能](tensor-results.md)・[実装演習](../docs/katas/autodiff/README.md)
+
+## 実行方法
+
+リポジトリのルートから実行します。Python 3.12で検証しており、両方のデモは標準ライブラリで動きます。
+
+```bash
+cd 261206
+python3 -B -m autodiff_lab.demo
+python3 -B -m autodiff_lab.tensor_demo
+```
+
+スカラー版の実行では `MSE: 1.592432 -> 0.005111`、`Correct: 4/4` が表示されました。テンソル版は60回更新し、合成データで損失が `3.75` から `0.003923673090758904` に下がりました。
+
+共有ノードの勾配を確かめる最小例です。Pythonに次のコードを入力すると `28.0 11.0 44.0` を表示します。
+
+```python
+from autodiff_lab import Value
+
+x = Value(2)
+u = x * x
+y = 3 * u + u * u
+y.backward()
+print(y.data, u.grad, x.grad)
+```
+
+[Valueの演算と逆伝播](autodiff_lab/value.py)から[スカラーの手計算・中心差分試験](tests/test_autodiff.py)へ進むと、グラフの共有と勾配の上書きを追えます。[検証と再現手順](tensor-results.md#現行版の再現)ではCPU版PyTorchでの照合手順も確認できます。
 
 ## テンソル自動微分
 
-`autodiff_lab.tensor.Tensor` は、スカラーと1〜2次元での加算、乗算、ブロードキャスト、全要素sum、2次元行列積の勾配を求めます。[既存のスカラー版](#計算グラフと逆伝播)と同じディレクトリから実行できます。shape、非有限値の扱い、対象外の演算は[仕様](tensor-spec.md)に記載しています。
+`autodiff_lab.tensor.Tensor` は、加算、乗算、ブロードキャスト、全要素sum、2次元行列積に対応します。`Value` と `Tensor` は共通の加算・乗算で同じ計算を表せます。`data` と `grad` は、`Value` では実数、スカラーの `Tensor` でも1要素のタプルです。高階微分、GPU、任意のviewは対象外です。 [shapeと非有限値の仕様](tensor-spec.md)
 
 ```python
 from autodiff_lab.tensor import Tensor
@@ -24,16 +50,6 @@ print(loss.data, a.grad, b.grad, bias.grad)
 
 コードを追う場合は、[Tensorの要素位置、局所勾配、backward](autodiff_lab/tensor.py)から、[手計算と中心差分](tensor_tests/test_backward.py)、[独立した学習参照](tensor_tests/reference.py)の順に読めます。
 
-```bash
-cd 261206
-python3 -B -m unittest discover -s tensor_tests -v
-python3 -B -m tensor_tests.mutation_check
-python3 -B -m autodiff_lab.tensor_demo
-python3 -B tensor_benchmark.py
-```
-
-[実測値と任意のCPU参照の実行手順](tensor-results.md)を参照してください。旧スカラーのコマンドとXORデモもそのまま使えます。
-
 ## CPU推論ランタイム
 
 [別ディレクトリのCPU推論ランタイム](../261210/cpu-inference/README.md)では、固定MLPを前向きに実行し、中間値のバッファー再利用とint8重みを比較します。
@@ -52,26 +68,6 @@ python3 -B tensor_benchmark.py
 - [MiniLM](../261202/)ではPyTorchの自動微分を使ってモデルを学習しました。このLabでは演算履歴の保存、逆順の走査、共有ノードへの勾配の加算を自作します。
 - [自作言語とVM](../261126/)では構文木とバイトコードで式を評価しました。このLabは実行した演算からグラフを作り、値とともに出力の勾配を求めます。
 
-## 実行方法
-
-リポジトリのルートから実行します。検証に使用した環境はWSL2のPython 3.12です。Python標準ライブラリだけを使います。
-
-```bash
-cd 261206
-python3 -B -m unittest discover -s tests -v
-python3 -B -m autodiff_lab.demo
-```
-
-```python
-from autodiff_lab import Value
-
-x = Value(2)
-u = x * x
-y = 3 * u + u * u
-y.backward()
-print(y.data, u.grad, x.grad)  # 28.0 11.0 44.0
-```
-
 ## 計算グラフと逆伝播
 
 `Value` は有限の実数をPythonの `float` として保持します。足し算、引き算、掛け算、割り算、単項マイナス、`tanh()` を実行すると、結果のノードに各入力と局所微分を保存します。結果は読み取り専用です。実数リテラルも式に混ぜられます。
@@ -85,6 +81,8 @@ print(y.data, u.grad, x.grad)  # 28.0 11.0 44.0
 局所微分や途中の勾配も `float` で計算するため、数学上は最終結果が有限でも、途中でオーバーフローしたりゼロに丸められたりする場合があります。ゼロ除算は前向き計算で例外になり、逆伝播の途中で勾配が非有限になれば例外を送出します。逆伝播が失敗した場合、以前の `grad` は保持されます。
 
 ## 開発と受入条件
+
+以下はスカラー版の初回開発・受入の記録です。 [テンソル版の合格条件](tensor-spec.md#t0の固定条件)・[4製品の品質監査](../docs/phase4-quality-audit.md#自動微分)
 
 | 工程 | 合格条件 |
 | --- | --- |

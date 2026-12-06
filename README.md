@@ -6,7 +6,7 @@
 
 ---
 
-[第4期開発計画案](docs/phase4-plan.md)・[既存成果とコードリーディング](docs/phase4-inventory.md)・[実装演習](docs/katas/README.md)
+[第4期開発計画案](docs/phase4-plan.md)・[既存成果とコードリーディング](docs/phase4-inventory.md)・[第4期4製品の品質監査](docs/phase4-quality-audit.md)・[実装演習](docs/katas/README.md)
 
 ## ディレクトリ一覧
 

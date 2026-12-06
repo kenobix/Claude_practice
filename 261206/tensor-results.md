@@ -7,11 +7,24 @@
 | T2 | 逆伝播7試験。解析解と中心差分、行列積の両入力、共有辺、連続実行、未到達の葉、非有限時の勾配保持、深いグラフを確認した。既存PyTorch 2.15.0+cu132でCPU float64の12条件を照合した。 |
 | T3 | 学習1試験。更新前を含む61状態の損失・重み・バイアスが独立ループと許容差内で一致。固定の損失は3.75から0.00392367309へ低下した。縮約の位置対応と共有辺の累積の変異2件を検出。旧スカラー13試験とXORデモ（0.005111、4/4）も再現した。 |
 
-Tensorは標準Pythonで動きます。既存のCPU参照用環境がある場合は、そのPython実行ファイルで `python -B -m tensor_tests.torch_reference` を実行できます。 `tensor_benchmark.py` の `--torch-python` に同じPythonのパスを渡すと、CPU参照を比較に含めます。
+## 現行版の再現
+
+リポジトリのルートから実行します。必須試験にはPythonの標準ライブラリを使います。
+
+```bash
+cd 261206
+python3 -B -m unittest discover -s tests -v
+python3 -B -m unittest discover -s tensor_tests -v
+python3 -B -m tensor_tests.mutation_check
+```
+
+既存のPyTorch環境では、そのPythonで `CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -B -m tensor_tests.torch_reference` を実行できます。CPUのfloat64を使い、テンソルの12条件とスカラー式1条件の順伝播値・勾配を照合します。スカラーの `tanh(x)` は、出力が±1に丸められても微分値が残る場合があります。この境界は[解析解試験](tests/test_autodiff.py)で確かめます。
 
 ## CPU実測
 
-Python 3.12.3・WSL2、CPU 1スレッド、同一の論理CPU、倍精度、seed 206。各ケースは別プロセスで3回ウォームアップ・20回測定しました。各欄は**中央値 / p95（ms） / 最大RSS（MiB）**です。逆向きの計時から前向きとCPU参照の勾配変換を外し、全体は前向きから逆向きまでを続けた区間です。前回の計算グラフや結果は各反復の計時を終えてから破棄します。最大RSSは起動やライブラリ読込みを含むプロセス全体の値です。
+下表は[初回受入版](https://github.com/kenobix/Claude_practice/tree/39830b1af700591344144cc0cf6e894d9d45af3e/261206)で取得した値です。同じ配置の `261206` で `python3 -B tensor_benchmark.py` を実行できます。 `--torch-python` に既存のPyTorch環境のPythonのパスを渡すと、CPU参照を含めます。
+
+Python 3.12.3・WSL2、CPU 1スレッド、同一の論理CPU、倍精度、seed 206。各ケースは別プロセスで3回ウォームアップ・20回測定しました。各欄の数値は **中央値 / p95（ms） / 最大RSS（MiB）** の順です。逆向きの計時から前向きとCPU参照の勾配変換を外し、全体は前向きから逆向きまでを続けた区間です。前回の計算グラフや結果は各反復の計時を終えてから破棄します。最大RSSは起動やライブラリ読込みを含むプロセス全体の値です。
 
 | 行列条件 m,n,p | 方式 | 前向き | 逆向き | 全体 |
 | --- | --- | ---: | ---: | ---: |

@@ -2,7 +2,7 @@ from array import array
 import math
 import unittest
 
-from runtime import Linear, Relu, Weights, compile_graph
+from runtime import Linear, QuantizedWeights, Relu, Weights, compile_graph
 from tests.reference import ATOL, BATCHES, RTOL, WIDTHS, fixture, flatten, forward
 from tests.workload import STAGES, model
 
@@ -66,6 +66,26 @@ class RuntimeTests(unittest.TestCase):
                 compile_graph(1, 2, nodes, ["out"], **{cap: 11})
         with self.assertRaisesRegex(ValueError, "storage"):
             compile_graph(1, 2, [Linear("out", "x", weights, b"bad")], ["out"])
+
+    def test_linear_rejects_invalid_weights_before_reading_bias(self):
+        class UnreadableBias:
+            def __len__(self):
+                raise AssertionError("invalid weights should be rejected before reading bias")
+
+        for weights, reason in (
+            (object(), "packed weights"),
+            (Weights(1025, 1, b""), "weight rows"),
+            (QuantizedWeights(1, 0, b"", b""), "weight columns"),
+        ):
+            with self.subTest(weights=weights), self.assertRaisesRegex(ValueError, reason):
+                Linear.from_floats("out", "x", weights, UnreadableBias())
+
+    def test_linear_accumulates_left_to_right_before_adding_bias(self):
+        weights = Weights.from_floats(1, 3, [2.**60, 1., -(2.**60)])
+        node = Linear.from_floats("out", "x", weights, [3.])
+        plan = compile_graph(1, 3, [node], ["out"])
+        # The 1 is lost when added to 2**60 in binary64. The bias follows the sum.
+        self.assertEqual(plan.run([1., 1., 1.]), {"out": (3.,)})
 
     def test_invalid_values_and_overflow_do_not_poison_next_run(self):
         weights = Weights.from_floats(1, 1, [2.])

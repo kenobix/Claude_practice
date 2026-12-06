@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from raft import Append, Appended, Cluster
 from tests.contract import NODES, SEED
@@ -6,6 +7,24 @@ from tests.scenarios import of_kind, restart_case
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_restart_with_full_queue_keeps_node_stopped_until_retry(self):
+        cluster = Cluster(SEED)
+        cluster.stop("B")
+        stopped = cluster.snapshot("B")
+        with patch("raft.MAX_EVENTS", len(NODES)):
+            with self.assertRaisesRegex(RuntimeError, "queue limit"):
+                cluster.restart("B")
+        self.assertEqual(cluster.snapshot("B"), stopped)
+        self.assertEqual(of_kind(cluster, "restart"), [])
+
+        cluster.restart("B")
+        cluster.run(80)
+        control = Cluster(SEED)
+        control.stop("B")
+        control.restart("B")
+        control.run(80)
+        self.assertEqual(cluster.trace, control.trace)
+
     def test_leader_crash_at_each_write_apply_and_ack_boundary(self):
         cases = (
             ("before_save", "local_append", False, False, False),

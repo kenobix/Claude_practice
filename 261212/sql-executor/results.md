@@ -2,6 +2,8 @@
 
 ## 正確性
 
+以下は[初回受入版](https://github.com/kenobix/Claude_practice/tree/564b999fb1a3b9baa541d764480edb11e18a594b/261206/sql-executor)で取得した記録です。 [現行版の監査と回帰](../../docs/phase4-quality-audit.md#sql)
+
 18試験が合格。40 seedで生成した表ごとに22種類のクエリを用い、走査・索引と結合方式の切替を含む計1,920経路をSQLiteと照合しました。順序指定がない場合は `Counter` で重複の件数も比較しました。順位が一意になるORDER BYは行順を比較し、同順位がある固定例では順位ごとの多重集合を比較しました。
 
 Nested Loopの一致行の打ち切り、Hash Joinでの重複上書き、WHEREでのUNKNOWN通過、索引キーの誤指定の4変異を、それぞれ期待値の不一致で検出しました。実装中に数値の直後のキーワードを別トークンとして受け付けていたため、`k=01OR k=2` を拒否する字句規則とSQLite対照を追加しました。 [固定試験](tests/test_basic.py)・[差分試験](tests/test_differential.py)・[変異の再現](tests/mutations.py)
