@@ -20,6 +20,8 @@ MUTATIONS = {
     "minilm": ("keys[:i + 1], values[:i + 1]", "keys, values", "test_causal_prefixes"),
     "raft-kv": ("terms[index - 1] == term and sum", "sum",
                 "test_old_term_stays_uncommitted_until_current_term_reaches_quorum"),
+    "sql-executor": ("            buckets[key].append(row)", "            buckets[key] = [row]",
+                     "test_bucket_retains_duplicate_rows"),
     "cpu-inference": ("last_use[source] = index", "last_use.setdefault(source, index)",
                       "test_fanout_late_reader"),
 }
