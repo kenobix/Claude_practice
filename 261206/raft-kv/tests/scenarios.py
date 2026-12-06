@@ -77,3 +77,40 @@ def restart_case(point, action):
     restarted_view = cluster.snapshot("A")
     cluster.run(225)
     return cluster, stopped_view, restarted_view
+
+
+def generated(seed):
+    import random
+    from raft import Append, Appended, Vote, Voted
+    from tests.contract import GENERATED_POINTS
+
+    rng = random.Random(seed ^ 0x20261206)
+    cluster = Cluster(seed)
+    for i in range(GENERATED_POINTS):
+        cluster.run(35 + 9 * i)
+        node, peer = rng.sample(NODES, 2)
+        choice = rng.randrange(10)
+        key = f"k{rng.randrange(5)}"
+        if choice <= 3:
+            cluster.submit(node, f"op-{i}", "put", key, f"v{i}")
+        elif choice == 4:
+            cluster.submit(node, f"op-{i}", "delete", key)
+        elif choice == 5:
+            cluster.link(node, peer, up=bool(rng.randrange(2)))
+        elif choice == 6:
+            cluster.drop_next(node, peer, rng.choice((Vote, Voted, Append, Appended)))
+        elif choice == 7:
+            cluster.stop(node)
+        elif choice == 8:
+            cluster.restart(node)
+        else:
+            cluster.set_delay(node, peer, rng.randint(1, 30))
+
+    # The bounded eventual-delivery phase is separate from the safety checks.
+    cluster.heal()
+    for node in NODES:
+        cluster.restart(node)
+    cluster.run(570)
+    cluster.submit(leader(cluster), "settled", "put", "settled", "yes")
+    cluster.run(660)
+    return cluster

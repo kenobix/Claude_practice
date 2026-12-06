@@ -1,0 +1,28 @@
+name: Raft KV simulator
+
+on:
+  push:
+    branches: [main]
+    paths: ['261206/raft-kv/**', '.github/workflows/raft-kv.yml']
+  pull_request:
+    paths: ['261206/raft-kv/**', '.github/workflows/raft-kv.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  consensus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: '261206/raft-kv'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fixed scenarios, trace audit and bounded simulation
+        run: python -B -m unittest discover -v
+      - name: Mutation controls
+        run: python -B -m tests.mutations

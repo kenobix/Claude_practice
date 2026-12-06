@@ -62,11 +62,12 @@ class ConsensusTests(unittest.TestCase):
         cluster.link("C", "A", up=True)
         cluster.link("C", "B", up=True)
         cluster.run(160)
-        requests = {e["number"] for e in of_kind(cluster, "send")
-                    if e["node"] == "C" and e["rpc"] == "Vote" and e["body"][0] > 1}
-        denials = [e for e in of_kind(cluster, "send") if e["rpc"] == "Voted"
-                   and e["reply_to"] in requests and not e["body"][1]]
-        self.assertEqual({e["node"] for e in denials}, {"A", "B"})
+        requests = [e for e in of_kind(cluster, "receive") if e["rpc"] == "Vote" and e["node"] == "C"]
+        first_term = min(e["body"][0] for e in requests)
+        ids = {e["number"] for e in requests if e["body"][0] == first_term}
+        replies = [e for e in of_kind(cluster, "send") if e["rpc"] == "Voted" and e["reply_to"] in ids]
+        self.assertEqual({e["node"] for e in replies}, {"A", "B"})
+        self.assertTrue(all(not e["body"][1] for e in replies), "stale candidate gained a vote")
         self.assertFalse(any(e["node"] == "C" for e in of_kind(cluster, "leader")))
 
     def test_nonleader_invalid_boundaries_and_absent_delete(self):
