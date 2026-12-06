@@ -10,6 +10,7 @@ import tasksRouter from './routes/tasks.js';
 import timelogsRouter from './routes/timelogs.js';
 import notesRouter from './routes/notes.js';
 import dashboardRouter from './routes/dashboard.js';
+import reportsRouter from './routes/reports.js';
 
 const app = new Hono();
 
@@ -34,6 +35,7 @@ app.route('/api/tasks', tasksRouter);
 app.route('/api/timelogs', timelogsRouter);
 app.route('/api/notes', notesRouter);
 app.route('/api/dashboard', dashboardRouter);
+app.route('/api/reports', reportsRouter);
 
 // 404 fallback
 app.notFound((c) => {
@@ -52,6 +54,7 @@ serve(
   {
     fetch: app.fetch,
     port: PORT,
+    hostname: process.env.HOST,
   },
   (info) => {
     console.log(`Dashboard backend running on http://localhost:${info.port}`);

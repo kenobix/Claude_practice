@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from 'react'
-import { getTasks, createTask, updateTask } from '../api/tasks'
+import { useEffect, useState } from 'react'
+import { getTasks, getTaskLabels, createTask, updateTask } from '../api/tasks'
 import TaskCard from '../components/TaskCard'
 import type { Task, Priority } from '../types'
 
@@ -26,32 +26,57 @@ export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [filterStatus, setFilterStatus] = useState('')
   const [filterPriority, setFilterPriority] = useState('')
+  const [query, setQuery] = useState('')
+  const [label, setLabel] = useState('')
+  const [labels, setLabels] = useState<string[]>([])
+  const [revision, setRevision] = useState(0)
+  const [error, setError] = useState('')
+  const [labelError, setLabelError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState<NewTaskForm>(defaultForm)
   const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
-    try {
-      const t = await getTasks({
-        status: filterStatus || undefined,
-        priority: filterPriority || undefined,
+    setError('')
+    getTasks({ status: filterStatus, priority: filterPriority, q: query, label }, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) setTasks(rows)
       })
-      setTasks(t)
-    } finally {
-      setLoading(false)
-    }
-  }, [filterStatus, filterPriority])
+      .catch(() => {
+        if (!controller.signal.aborted) setError('Couldn’t load tasks.')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [filterStatus, filterPriority, query, label, revision])
 
   useEffect(() => {
-    load()
-  }, [load])
+    const controller = new AbortController()
+    getTaskLabels(controller.signal).then(
+      (options) => {
+        if (controller.signal.aborted) return
+        setLabels(options)
+        setLabelError(false)
+        setLabel((selected) => {
+          const key = selected.normalize('NFKC').toLowerCase()
+          return options.find((option) => option.normalize('NFKC').toLowerCase() === key) ?? ''
+        })
+      },
+      () => {
+        if (!controller.signal.aborted) setLabelError(true)
+      },
+    )
+    return () => controller.abort()
+  }, [revision])
 
   const handleStatusToggle = async (updated: Task) => {
     try {
       await updateTask(updated.id, { status: updated.status })
-      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+      setRevision((value) => value + 1)
     } catch {
       alert('Failed to update task')
     }
@@ -62,7 +87,7 @@ export default function TasksPage() {
     if (!form.title.trim()) return
     setSaving(true)
     try {
-      const created = await createTask({
+      await createTask({
         title: form.title.trim(),
         description: form.description.trim(),
         label: form.label.trim() || null,
@@ -70,7 +95,7 @@ export default function TasksPage() {
         due_date: form.due_date || null,
         status: 'todo',
       })
-      setTasks((prev) => [created, ...prev])
+      setRevision((value) => value + 1)
       setForm(defaultForm)
       setShowModal(false)
     } catch {
@@ -94,7 +119,25 @@ export default function TasksPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-5">
+        <input
+          type="search"
+          aria-label="Search tasks"
+          placeholder="Search tasks"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
+        />
         <select
+          aria-label="Filter by tag"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
+        >
+          <option value="">All tags</option>
+          {labels.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+        <select
+          aria-label="Filter by status"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
           className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -104,6 +147,7 @@ export default function TasksPage() {
           ))}
         </select>
         <select
+          aria-label="Filter by priority"
           value={filterPriority}
           onChange={(e) => setFilterPriority(e.target.value)}
           className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -114,7 +158,8 @@ export default function TasksPage() {
         </select>
       </div>
 
-      {loading ? (
+      {labelError && <p role="alert">Couldn’t load tags.</p>}
+      {error ? <p role="alert">{error}</p> : loading ? (
         <div className="text-center text-gray-400 py-16">Loading...</div>
       ) : tasks.length === 0 ? (
         <div className="text-center text-gray-400 py-16 bg-white rounded-xl border border-gray-200">

@@ -1,7 +1,7 @@
 # 個人開発管理ダッシュボード
 
 タスク管理・集中タイマーを一元化したローカル動作の生産性ツール。  
-Claude Code のサブエージェントとエージェントチームを使って開発した試作品（Phase 1 MVP）。
+Claude Codeのサブエージェントとエージェントチームを使って開発したPhase 1 MVPに、日次・週次レポートとタスクの検索を追加した。
 
 ---
 
@@ -20,6 +20,7 @@ Claude Code のサブエージェントとエージェントチームを使っ�
 │    /            ダッシュボード（タイマー・統計・今日のTasks）│
 │    /tasks       タスク一覧（フィルタ・新規作成）           │
 │    /tasks/:id   タスク詳細（編集・メモ・タイマー）         │
+│    /reports     日次・週次レポート（JST）                │
 │                                                         │
 │  主要ライブラリ:                                          │
 │    React 18 / React Router v6 / Tailwind CSS v3        │
@@ -38,7 +39,9 @@ Claude Code のサブエージェントとエージェントチームを使っ�
 │    DELETE /api/tasks/:id          タスク削除              │
 │    POST   /api/tasks/:id/timer/start  タイマー開始        │
 │    POST   /api/tasks/:id/timer/stop   タイマー停止        │
-│    GET    /api/tasks/:id/timelogs タイムログ一覧          │
+│    GET    /api/timelogs?task_id=  タイムログ一覧          │
+│    GET    /api/tasks/labels      タグ候補                │
+│    GET    /api/reports           日次・週次レポート        │
 │    GET    /api/dashboard          ダッシュボードデータ     │
 │                                                         │
 │  制約: タイマーはシステム全体で同時に1つのみ起動可能         │
@@ -227,3 +230,16 @@ cd backend
 npx drizzle-kit generate  # マイグレーションSQLを生成
 # → バックエンド再起動時に自動適用される
 ```
+
+
+## レポートとタスク検索
+
+- Reports（F-14）。日次は選んだ日、週次はその日を含む月曜から日曜が対象。日付境界はJST（UTC+09:00）の午前0時。完了件数には現在の状態が `done` で、`completed_at` が期間内にあるタスクを数える。再開したタスクは集計から外れる。停止済みログは保存された秒数を各日との重なりに応じて配分する。日付が変わる時点までの累積配分を秒単位で切り捨て、その差を集計するため、全日に配った秒数の合計は保存値に一致する。実行中のタイマーは停止後に集計される。
+- Tasks（F-15）。検索語を空白で区切り、各語がタイトル・メモ・タグのいずれかに含まれるタスクを表示する。タグには既存の `label` を使い、値全体で一致させる。全角・半角の差などをNFKCで正規化し、大文字と小文字を区別しない。タグ・状態・優先度を組み合わせた場合はすべての条件を満たすタスクを表示する。
+- APIは `GET /api/reports?period=day|week&date=YYYY-MM-DD`、`GET /api/tasks?q=…&label=…`、`GET /api/tasks/labels`。既存のDBスキーマとタイマーの記録形式を使う。既存タスクのタグの付け直しは不要。
+
+### 検証
+
+バックエンドのディレクトリで `npm test` を実行すると、一時的なメモリ内SQLiteだけを使用する。JSTの午前0時、週・年の境界、UTCオフセット、日をまたぐログの秒数配分、空データ、検索条件の組み合わせ、既存タイマーと完了・再開を確認した。バックエンドとフロントエンドの `npm run build` も成功した。Chrome 158では専用DBを使い、複合検索、該当なし、日次と週次の切替を確認した。
+
+ブラウザで試す場合に `DB_PATH` へ専用DBを指定すると、既存のDBを使わずに起動できる。WSL内のループバックに限定するには、バックエンドを `HOST=127.0.0.1 DB_PATH=/tmp/dashboard-test.db npm run dev` で起動する。Cloudflare TunnelとFirebase Authは保留。

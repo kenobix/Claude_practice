@@ -1,16 +1,35 @@
 import { Hono } from 'hono';
-import { eq, and, isNull } from 'drizzle-orm';
+import { eq, and, isNull, isNotNull } from 'drizzle-orm';
 import db from '../db/index.js';
 import { tasks, time_logs } from '../db/schema.js';
 
 const router = new Hono();
 
-// GET /api/tasks?project_id=&status=&priority=
+function normalize(value: string | null): string {
+  return (value ?? '').normalize('NFKC').trim().toLowerCase();
+}
+
+router.get('/labels', (c) => {
+  const rows = db.selectDistinct({ label: tasks.label }).from(tasks).where(isNotNull(tasks.label)).all();
+  const labels = new Map<string, string>();
+  for (const { label } of rows) {
+    const key = normalize(label);
+    const display = label?.trim();
+    const previous = labels.get(key);
+    if (key && display && (previous === undefined || display < previous)) labels.set(key, display);
+  }
+  return c.json([...labels.values()].sort((a, b) => a.localeCompare(b)));
+});
+
+// GET /api/tasks?project_id=&status=&priority=&q=&label=
 router.get('/', async (c) => {
   try {
     const projectIdParam = c.req.query('project_id');
     const statusParam = c.req.query('status');
     const priorityParam = c.req.query('priority');
+    const query = normalize(c.req.query('q') ?? null);
+    const label = normalize(c.req.query('label') ?? null);
+    const terms = query ? query.split(/\s+/) : [];
 
     const conditions = [];
 
@@ -34,7 +53,14 @@ router.get('/', async (c) => {
         ? await db.select().from(tasks).where(and(...conditions)).all()
         : await db.select().from(tasks).all();
 
-    return c.json(result);
+    if (!terms.length && !label) return c.json(result);
+
+    return c.json(result.filter((task) => {
+      const taskLabel = normalize(task.label);
+      if (label && label !== taskLabel) return false;
+      const fields = [normalize(task.title), normalize(task.description), taskLabel];
+      return terms.every((term) => fields.some((field) => field.includes(term)));
+    }));
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return c.json({ error: message }, 500);
