@@ -1,6 +1,6 @@
 # CPU推論ランタイム
 
-固定shapeの合成MLPを、Python標準ライブラリだけで実行します。LinearとReLUの依存順を先に決め、中間値を最後に読む演算の直後に、その領域を破棄するか再利用に回します。float32重みと、出力チャネルごとのint8重みを同じグラフで比較できます。 [仕様と合格条件](spec.md)・[試験・測定と再現手順](results.md)・[実装演習](../../docs/katas/cpu-inference/README.md)
+固定shapeの合成MLPを、Python標準ライブラリだけで実行します。LinearとReLUは依存順に実行します。返却に指定していない中間値の領域は、最後の読み取り直後に破棄するか再利用に回します。float32重みと、出力チャネルごとのint8重みを同じグラフで比較できます。 [仕様と合格条件](spec.md)・[試験・測定と再現手順](results.md)・[実装演習](../../docs/katas/cpu-inference/README.md)
 
 ## 実行例
 
