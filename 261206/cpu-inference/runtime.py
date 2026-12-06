@@ -7,6 +7,8 @@ from math import isfinite
 
 
 FLOAT_BYTES = 4
+FLOAT_MAX = float.fromhex('0x1.fffffep127')
+FLOAT_MIN_SUBNORMAL = 2.**-149
 MAX_WIDTH = 1024
 MAX_BATCH = 64
 MAX_NODES = 128
@@ -59,6 +61,9 @@ class Weights:
     def storage_bytes(self):
         return len(self.data)
 
+    def _values(self):
+        return _float_view(self.data)
+
     def _check(self):
         _bounded_size(self.rows, MAX_WIDTH, "weight rows")
         _bounded_size(self.columns, MAX_WIDTH, "weight columns")
@@ -73,10 +78,60 @@ def _check_float_data(data, size):
 
 
 @dataclass(frozen=True)
+class QuantizedWeights:
+    rows: int
+    columns: int
+    data: bytes
+    scales: bytes
+
+    @property
+    def storage_bytes(self):
+        return len(self.data) + len(self.scales)
+
+    def _check(self):
+        _bounded_size(self.rows, MAX_WIDTH, "weight rows")
+        _bounded_size(self.columns, MAX_WIDTH, "weight columns")
+        if type(self.data) is not bytes or len(self.data) != self.rows * self.columns:
+            raise ValueError("invalid int8 storage")
+        if 128 in self.data:
+            raise ValueError("symmetric int8 weights cannot contain -128")
+        _check_float_data(self.scales, self.rows)
+        if any(scale <= 0 for scale in _float_view(self.scales)):
+            raise ValueError("scale must be positive")
+
+    def _values(self):
+        codes = memoryview(self.data).cast("b")
+        restored = array("f")
+        for row, scale in enumerate(_float_view(self.scales)):
+            start = row * self.columns
+            restored.extend(min(FLOAT_MAX, max(-FLOAT_MAX, code * scale))
+                            for code in codes[start:start + self.columns])
+        return restored
+
+
+def quantize(weights):
+    """Encode each output channel with signed int8 weights and one float32 scale."""
+    if type(weights) is not Weights:
+        raise ValueError("expected float32 weights")
+    weights._check()
+    values = weights._values()
+    codes = array("b")
+    scales = array("f")
+    for row in range(weights.rows):
+        start = row * weights.columns
+        channel = values[start:start + weights.columns]
+        peak = max(map(abs, channel))
+        scales.append(max(peak / 127, FLOAT_MIN_SUBNORMAL) if peak else 1.)
+        scale = scales[-1]
+        codes.extend(min(127, max(-127, round(value / scale))) for value in channel)
+    return QuantizedWeights(weights.rows, weights.columns, codes.tobytes(), scales.tobytes())
+
+
+@dataclass(frozen=True)
 class Linear:
     name: str
     source: str
-    weights: Weights
+    weights: Weights | QuantizedWeights
     bias: bytes
 
     @classmethod
@@ -142,7 +197,7 @@ def _output_widths(ordered, input_width, max_parameter_bytes):
     for node in ordered:
         width = widths[node.source]
         if isinstance(node, Linear):
-            if type(node.weights) is not Weights:
+            if type(node.weights) not in (Weights, QuantizedWeights):
                 raise ValueError("expected packed weights")
             node.weights._check()
             _check_float_data(node.bias, node.weights.rows)
@@ -156,10 +211,7 @@ def _output_widths(ordered, input_width, max_parameter_bytes):
     return widths
 
 
-def _linear(source, dest, batch, weights, bias):
-    ins, outs = weights.columns, weights.rows
-    weight_values = _float_view(weights.data)
-    bias_values = _float_view(bias)
+def _linear(source, dest, batch, weight_values, bias_values, ins, outs):
     for row in range(batch):
         for out in range(outs):
             total = 0.
@@ -255,7 +307,9 @@ class Plan:
                 dest = buffers[step.slot] = array("f", [0.]) * step.size
             source = buffers[step.source_slot]
             if isinstance(node, Linear):
-                linear(source, dest, self.batch, node.weights, node.bias)
+                weights = node.weights
+                linear(source, dest, self.batch, weights._values(), _float_view(node.bias),
+                       weights.columns, weights.rows)
             else:
                 relu(source, dest)
             if not all(map(isfinite, dest)):

@@ -50,3 +50,30 @@ def forward(inputs, layers):
             values = [[max(0., x) for x in row] for row in values]
             stages.append(values)
     return stages
+
+
+def encode_channel(values):
+    """Independent nearest-even rounding using floor and parity, not round()."""
+    import math
+
+    peak = max(abs(f32(weight)) for weight in values)
+    scale = f32(max(2**-149, peak / 127)) if peak else 1.
+    codes = []
+    for weight in map(f32, values):
+        scaled = weight / scale
+        lower = math.floor(scaled)
+        fraction = scaled - lower
+        if fraction > 0.5 or (fraction == 0.5 and lower % 2):
+            lower += 1
+        codes.append(max(-127, min(lower, 127)))
+    max_float = f32(float.fromhex("0x1.fffffep127"))
+    restored = [f32(math.copysign(min(abs(code * scale), max_float), code)) for code in codes]
+    return codes, scale, restored
+
+
+def quantized_layers(layers):
+    return [([encode_channel(row)[-1] for row in rows], bias) for rows, bias in layers]
+
+
+def ranking(row):
+    return sorted(range(len(row)), key=lambda index: (-row[index], index))

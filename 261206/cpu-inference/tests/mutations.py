@@ -1,4 +1,4 @@
-"""Check that an early-release mutant fails the numeric fanout assertion."""
+"""Verify that targeted mutants fail their expected numeric assertions."""
 
 from pathlib import Path
 import shutil
@@ -8,6 +8,8 @@ from tempfile import TemporaryDirectory
 
 
 MUTATIONS = [
+    ("runtime.py", "round(value / scale)", "int(value / scale)",
+     "tests.test_quantization.QuantizationTests.test_ties_endpoints_and_zero_scale"),
     ("runtime.py", "last_use[node.source] = index", "last_use.setdefault(node.source, index)",
      "tests.test_buffers.BufferTests.test_fanout_preserves_late_reader"),
 ]
