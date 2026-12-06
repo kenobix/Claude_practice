@@ -16,7 +16,7 @@
 | [260402](260402/) | RemotionとClaude Codeを使いClaude Code紹介動画（MP4・28秒）を作成。WSL環境でのChrome依存ライブラリ・日本語フォント問題の解決含む。 |
 | [260405](260405/) | スマホからClaude Codeを操作する2つの方法（Remote Control・Dispatch）を調査・設定。WSLとWindowsの制約と使い分けを整理。 |
 | [260406](260406/) | Claude Codeのサブエージェント・エージェントチームを活用して個人開発管理ダッシュボード（React + Hono + SQLite）をフルスタックで構築。 |
-| [260413](260413/) | Anthropic Academyの学習スケジュール再構成。作業ログをもとに済み分を除外し、残り課題（agent skills・MCPサーバー自作）を整理。 |
+| [260413](260413/work_log.md) | Anthropic Academyの学習記録。Claude Codeで使う既存のSkills MCPサーバーに、Skill内のファイル一覧とローカル参照の検証を追加。 |
 | [260427](260427/) | WSL2上にOpenClaw（AIエージェントフレームワーク）とOllama（ローカルLLM）を構築。qwen2.5モデルの動作確認・パラメータ調整を記録。Gemini 2.5 Flash APIへの移行も実施。 |
 | [260502](260502/) | Claude Designを調査・実践。Kenshinデザインシステム（ポートフォリオ・提案デッキ・ワンページャー・紹介アニメーション）をClaude Designハンドオフから実装。 |
 | [260510](260510/) | WSL2セキュリティ学習カリキュラム第1回。Linux権限・プロセス分離をブラウザ上のフェイクターミナルゲーム形式で体験学習（UID/GID・Capability・SUID・sudo・/proc・namespace）。 |

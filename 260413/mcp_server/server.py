@@ -18,6 +18,32 @@ mcp = FastMCP("claude-skills-server")
 SKILLS_DIR = Path.home() / ".claude" / "skills"
 
 
+def skill_directory(name: str) -> Path | None:
+    entry = Path(name)
+    if entry.parts != (name,) or name == "..":
+        return None
+    root = SKILLS_DIR.resolve()
+    try:
+        directory = (root / entry).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if directory != root and directory.is_relative_to(root) and directory.is_dir():
+        return directory
+    return None
+
+
+def local_file(directory: Path, path: Path) -> Path | None:
+    if path.is_absolute() or ".." in path.parts:
+        return None
+    try:
+        target = (directory / path).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if target.is_relative_to(directory) and target.is_file():
+        return target
+    return None
+
+
 @mcp.tool()
 def list_skills() -> str:
     """
@@ -45,32 +71,36 @@ def list_skills() -> str:
 
 
 @mcp.tool()
+def list_skill_files(skill_name: str) -> str:
+    """指定したSkillのファイルを、Skillディレクトリからの相対パスで一覧表示する。"""
+    directory = skill_directory(skill_name)
+    if directory is None:
+        return f"Skill '{skill_name}' が見つかりません"
+
+    files = []
+    for path in directory.rglob("*"):
+        relative = path.relative_to(directory)
+        if local_file(directory, relative):
+            files.append(relative.as_posix())
+    return "\n".join(sorted(files)) or "ファイルが見つかりません"
+
+
+@mcp.tool()
 def read_skill(skill_name: str, file_name: str = "") -> str:
-    """
-    指定したSkillのファイル内容を読んで返す。
+    """指定したSkillのUTF-8ファイルを読む。file_nameの既定値はSKILL.md。"""
+    directory = skill_directory(skill_name)
+    if directory is None:
+        return f"Skill '{skill_name}' が見つかりません"
 
-    Args:
-        skill_name: Skillのディレクトリ名（例: "find-skills"）
-        file_name:  読むファイル名（省略時はディレクトリ内の最初の.mdファイルを読む）
-    """
-    skill_path = SKILLS_DIR / skill_name
+    filename = file_name or "SKILL.md"
+    target = local_file(directory, Path(filename))
+    if target is None:
+        return f"ファイル '{filename}' が '{skill_name}' に見つかりません"
 
-    if not skill_path.exists():
-        return f"Skill '{skill_name}' が見つかりません。list_skills() で一覧を確認してください。"
-
-    # ファイル名が指定されていない場合、最初の.mdファイルを使う
-    if not file_name:
-        md_files = sorted(skill_path.glob("*.md"))
-        if not md_files:
-            return f"'{skill_name}' に .md ファイルが見つかりません。"
-        target = md_files[0]
-    else:
-        target = skill_path / file_name
-
-    if not target.exists():
-        return f"ファイル '{file_name}' が '{skill_name}' に見つかりません。"
-
-    return target.read_text(encoding="utf-8")
+    try:
+        return target.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return f"ファイル '{filename}' をUTF-8で読み込めません"
 
 
 if __name__ == "__main__":
