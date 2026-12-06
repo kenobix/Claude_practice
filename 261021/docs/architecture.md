@@ -316,14 +316,14 @@ APIの`ready`が成功することと、配信が承認されていることは�
 | YAML / TOML | 設定を人が読み書きしやすく保存する形式です。YAML（YAML Ain't Markup Language）はCompose設定、TOML（Tom's Obvious Minimal Language）はPythonパッケージ設定に使います。 |
 | CC BY 4.0 | 出典を表示すれば再配布や改変ができるCreative Commonsライセンスです。元データの利用条件を守ってください。 |
 | データ監査 | データの件数、値、時刻の重複や欠けなどを調べ、問題がないか記録することです。 |
-| データ契約 | 入力列、値の形式、時刻の扱いなど、データを使うときに守る約束です。 |
+| [データ契約](../../docs/engineering/glossary.md#software) | この基盤で共用する入力列、値の形式、時刻の扱いを定めます。 |
 | source manifest | データの取得元、取得時刻、元ファイルとCSVのハッシュなどを書いた出所記録です。 |
 | [ハッシュ / SHA-256](../../docs/engineering/glossary.md#network) | 元データ、CSV、モデル成果物などが、目録や登録情報に記録した内容と一致するかを確かめます。 |
 | naive datetime | タイムゾーン情報が付いていない日時です。このデータでは、出典に根拠がないためUTCなどへ勝手に変換しません。 |
 | UTC / 夏時間 | UTC（Coordinated Universal Time）は協定世界時です。夏時間（Daylight Saving Time、DST）は、地域によって季節に合わせて時計を進める制度です。出典に根拠のない変換や補正は行いません。 |
 | [特徴量 (feature)](../../docs/engineering/glossary.md#ml) | このモデルでは時刻、曜日、24時間前の貸出台数などを使います。 |
 | feature contract version | 学習と予測で共有する特徴量の並び・意味を識別するバージョンです。違う条件の入力を誤って使わないために指定します。 |
-| ラベル / 目的値 | 予測と比較する正解の値です。UCIでは貸出台数`cnt`、Capitalでは1時間あたりの利用開始件数です。 |
+| [ラベル / 目的値](../../docs/engineering/glossary.md#ml) | UCIでは貸出台数 `cnt`、Capitalでは1時間あたりの利用開始件数です。 |
 | `available_at` | 実績値が使えるようになった時刻です。観測時刻とは別に管理します。 |
 | `as_of` | 予測を出す時点です。この時点ですでに使える情報だけを予測材料にします。 |
 | ラグ (lag) | 過去の値を予測材料に使うことです。例: 24時間前や168時間前の貸出台数。 |

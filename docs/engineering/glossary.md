@@ -23,7 +23,7 @@
 
 | 用語 | かんたんな説明と例 |
 | --- | --- |
-| API（Application Programming Interface） | 別のプログラムから機能を使うための取り決めです。HTTPで呼ぶ窓口も、ライブラリが公開する関数もAPIです。CLI（Command-Line Interface）はコマンドで操作する窓口です。 |
+| API（Application Programming Interface） | 別のプログラムから機能を使うための取り決めです。HTTPで呼び出す方法や、ライブラリの公開関数が例です。CLI（Command-Line Interface）ではコマンドを入力して操作します。 |
 | スキーマ（schema）とデータ契約（data contract） | スキーマはデータの項目や型を定めます。データ契約では、時刻の単位や再送時の扱いなど、送り手と受け手が共有する意味や規則も定めます。[ストリーム集計の仕様](../../261208/README.md) |
 | 状態機械（state machine） | 現在の状態と入力から、次に移れる状態を定めるモデルです。たとえばCIジョブが「待機中→実行中→完了」と進み、どこから取り消せるかを定めます。[状態遷移の設計](testing-and-reliability.md#状態遷移と観測点) |
 | 冪等性（idempotency） | 同じ操作を繰り返しても、意図した効果が一度実行した場合と同じになる性質です。再送のたびに監査記録が増えるなど、観測できる応答や付随処理まで同じとは限りません。[ファイル同期の仕様](../../261128/file-sync/docs/protocol.md) |
@@ -56,7 +56,7 @@
 | TLS（Transport Layer Security）とHTTPS | TLSは通信相手の確認や通信内容の保護を行う規約です。HTTPSはHTTPをTLSで保護して使います。[TLS 1.3仕様](https://www.rfc-editor.org/rfc/rfc8446.html) |
 | 認証（authentication）と認可（authorization） | 認証は相手が誰かを確認します。認可は確認した相手に、ある操作を許してよいか判断します。共同編集ならログインの確認と、対象の文書を編集できるかの確認がそれぞれ必要です。[共同編集の権限](../../261125/docs/phase3-access.md) |
 | APIキー（API key）とPAT（Personal Access Token） | APIキーやPATはサービスへ提示する認証情報です。許される操作や管理方法は発行元によって異なります。[認証情報と操作経路](environment-and-operations.md#操作経路ごとの実効権限) |
-| ハッシュ（hash）、SHA-256、CRC | ハッシュは入力から照合用の値を計算します。SHA-256は暗号学的ハッシュ関数で、ハッシュ値だけから作成者を特定することはできません。CRC（Cyclic Redundancy Check）は主に偶発的なデータ破損の検出に使います。[KVのCRC](../../261118/kv-engine/docs/file-format.md) |
+| ハッシュ（hash）、SHA-256、CRC | ハッシュは入力から照合用の値を計算します。SHA-256は暗号学的ハッシュ関数で、入力から照合用の値を一方向に計算します。暗号化は復号できる形式で内容を保護するために使い、作成者の確認には電子署名などの手掛かりを使います。CRC（Cyclic Redundancy Check）は主に偶発的なデータ破損の検出に使います。[KVのCRC](../../261118/kv-engine/docs/file-format.md) |
 | Webhook | サービス上でイベントが起きたとき、登録された受け手にHTTPなどで知らせる仕組みです。CI RunnerではGitHubからの通知を受け、署名と配送IDを確認します。[Webhookの受付と再送](testing-and-reliability.md#webhookの署名重複排除受付応答) |
 
 <a id="distributed"></a>
