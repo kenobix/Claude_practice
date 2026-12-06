@@ -8,7 +8,9 @@ const { default: db } = await import('../src/db/index.js');
 const { projects, tasks, time_logs } = await import('../src/db/schema.js');
 const { default: reports } = await import('../src/routes/reports.js');
 const { default: taskRoutes } = await import('../src/routes/tasks.js');
-const app = new Hono().route('/api/reports', reports).route('/api/tasks', taskRoutes);
+const { default: timeLogRoutes } = await import('../src/routes/timelogs.js');
+const app = new Hono().route('/api/reports', reports).route('/api/tasks', taskRoutes)
+  .route('/api/timelogs', timeLogRoutes);
 
 async function get(path: string) {
   const response = await app.request(path);
@@ -101,6 +103,7 @@ test('text and label combine with existing filters and current mutations', async
   const stop = await send(`/api/tasks/${wanted.id}/timer/stop`, 'POST');
   assert.equal(stop.log.task_id, wanted.id);
   assert.ok(stop.duration_seconds >= 0);
+  assert.deepEqual(await get('/api/timelogs?task_id=' + wanted.id), [stop.log]);
   await send(`/api/tasks/${wanted.id}`, 'PUT', { status: 'done' });
   assert.equal((await get('/api/reports')).completed_count, 1);
   await send(`/api/tasks/${wanted.id}`, 'PUT', { status: 'todo', label: 'Personal' });

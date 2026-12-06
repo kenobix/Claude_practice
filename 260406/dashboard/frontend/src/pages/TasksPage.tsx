@@ -30,6 +30,7 @@ export default function TasksPage() {
   const [label, setLabel] = useState('')
   const [labels, setLabels] = useState<string[]>([])
   const [revision, setRevision] = useState(0)
+  const [latestCreatedId, setLatestCreatedId] = useState<number>()
   const [error, setError] = useState('')
   const [labelError, setLabelError] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -87,7 +88,7 @@ export default function TasksPage() {
     if (!form.title.trim()) return
     setSaving(true)
     try {
-      await createTask({
+      const created = await createTask({
         title: form.title.trim(),
         description: form.description.trim(),
         label: form.label.trim() || null,
@@ -95,6 +96,7 @@ export default function TasksPage() {
         due_date: form.due_date || null,
         status: 'todo',
       })
+      setLatestCreatedId(created.id)
       setRevision((value) => value + 1)
       setForm(defaultForm)
       setShowModal(false)
@@ -104,6 +106,9 @@ export default function TasksPage() {
       setSaving(false)
     }
   }
+
+  const newest = tasks.find((task) => task.id === latestCreatedId)
+  const visibleTasks = newest ? [newest, ...tasks.filter((task) => task !== newest)] : tasks
 
   return (
     <div className="max-w-4xl mx-auto pb-20 lg:pb-0">
@@ -125,13 +130,13 @@ export default function TasksPage() {
           placeholder="Search tasks"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
+          className="min-w-0 max-w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
         />
         <select
           aria-label="Filter by tag"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
+          className="min-w-0 max-w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
         >
           <option value="">All tags</option>
           {labels.map((value) => <option key={value} value={value}>{value}</option>)}
@@ -167,7 +172,7 @@ export default function TasksPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {tasks.map((task) => (
+          {visibleTasks.map((task) => (
             <TaskCard
               key={task.id}
               task={task}

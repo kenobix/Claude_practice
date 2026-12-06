@@ -48,6 +48,6 @@ export async function stopTimer(taskId: number): Promise<void> {
 }
 
 export async function getTimeLogs(taskId: number): Promise<TimeLog[]> {
-  const res = await client.get<TimeLog[]>(`/api/tasks/${taskId}/timelogs`)
+  const res = await client.get<TimeLog[]>('/api/timelogs', { params: { task_id: taskId } })
   return res.data
 }
