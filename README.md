@@ -6,6 +6,8 @@
 
 ---
 
+[第4期開発計画案](docs/phase4-plan.md)・[既存成果とコードリーディング](docs/phase4-inventory.md)
+
 ## ディレクトリ一覧
 
 | ディレクトリ | 内容 |
