@@ -17,8 +17,8 @@ KEYWORDS = frozenset("""
 NAME = re.compile(r"[a-zA-Z_][a-zA-Z_0-9]*")
 LEXEME = re.compile(
     r"(?P<space>[ \t\r\n\f]+)|(?P<string>'(?:''|[^'])*')|"
-    r"(?P<integer>[+-]?[0-9]+)|(?P<name>[a-zA-Z_][a-zA-Z_0-9]*)|"
-    r"(?P<symbol><=|>=|<>|!=|[=<>.,*();])"
+    r"(?P<integer>[0-9]+(?![a-zA-Z_0-9]))|(?P<name>[a-zA-Z_][a-zA-Z_0-9]*)|"
+    r"(?P<symbol><=|>=|<>|!=|[=<>.,*();+-])"
 )
 COMPARISONS = frozenset(("=", "<>", "!=", "<", "<=", ">", ">="))
 
@@ -170,12 +170,14 @@ class Parser:
             return Literal(None)
         if token := self.take("string"):
             return Literal(token.text[1:-1].replace("''", "'"))
-        if token := self.take("integer"):
-            digits = token.text.lstrip("+-").lstrip("0") or "0"
+        sign = self.take("-") or self.take("+")
+        if sign is not None or self.current.kind == "integer":
+            token = self.expect("integer")
+            digits = token.text.lstrip("0") or "0"
             if len(digits) > 19:
                 raise SQLError(f"integer out of range at {token.position}")
             value = int(digits)
-            if token.text.startswith("-"):
+            if sign is not None and sign.kind == "-":
                 value = -value
             if not MIN_INT <= value <= MAX_INT:
                 raise SQLError(f"integer out of range at {token.position}")

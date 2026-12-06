@@ -56,6 +56,7 @@ class BasicSQL(unittest.TestCase):
             "select k from items; select k from items", "SELECT k FROM items -- comment",
             "select 1 from items", "select items.* from items", "select k from items order by 1",
             "select k from items where k = 1 = 2", "select distinct k from items",
+            "select k from items where k=01OR k=2", "select k from items where k = --1",
             "select k from items where k is 2", "select k from items order by k nulls last",
             'select "k" from items', "delete from items", "select k from items where k = ?", "",
         ]
@@ -64,7 +65,7 @@ class BasicSQL(unittest.TestCase):
                 self.db.run(sql)
 
     def test_integer_and_resource_boundaries(self):
-        valid = "select k from items where " + "(" * 32 + "k = -0001" + ")" * 32
+        valid = "select k from items where " + "(" * 32 + "k = - 0001" + ")" * 32
         self.assertEqual(self.db.run(valid), [(-1,)])
         for sql in (
             "select k from items where " + "(" * 33 + "k=1" + ")" * 33,
