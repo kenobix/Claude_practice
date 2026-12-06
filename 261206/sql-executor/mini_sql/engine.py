@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 import operator
+from types import MappingProxyType
 
 from .syntax import (
     MAX_INT, MIN_INT, Boolean, Column, Comparison, Literal, NullCheck,
@@ -128,6 +129,22 @@ class TableScan:
 
 
 @dataclass(frozen=True)
+class HashIndex:
+    column: str
+    buckets: Mapping[Value, tuple[Row, ...]]
+
+    def lookup(self, value: Value) -> tuple[Row, ...]:
+        return self.buckets.get(value, ())
+
+
+@dataclass(frozen=True)
+class IndexLookup:
+    scan: TableScan
+    index: HashIndex
+    value: Value
+
+
+@dataclass(frozen=True)
 class EqualityJoin:
     left: TableScan
     right: TableScan
@@ -154,7 +171,7 @@ class Project:
     columns: tuple[BoundColumn, ...]
 
 
-Operator = TableScan | EqualityJoin | Filter | Sort | Project
+Operator = TableScan | IndexLookup | EqualityJoin | Filter | Sort | Project
 
 
 def nested_loop_join(left: tuple[Row, ...], right: tuple[Row, ...],
@@ -183,6 +200,8 @@ def run(op: Operator) -> Iterator[Row]:
     match op:
         case TableScan(table, _):
             yield from table.rows
+        case IndexLookup(_, index, value):
+            yield from index.lookup(value)
         case EqualityJoin(left, right, left_key, right_key, algorithm):
             join = hash_join if algorithm == "hash" else nested_loop_join
             yield from join(left.table.rows, right.table.rows, left_key.position,
@@ -210,6 +229,9 @@ def describe(op: Operator, depth: int = 0) -> Iterator[str]:
     match op:
         case TableScan(table, alias):
             yield f"{indent}TableScan {table.name} AS {alias} ({len(table.rows)} rows)"
+        case IndexLookup(scan, index, value):
+            name = f"{scan.table.name}.{index.column}"
+            yield f"{indent}IndexLookup {name} AS {scan.alias} ({scan.alias}.{index.column} = {value!r})"
         case EqualityJoin(left, right, left_key, right_key, algorithm):
             operation = "HashJoin" if algorithm == "hash" else "NestedLoopJoin"
             yield f"{indent}{operation} ON {left_key.label} = {right_key.label}"
@@ -245,9 +267,18 @@ def records(value: Iterable, label: str) -> Iterable:
     return value
 
 
+def conjunctions(predicate: BoundPredicate) -> Iterator[BoundPredicate]:
+    if isinstance(predicate, BoundBoolean) and predicate.op == "and":
+        for term in predicate.terms:
+            yield from conjunctions(term)
+    else:
+        yield predicate
+
+
 class Database:
     def __init__(self) -> None:
         self._tables: dict[str, Table] = {}
+        self._indexes: dict[tuple[str, str], HashIndex] = {}
 
     def add_table(self, name: str, columns: Iterable[tuple[str, ColumnType]],
                   rows: Iterable[Row]) -> None:
@@ -287,14 +318,44 @@ class Database:
         except KeyError:
             raise SQLError(f"unknown table: {name}") from None
 
+    def create_index(self, table: str, column: str) -> None:
+        source = self.table(identifier(table))
+        column = identifier(column)
+        field = resolve(Column(None, column), self.fields(source, source.name))
+        name = (source.name, column)
+        if name in self._indexes:
+            raise SQLError(f"index already exists: {source.name}.{column}")
+        buckets: dict[Value, list[Row]] = defaultdict(list)
+        for row in source.rows:
+            value = row[field.position]
+            if value is not None:
+                buckets[value].append(row)
+        frozen = {value: tuple(rows) for value, rows in buckets.items()}
+        self._indexes[name] = HashIndex(column, MappingProxyType(frozen))
+
+    def choose_access(self, scan: TableScan, predicate: BoundPredicate) -> TableScan | IndexLookup:
+        for term in conjunctions(predicate):
+            if not isinstance(term, BoundComparison) or term.op != "=":
+                continue
+            field, value = term.left, term.right
+            if isinstance(field, Literal):
+                field, value = value, field
+            if isinstance(field, BoundColumn) and isinstance(value, Literal) and value.value is not None:
+                index = self._indexes.get((scan.table.name, field.name))
+                if index is not None:
+                    return IndexLookup(scan, index, value.value)
+        return scan
+
     @staticmethod
     def fields(table: Table, alias: str, offset: int = 0) -> tuple[BoundColumn, ...]:
         return tuple(BoundColumn(index, alias, name, kind)
                      for index, (name, kind) in enumerate(table.columns, offset))
 
-    def plan(self, query: Query, *, join: str = "auto") -> Plan:
+    def plan(self, query: Query, *, join: str = "auto", access: str = "auto") -> Plan:
         if join not in ("auto", "nested", "hash"):
             raise SQLError("join strategy must be auto, nested, or hash")
+        if access not in ("auto", "scan"):
+            raise SQLError("access strategy must be auto or scan")
         table = self.table(query.source.table)
         scope = self.fields(table, query.source.alias)
         left = TableScan(table, query.source.alias)
@@ -315,17 +376,20 @@ class Database:
                 algorithm = "nested" if len(table.rows) * len(right.table.rows) <= 64 else "hash"
             source = EqualityJoin(left, right, lhs, rhs, algorithm)
         if query.where is not None:
-            source = Filter(source, bind(query.where, scope))
+            predicate = bind(query.where, scope)
+            if query.join is None and access == "auto":
+                source = self.choose_access(left, predicate)
+            source = Filter(source, predicate)
         if query.order:
             order = tuple((resolve(item.column, scope), item.descending) for item in query.order)
             source = Sort(source, order)
         columns = scope if query.columns is None else tuple(resolve(col, scope) for col in query.columns)
         return Plan(Project(source, columns))
 
-    def prepare(self, sql: str, *, join: str = "auto") -> Plan:
-        return self.plan(parse(sql), join=join)
+    def prepare(self, sql: str, *, join: str = "auto", access: str = "auto") -> Plan:
+        return self.plan(parse(sql), join=join, access=access)
 
-    def run(self, sql: str, *, join: str = "auto") -> list[Row] | str:
+    def run(self, sql: str, *, join: str = "auto", access: str = "auto") -> list[Row] | str:
         query = parse(sql)
-        plan = self.plan(query, join=join)
+        plan = self.plan(query, join=join, access=access)
         return plan.explain() if query.explain else plan.execute()
