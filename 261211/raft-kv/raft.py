@@ -100,6 +100,7 @@ class Cluster:
     def __init__(self, seed=391206):
         self.now = 0
         self.processed = 0
+        self._running = False
         self.trace = []
         self._queue = []
         self._sequence = 0
@@ -130,30 +131,40 @@ class Cluster:
         self.trace.append({"time": self.now, "kind": kind, "node": node, **details})
 
     def _enqueue(self, when, action, *args):
-        self._sequence += 1
         if len(self._queue) >= MAX_EVENTS:
             raise RuntimeError("event queue limit exceeded")
+        self._sequence += 1
         heappush(self._queue, (when, self._sequence, action, args))
         return self._sequence
 
     def at(self, when, action, *args):
+        """Queue a callable for virtual time when, in registration order."""
         if type(when) is not int or not self.now <= when <= MAX_TICK:
             raise ValueError("scheduled time is outside the simulation")
+        if not callable(action):
+            raise TypeError("scheduled action must be callable")
         self._enqueue(when, action, *args)
 
     def run(self, until):
+        """Advance virtual time from outside the event loop."""
+        if self._running:
+            raise RuntimeError("cannot run the simulation from a scheduled action")
         if type(until) is not int or not self.now <= until <= MAX_TICK:
             raise ValueError("end time is outside the simulation")
-        while self._queue and self._queue[0][0] <= until:
-            if self.processed >= MAX_EVENTS:
-                raise RuntimeError("event limit exceeded")
-            self.now, _, action, args = heappop(self._queue)
-            self.processed += 1
-            try:
-                action(*args)
-            except SimulatedCrash:
-                pass
-        self.now = until
+        self._running = True
+        try:
+            while self._queue and self._queue[0][0] <= until:
+                if self.processed >= MAX_EVENTS:
+                    raise RuntimeError("event limit exceeded")
+                self.now, _, action, args = heappop(self._queue)
+                self.processed += 1
+                try:
+                    action(*args)
+                except SimulatedCrash:
+                    pass
+            self.now = until
+        finally:
+            self._running = False
 
     @staticmethod
     def _check_node(node):
@@ -425,8 +436,8 @@ class Cluster:
             raise ValueError("key must be a nonempty string")
         if not ((op == "put" and isinstance(value, str)) or (op == "delete" and value is None)):
             raise ValueError("expected put with a string value or delete without a value")
-        self._requests.add(request)
         self.at(self.now, self._submit, node, Command(request, op, key, value))
+        self._requests.add(request)
 
     def _submit(self, node, command):
         state = self._live.get(node)
