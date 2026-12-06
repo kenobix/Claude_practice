@@ -1,0 +1,30 @@
+name: Tensor autodiff
+
+on:
+  push:
+    branches: [main]
+    paths: ['261206/**', '.github/workflows/tensor-autodiff.yml']
+  pull_request:
+    paths: ['261206/**', '.github/workflows/tensor-autodiff.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: '261206'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scalar compatibility
+        run: python -B -m unittest discover -s tests -v
+      - name: Tensor and mutation checks
+        run: |
+          python -B -m unittest discover -s tensor_tests -v
+          python -B -m tensor_tests.mutation_check

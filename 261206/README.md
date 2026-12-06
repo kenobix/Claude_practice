@@ -2,6 +2,38 @@
 
 Pythonの実数スカラー演算から計算グラフを組み立て、出力から入力へ勾配を伝える実験です。共有した変数や重みの勾配を、分岐した経路から届く勾配の和として求めます。最後に同じエンジンを使い、小さなニューラルネットワークでXORを学習します。 [第3期の候補比較](../261204/README.md#候補比較)
 
+## テンソル自動微分
+
+`autodiff_lab.tensor.Tensor` は、スカラーと1〜2次元での加算、乗算、ブロードキャスト、全要素sum、2次元行列積の勾配を求めます。[既存のスカラー版](#計算グラフと逆伝播)と同じディレクトリから実行できます。shape、非有限値の扱い、対象外の演算は[仕様](tensor-spec.md)に記載しています。
+
+```python
+from autodiff_lab.tensor import Tensor
+
+a = Tensor([1, 2, 3, 4, 5, 6], (2, 3))
+b = Tensor([1, 2, 0, 1, 2, 0], (3, 2))
+bias = Tensor([1, -1], (2,))
+loss = (a @ b + bias).sum()
+loss.backward()
+print(loss.data, a.grad, b.grad, bias.grad)
+# (40.0,) (3.0, 1.0, 2.0, 3.0, 1.0, 2.0) (5.0, 5.0, 7.0, 7.0, 9.0, 9.0) (2.0, 2.0)
+```
+
+1. shape `(2, 3)` の行優先strideは `(3, 1)`。たとえば2行目3列目は、0から数えた位置 `1×3+2×1=5` にあります。行列積は `[[7,4],[16,13]]` です。
+2. `bias` は2行に適用され、和は40。sumから4要素に勾配1が戻るので、バイアスの各要素には2行分が加わり `[2,2]` になります。
+3. 行列積に届いた勾配を `G` とすると、`dA=G @ B.T`、`dB=A.T @ G`。同じ入力が複数の経路で使われる場合、到達した勾配を足してから上流へ渡します。
+
+コードを追う場合は、[Tensorの要素位置、局所勾配、backward](autodiff_lab/tensor.py)から、[手計算と中心差分](tensor_tests/test_backward.py)、[独立した学習参照](tensor_tests/reference.py)の順に読めます。
+
+```bash
+cd 261206
+python3 -B -m unittest discover -s tensor_tests -v
+python3 -B -m tensor_tests.mutation_check
+python3 -B -m autodiff_lab.tensor_demo
+python3 -B tensor_benchmark.py
+```
+
+[実測値と任意のCPU参照の実行手順](tensor-results.md)を参照してください。旧スカラーのコマンドとXORデモもそのまま使えます。
+
 ## 既存成果との違い
 
 - [手書きMLP](../260804/stage04/02_scratch_mlp_backprop.py)では、層ごとの逆伝播を手で導出し、数値微分と照合しました。このLabでは演算ごとの局所微分だけを定義し、グラフをたどる共通処理で任意の組み合わせを微分します。
