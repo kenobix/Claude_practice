@@ -1,0 +1,28 @@
+name: CPU inference runtime
+
+on:
+  push:
+    branches: [main]
+    paths: ['261206/cpu-inference/**', '.github/workflows/cpu-inference.yml']
+  pull_request:
+    paths: ['261206/cpu-inference/**', '.github/workflows/cpu-inference.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: '261206/cpu-inference'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: CPU runtime and targeted mutations
+        run: |
+          python -B -m unittest discover -v
+          python -B -m tests.mutations

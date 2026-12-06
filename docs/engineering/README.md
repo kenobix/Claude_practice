@@ -17,6 +17,7 @@
 | 世代ファイルの切替、保存中断、容量不足、再試行 | [世代ファイルの確定と復旧](testing-and-reliability.md#世代ファイルの確定と復旧) |
 | 数理最適化のモデル、整数精度、独立検査、終了状態、比較と再求解 | [数理最適化の設計と検証](optimization-engineering.md) |
 | 学習データ、Tokenizer、モデル、checkpoint、最終評価、KV Cache | [機械学習の実装・学習・評価](ml-engineering.md) |
+| CPUの実行計画、活性バッファー再利用、重み量子化 | [CPU実行計画と重み量子化](ml-engineering.md#cpu実行計画と重み量子化) |
 | GPUの局所性能とforward、勾配の累積・安定性 | [GPU演算と呼出元の性能](ml-engineering.md#gpu演算と呼出元の性能)・[逆モード自動微分](ml-engineering.md#逆モード自動微分と数値安定性) |
 | ストリーム集計の状態・時刻、検索索引とTop-kの正確性 | [イベント時刻と窓](testing-and-reliability.md#イベント時刻とメモリ内の窓)・[検索索引とランキング](testing-and-reliability.md#検索索引とランキングの検証) |
 | RAGの評価、PDFの出典、LCEL | [検索と回答を別々に検証する](testing-and-reliability.md#ragの検索と回答を別々に検証する) |
