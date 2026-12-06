@@ -1,5 +1,7 @@
 # 自作SQL実行器
 
+[初学者向け用語集](glossary.md)
+
 Python標準ライブラリで、メモリ内の表に対するSELECTの解析、計画、実行を試せます。等値INNER JOIN、WHEREの比較・AND・OR、ORDER BY、EXPLAINに対応します。 [仕様と受入条件](spec.md)・[検証と性能](results.md)・[実装演習](../../docs/katas/sql-executor/README.md)
 
 ## 実行例

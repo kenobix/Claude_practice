@@ -1,5 +1,7 @@
 # 保存済みPCAP解析ツール — MVP完成
 
+[初学者向け用語集](pcap_analyzer/docs/glossary.md)
+
 作業日: 2026-11-17。`261119`は指定された作業ID。
 計画: [保存済みPCAP解析ツール](../261014/plan_pcap_analyzer.md)。
 

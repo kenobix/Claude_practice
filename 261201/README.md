@@ -1,5 +1,7 @@
 # System Verification Lab
 
+[初学者向け用語集](docs/glossary.md)
+
 単一writerのKVエンジンを対象に、更新の成功応答とプロセス停止後の復旧結果を照合します。有限のTLA+モデルで正常な復旧と早期応答の反例を調べ、反例を固定版DBの回帰試験に使います。
 
 - [承認済み開発計画](../261130/plan_system_verification.md)

@@ -1,5 +1,7 @@
 # 第3期開発計画
 
+[初学者向け用語集](glossary.md)
+
 旧 `261204` にあった Optimization Lab は `261205` に移動しました。 [Optimization Lab](../261205/)
 
 2026年12月4日（JST）時点の承認案。基準 `main` は `197fe325348ca49054e3f066b41b00221a3c8443`。第2期はG7でE「第2期開発終了・既存成果の整理」を採択し、成果整理を受け入れたPR #23の統合で終了した。第3期ではGPU Performance LabのP0を最初の候補とする。今回の作業枠は約30分、追加支出は0円。 [G7評価書](../261130/g7_evaluation.md)・[第2期の正式受入](https://github.com/kenobix/Claude_practice/pull/23)

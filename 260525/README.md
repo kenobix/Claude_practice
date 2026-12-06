@@ -1,5 +1,7 @@
 # ローカルで学ぶRAG
 
+[初学者向け用語集](glossary.md)
+
 [RAG学習ガイド](rag_learning_guide.md)のPhase 2〜6を実装した。Phase 1のGemini APIを用いた実装と当時の実行結果は、[Phase 1作業ログ](phase1/work_log.md)から参照できる。今回の実装はAPIキー不要で、ベクトル化と抜粋の作成をローカルで行う。
 
 ## 手元で試す

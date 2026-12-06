@@ -1,5 +1,7 @@
 # 261205 Optimization Lab
 
+[初学者向け用語集](docs/glossary.md)
+
 現在の配置先は `261205` です。[正式受入時の版](https://github.com/kenobix/Claude_practice/tree/90e2246ed28234c39d5b608eeee271ca6886402d/261204) では `261204` にありました。
 
 合成データから、必要人数と勤務条件を満たすシフトを求めます。希望休に勤務を割り当てた場合は違反重みを加え、合計が最小になる割当を探します。対象と工程ごとの受入条件は[既存計画](../261130/plan_optimization_lab.md)に従います。

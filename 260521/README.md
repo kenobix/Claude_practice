@@ -1,5 +1,7 @@
 # 260521 — チャットアプリ構築記録（OpenAI / Gemini）
 
+[初学者向け用語集](glossary.md)
+
 GitHub Pages上で動作するチャットアプリの構築記録。OpenAI APIとGemini APIの2種類を実装。
 
 ---
