@@ -45,6 +45,7 @@
 | [261206](261206/) | Automatic Differentiation Lab。スカラー計算グラフの逆伝播を自作し、数値微分との照合とXORの学習をCPUで試す。 |
 | [261207](261207/) | Token Efficiency Lab。Codexの観測トークンを集計し、品質を維持する効率化の比較を計画。 |
 | [261208](261208/) | Stream Processing Engine。イベント時刻とwatermarkで窓を確定し、遅延・重複イベントを扱うCPU向け集計器。 |
+| [261209](261209/) | Search Engine MVP計画。転置索引とBM25の順位を、手計算と全件走査で照合する。 |
 
 ---
 
