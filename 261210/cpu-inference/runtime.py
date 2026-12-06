@@ -140,6 +140,10 @@ class Linear:
 
     @classmethod
     def from_floats(cls, name, source, weights, bias):
+        if type(weights) not in (Weights, QuantizedWeights):
+            raise ValueError("expected packed weights")
+        _bounded_size(weights.rows, MAX_WIDTH, "weight rows")
+        _bounded_size(weights.columns, MAX_WIDTH, "weight columns")
         return cls(name, source, weights, _floats(bias, weights.rows).tobytes())
 
 
