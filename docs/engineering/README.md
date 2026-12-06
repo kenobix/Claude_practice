@@ -19,6 +19,9 @@
 | 学習データ、Tokenizer、モデル、checkpoint、最終評価、KV Cache | [機械学習の実装・学習・評価](ml-engineering.md) |
 | GPUの局所性能とforward、勾配の累積・安定性 | [GPU演算と呼出元の性能](ml-engineering.md#gpu演算と呼出元の性能)・[逆モード自動微分](ml-engineering.md#逆モード自動微分と数値安定性) |
 | ストリーム集計の状態・時刻、検索索引とTop-kの正確性 | [イベント時刻と窓](testing-and-reliability.md#イベント時刻とメモリ内の窓)・[検索索引とランキング](testing-and-reliability.md#検索索引とランキングの検証) |
+| RAGの評価、PDFの出典、LCEL | [検索と回答を別々に検証する](testing-and-reliability.md#ragの検索と回答を別々に検証する) |
+| レポートのタイムゾーン、複合検索、履歴を保つ保存形式の変更 | [時刻集計とデータ互換性](testing-and-reliability.md#時刻集計とデータ互換性) |
+| stdioで公開するMCPツールの契約と互換性 | [stdioで公開するMCPツール](testing-and-reliability.md#stdioで公開するmcpツール) |
 | エージェントの計測、モデル選択、共通作業と試行の帰属 | [開発運用の効果を測る](development-workflow.md#開発運用の効果を測る)・[第3期の総括](../../261204/README.md#第3期の総括) |
 | 環境の再利用と着手確認、エージェントの実効権限 | [環境の再利用](environment-and-operations.md#検証済み環境の再利用と着手確認)・[実効権限](environment-and-operations.md#操作経路ごとの実効権限) |
 | GPUの予備試験、起動・待機と子プロセスの停止 | [長時間ジョブの環境受入と停止](environment-and-operations.md#長時間ジョブの環境受入と停止) |
