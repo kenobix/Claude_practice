@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ローカル文書検索</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/search.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>ローカル文書検索</h1>
+      <p>登録済みの文書から関連箇所を抜き出します。生成AIは使用しません。</p>
+    </header>
+    <form>
+      <label for="question">質問</label>
+      <textarea id="question" name="question" maxlength="1000" rows="3" required></textarea>
+      <div class="options">
+        <label>検索方式
+          <select name="mode">
+            <option value="hybrid">ハイブリッド</option>
+            <option value="bm25">BM25</option>
+            <option value="vector">ベクトル</option>
+          </select>
+        </label>
+        <label>最大出典数
+          <input name="k" type="number" min="1" max="20" value="3" required>
+        </label>
+        <button type="submit">検索</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <div class="results" id="results" hidden>
+      <section aria-labelledby="answer-label">
+        <h2 id="answer-label">回答（文書の抜粋）</h2>
+        <p id="answer" class="excerpt"></p>
+      </section>
+      <section aria-labelledby="sources-label">
+        <h2 id="sources-label">出典</h2>
+        <ol id="sources"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "documents": {
+    "archive": {"text": "The nightly snapshot is stored in the vault.", "vector": [1, 0, 0, 0, 0]},
+    "restore": {"text": "Recovery from the snapshot uses the blue key.", "vector": [1, 0.3, 0, 0, 0]},
+    "manual": {"text": "The configuration reference for AX-901 is in section seven.", "vector": [0, 0, 1, 0, 0]},
+    "template": {"text": "Configuration configuration reference template for AX-912.", "vector": [0, 0, 0.9, 0.1, 0]},
+    "hours": {"text": "観測室の開館は金曜日の19時です。", "vector": [0, 0, 0, 1, 0]},
+    "donations": {"text": "観測室では機材の寄贈を受け付けます。", "vector": [0, 0, 0, 0.1, 1]}
+  },
+  "queries": [
+    {"question": "backup policy", "relevant": ["archive"], "vector": [1, 0, 0, 0, 0]},
+    {"question": "snapshot recovery", "relevant": ["archive", "restore"], "vector": [1, 0.3, 0, 0, 0]},
+    {"question": "AX-901 configuration reference", "relevant": ["manual"], "vector": [0, 0, 0.9, 0.1, 0]},
+    {"question": "観測室はいつ開館しますか", "relevant": ["hours"], "vector": [0, 0, 0, 1, 0]},
+    {"question": "volcanic ash", "relevant": [], "vector": [0, 0, 0, 0, 0]}
+  ]
+}

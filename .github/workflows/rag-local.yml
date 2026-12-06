@@ -1,0 +1,37 @@
+name: Local RAG tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "260525/**"
+      - "261209/search_engine/index.py"
+      - ".github/workflows/rag-local.yml"
+  pull_request:
+    paths:
+      - "260525/**"
+      - "261209/search_engine/index.py"
+      - ".github/workflows/rag-local.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: "260525"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 260525/requirements-linux-x86_64-py312.lock
+      - run: python -m pip install --only-binary=:all: --require-hashes -r requirements-linux-x86_64-py312.lock
+      - run: python -m pip check
+      - run: python -m unittest discover -s tests -v
