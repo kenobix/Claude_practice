@@ -1,0 +1,274 @@
+"""Bind column names once, then run a tree of physical operators."""
+
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass
+import operator
+
+from .syntax import (
+    MAX_INT, MIN_INT, Boolean, Column, Comparison, Literal, NullCheck,
+    Predicate, Query, SQLError, Value, check_text, identifier, parse,
+)
+
+
+Row = tuple[Value, ...]
+ColumnType = type[int] | type[str]
+COMPARE = {
+    "=": operator.eq, "!=": operator.ne, "<>": operator.ne, "<": operator.lt,
+    "<=": operator.le, ">": operator.gt, ">=": operator.ge,
+}
+
+
+@dataclass(frozen=True)
+class Table:
+    name: str
+    columns: tuple[tuple[str, ColumnType], ...]
+    rows: tuple[Row, ...]
+
+
+@dataclass(frozen=True)
+class BoundColumn:
+    position: int
+    alias: str
+    name: str
+    kind: ColumnType
+
+    @property
+    def label(self) -> str:
+        return f"{self.alias}.{self.name}"
+
+
+Operand = Literal | BoundColumn
+
+
+@dataclass(frozen=True)
+class BoundComparison:
+    left: Operand
+    op: str
+    right: Operand
+
+
+@dataclass(frozen=True)
+class BoundNullCheck:
+    operand: Operand
+    negate: bool
+
+
+@dataclass(frozen=True)
+class BoundBoolean:
+    op: str
+    terms: tuple["BoundPredicate", ...]
+
+
+BoundPredicate = BoundComparison | BoundNullCheck | BoundBoolean
+
+
+def resolve(column: Column, scope: tuple[BoundColumn, ...]) -> BoundColumn:
+    candidates = [
+        field for field in scope
+        if column.name == field.name and column.qualifier in (None, field.alias)
+    ]
+    if len(candidates) != 1:
+        reason = "ambiguous" if candidates else "unknown"
+        name = f"{column.qualifier}.{column.name}" if column.qualifier else column.name
+        raise SQLError(f"{reason} column: {name}")
+    return candidates[0]
+
+
+def operand_type(operand: Operand) -> ColumnType | None:
+    if isinstance(operand, BoundColumn):
+        return operand.kind
+    return type(operand.value) if operand.value is not None else None
+
+
+def bind(predicate: Predicate, scope: tuple[BoundColumn, ...]) -> BoundPredicate:
+    def operand(value: Column | Literal) -> Operand:
+        return resolve(value, scope) if isinstance(value, Column) else value
+
+    match predicate:
+        case Comparison(left, op, right):
+            bound_left, bound_right = operand(left), operand(right)
+            types = operand_type(bound_left), operand_type(bound_right)
+            if None not in types and types[0] is not types[1]:
+                raise SQLError("comparison operands have different types")
+            return BoundComparison(bound_left, op, bound_right)
+        case NullCheck(value, negate):
+            return BoundNullCheck(operand(value), negate)
+        case Boolean(op, terms):
+            return BoundBoolean(op, tuple(bind(term, scope) for term in terms))
+
+
+def read(operand: Operand, row: Row) -> Value:
+    return row[operand.position] if isinstance(operand, BoundColumn) else operand.value
+
+
+def evaluate(predicate: BoundPredicate, row: Row) -> bool | None:
+    """None represents UNKNOWN. A decisive operand can short-circuit."""
+    match predicate:
+        case BoundComparison(left, op, right):
+            lhs, rhs = read(left, row), read(right, row)
+            return None if lhs is None or rhs is None else COMPARE[op](lhs, rhs)
+        case BoundNullCheck(operand, negate):
+            return (read(operand, row) is None) != negate
+        case BoundBoolean(op, terms):
+            decisive = op == "or"
+            unknown = False
+            for term in terms:
+                state = evaluate(term, row)
+                if state is decisive:
+                    return decisive
+                unknown |= state is None
+            return None if unknown else not decisive
+
+
+@dataclass(frozen=True)
+class TableScan:
+    table: Table
+    alias: str
+
+
+@dataclass(frozen=True)
+class Filter:
+    child: "Operator"
+    predicate: BoundPredicate
+
+
+@dataclass(frozen=True)
+class Sort:
+    child: "Operator"
+    order: tuple[tuple[BoundColumn, bool], ...]
+
+
+@dataclass(frozen=True)
+class Project:
+    child: "Operator"
+    columns: tuple[BoundColumn, ...]
+
+
+Operator = TableScan | Filter | Sort | Project
+
+
+def run(op: Operator) -> Iterator[Row]:
+    match op:
+        case TableScan(table, _):
+            yield from table.rows
+        case Filter(child, predicate):
+            for row in run(child):
+                if evaluate(predicate, row) is True:
+                    yield row
+        case Sort(child, order):
+            rows = list(run(child))
+            # Stable passes from the least significant key preserve mixed ASC/DESC.
+            for column, descending in reversed(order):
+                position = column.position
+                rows.sort(key=lambda row: (row[position] is not None, row[position]),
+                          reverse=descending)
+            yield from rows
+        case Project(child, columns):
+            positions = tuple(column.position for column in columns)
+            for row in run(child):
+                yield tuple(row[position] for position in positions)
+
+
+def describe(op: Operator, depth: int = 0) -> Iterator[str]:
+    indent = "  " * depth
+    match op:
+        case TableScan(table, alias):
+            yield f"{indent}TableScan {table.name} AS {alias} ({len(table.rows)} rows)"
+        case Filter(child, _):
+            yield f"{indent}Filter WHERE"
+            yield from describe(child, depth + 1)
+        case Sort(child, order):
+            labels = [f"{column.label} {'DESC' if descending else 'ASC'}"
+                      for column, descending in order]
+            yield f"{indent}Sort {', '.join(labels)}"
+            yield from describe(child, depth + 1)
+        case Project(child, columns):
+            yield f"{indent}Project {', '.join(column.label for column in columns)}"
+            yield from describe(child, depth + 1)
+
+
+@dataclass(frozen=True)
+class Plan:
+    root: Project
+
+    def execute(self) -> list[Row]:
+        return list(run(self.root))
+
+    def explain(self) -> str:
+        return "\n".join(describe(self.root))
+
+
+def records(value: Iterable, label: str) -> Iterable:
+    if isinstance(value, (str, bytes, bytearray, Mapping)) or not isinstance(value, Iterable):
+        raise SQLError(f"{label} must be an iterable of tuples or lists")
+    return value
+
+
+class Database:
+    def __init__(self) -> None:
+        self._tables: dict[str, Table] = {}
+
+    def add_table(self, name: str, columns: Iterable[tuple[str, ColumnType]],
+                  rows: Iterable[Row]) -> None:
+        name = identifier(name)
+        if name in self._tables:
+            raise SQLError(f"table already exists: {name}")
+        schema = {}
+        for field in records(columns, "columns"):
+            if not isinstance(field, (list, tuple)) or len(field) != 2:
+                raise SQLError("schema entries must contain a name and type")
+            column, kind = field
+            column = identifier(column)
+            if column in schema or (kind is not int and kind is not str):
+                raise SQLError(f"invalid or duplicate column: {column}")
+            schema[column] = kind
+        if not schema:
+            raise SQLError("table requires at least one column")
+        snapshot = []
+        for row in records(rows, "rows"):
+            if not isinstance(row, (tuple, list)) or len(row) != len(schema):
+                raise SQLError("row does not match schema width")
+            for value, (column, kind) in zip(row, schema.items()):
+                if value is None:
+                    continue
+                if type(value) is not kind:
+                    raise SQLError(f"invalid value type for column: {column}")
+                if kind is int and not MIN_INT <= value <= MAX_INT:
+                    raise SQLError(f"integer out of range for column: {column}")
+                if kind is str:
+                    check_text(value)
+            snapshot.append(tuple(row))
+        self._tables[name] = Table(name, tuple(schema.items()), tuple(snapshot))
+
+    def table(self, name: str) -> Table:
+        try:
+            return self._tables[name]
+        except KeyError:
+            raise SQLError(f"unknown table: {name}") from None
+
+    @staticmethod
+    def fields(table: Table, alias: str, offset: int = 0) -> tuple[BoundColumn, ...]:
+        return tuple(BoundColumn(index, alias, name, kind)
+                     for index, (name, kind) in enumerate(table.columns, offset))
+
+    def plan(self, query: Query) -> Plan:
+        table = self.table(query.source.table)
+        scope = self.fields(table, query.source.alias)
+        source: Operator = TableScan(table, query.source.alias)
+        if query.join is not None:
+            raise SQLError("JOIN requires a join operator")
+        if query.where is not None:
+            source = Filter(source, bind(query.where, scope))
+        if query.order:
+            order = tuple((resolve(item.column, scope), item.descending) for item in query.order)
+            source = Sort(source, order)
+        columns = scope if query.columns is None else tuple(resolve(col, scope) for col in query.columns)
+        return Plan(Project(source, columns))
+
+    def prepare(self, sql: str) -> Plan:
+        return self.plan(parse(sql))
+
+    def run(self, sql: str) -> list[Row] | str:
+        query = parse(sql)
+        plan = self.plan(query)
+        return plan.explain() if query.explain else plan.execute()
