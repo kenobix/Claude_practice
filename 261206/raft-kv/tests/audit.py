@@ -41,6 +41,7 @@ class Audit:
         self.sent = {}
         self.received = set()
         self.dropped = set()
+        self.last_delivery = {}
         self.links_down = set()
         self.voted_for = {}
         self.votes_received = defaultdict(set)
@@ -48,6 +49,7 @@ class Audit:
         self.elected = {}
         self.known_prefixes = {}
         self.certified = ()
+        self.committed = {node: () for node in NODES}
         self.submissions = {}
         self.replies = set()
         self.position = 0
@@ -82,6 +84,7 @@ class Audit:
 
     def _on_stop(self, event):
         view = self.views[event["node"]]
+        self.last_delivery.pop(event["node"], None)
         view.role = None
         view.commit = view.applied = 0
         view.kv = {}
@@ -90,6 +93,8 @@ class Audit:
         view = self.views[event["node"]]
         self.require(view.role is None and (view.term, view.vote, view.log) ==
                      (event["term"], event["vote"], event["log"]), "restart changed stable storage")
+        committed = self.committed[event["node"]]
+        self.require(view.log[:len(committed)] == committed, "restart lost a committed prefix")
         view.role = "follower"
 
     def _on_save(self, event):
@@ -97,8 +102,9 @@ class Audit:
         view = self.views[node]
         term, vote, log = event["term"], event["vote"], event["log"]
         self.require(view.role is not None and term >= view.term, "stopped node saved or term regressed")
-        self.require(len(log) >= view.commit and log[:view.commit] == view.log[:view.commit],
-                     "save overwrote a committed prefix")
+        committed = self.committed[node]
+        self.require(log[:len(committed)] == committed, "save overwrote a committed prefix")
+        self.require(term > view.term or view.vote in (None, vote), "durable vote cleared in the same term")
         if vote is not None:
             prior = self.voted_for.setdefault((node, term), vote)
             self.require(prior == vote, "two durable votes by the same node in one term")
@@ -107,13 +113,27 @@ class Audit:
                          "nonleader append or leader overwrote the log")
             cmd = log[-1][1]
             self.require(self.submissions.get(cmd[0]) == (node, cmd), "append not backed by client request")
-        elif event["action"] != "append":
+        elif event["action"] == "append":
+            self._check_append_save(node, view.log, term, log)
+        else:
             self.require(log == view.log, "non-log storage action changed a log")
         for index, entry in enumerate(log, 1):
             prefix = log[:index]
             key = (index, entry[0])
             self.require(self.known_prefixes.setdefault(key, prefix) == prefix, "log matching violated")
         view.term, view.vote, view.log = term, vote, log
+
+    def _check_append_save(self, node, old, term, new):
+        message = self.last_delivery.pop(node, None)
+        self.require(message is not None and message["rpc"] == "Append",
+                     "log repair without a delivered Append")
+        sender_term, prev, anchor, incoming, _ = message["body"]
+        self.require(sender_term == term and prev <= len(old)
+                     and (old[prev - 1][0] if prev else 0) == anchor, "invalid repair anchor")
+        offset = next((i for i, entry in enumerate(incoming)
+                       if prev + i >= len(old) or old[prev + i][0] != entry[0]), len(incoming))
+        self.require(offset < len(incoming) and new == old[:prev + offset] + incoming[offset:],
+                     "log repair differs from the delivered suffix")
 
     def _on_candidate(self, event):
         node = event["node"]
@@ -186,6 +206,7 @@ class Audit:
         self.require(number in self.sent and number not in self.received and number not in self.dropped
                      and self._same_message(self.sent[number], event), "received unknown/changed message")
         self.received.add(number)
+        self.last_delivery[target] = event
         view = self.views[target]
         self.require(view.role is not None and (node, target) not in self.links_down,
                      "delivered to an unavailable receiver")
@@ -232,13 +253,20 @@ class Audit:
             msg_term, prev, _, entries, advertised = message["body"]
             self.require(view.role == "follower" and msg_term == term and index <= min(advertised, prev + len(entries))
                          and self.certified[:index] == prefix, "follower committed beyond validated prefix")
+        # This is observer history. A restarted replica legitimately forgets its local commit index.
+        remembered = self.committed[node]
+        common = min(index, len(remembered))
+        self.require(prefix[:common] == remembered[:common], "node changed a formerly committed prefix")
+        if index > len(remembered):
+            self.committed[node] = prefix
         view.commit = index
 
     def _on_apply(self, event):
         view = self.views[event["node"]]
         index = event["index"]
         self.require(index == view.applied + 1 <= view.commit and view.log[index - 1] == event["entry"]
-                     and self.certified[index - 1] == event["entry"], "apply outside the committed sequence")
+                     and index <= len(self.certified) and self.certified[index - 1] == event["entry"],
+                     "apply outside the committed sequence")
         expected = dictionary(entry[1] for entry in view.log[:index])
         self.require(dict(event["kv"]) == expected, "state machine differs from dictionary")
         view.applied, view.kv = index, expected

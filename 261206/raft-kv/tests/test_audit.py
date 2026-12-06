@@ -58,3 +58,24 @@ class IndependentTests(unittest.TestCase):
                        "term": old.snapshot(node)["term"], "via": None})
         with self.assertRaisesRegex(TraceViolation, "previous-term"):
             Audit().check(direct)
+
+    def test_checker_rejects_committed_log_loss_after_restart(self):
+        cluster = normal()
+        trace = cluster.trace + [
+            {"time": 111, "kind": "stop", "node": "A"},
+            {"time": 112, "kind": "restart", "node": "A", "term": 1, "vote": "A",
+             "log": cluster.snapshot("A")["log"]},
+            {"time": 113, "kind": "save", "node": "A", "action": "append", "term": 1, "vote": "A", "log": ()},
+        ]
+        with self.assertRaisesRegex(TraceViolation, "save overwrote a committed prefix"):
+            Audit().check(trace)
+
+    def test_checker_rejects_an_unsolicited_log_repair(self):
+        cluster = normal()
+        committed = cluster.snapshot("A")["log"]
+        trace = cluster.trace + [
+            {"time": 111, "kind": "save", "node": "A", "action": "append", "term": 1, "vote": "A",
+             "log": committed + ((1, ("forged", "put", "k", "v")),)},
+        ]
+        with self.assertRaisesRegex(TraceViolation, "log repair without a delivered Append"):
+            Audit().check(trace)
