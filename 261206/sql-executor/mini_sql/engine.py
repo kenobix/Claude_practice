@@ -1,5 +1,6 @@
 """Bind column names once, then run a tree of physical operators."""
 
+from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 import operator
@@ -127,6 +128,15 @@ class TableScan:
 
 
 @dataclass(frozen=True)
+class EqualityJoin:
+    left: TableScan
+    right: TableScan
+    left_key: BoundColumn
+    right_key: BoundColumn
+    algorithm: str
+
+
+@dataclass(frozen=True)
 class Filter:
     child: "Operator"
     predicate: BoundPredicate
@@ -144,13 +154,39 @@ class Project:
     columns: tuple[BoundColumn, ...]
 
 
-Operator = TableScan | Filter | Sort | Project
+Operator = TableScan | EqualityJoin | Filter | Sort | Project
+
+
+def nested_loop_join(left: tuple[Row, ...], right: tuple[Row, ...],
+                     left_key: int, right_key: int) -> Iterator[Row]:
+    for lhs in left:
+        key = lhs[left_key]
+        if key is not None:
+            for rhs in right:
+                if key == rhs[right_key]:
+                    yield lhs + rhs
+
+
+def hash_join(left: tuple[Row, ...], right: tuple[Row, ...],
+              left_key: int, right_key: int) -> Iterator[Row]:
+    buckets: dict[Value, list[Row]] = defaultdict(list)
+    for rhs in right:
+        key = rhs[right_key]
+        if key is not None:
+            buckets[key].append(rhs)
+    for lhs in left:
+        for rhs in buckets.get(lhs[left_key], ()):
+            yield lhs + rhs
 
 
 def run(op: Operator) -> Iterator[Row]:
     match op:
         case TableScan(table, _):
             yield from table.rows
+        case EqualityJoin(left, right, left_key, right_key, algorithm):
+            join = hash_join if algorithm == "hash" else nested_loop_join
+            yield from join(left.table.rows, right.table.rows, left_key.position,
+                            right_key.position - len(left.table.columns))
         case Filter(child, predicate):
             for row in run(child):
                 if evaluate(predicate, row) is True:
@@ -174,6 +210,11 @@ def describe(op: Operator, depth: int = 0) -> Iterator[str]:
     match op:
         case TableScan(table, alias):
             yield f"{indent}TableScan {table.name} AS {alias} ({len(table.rows)} rows)"
+        case EqualityJoin(left, right, left_key, right_key, algorithm):
+            operation = "HashJoin" if algorithm == "hash" else "NestedLoopJoin"
+            yield f"{indent}{operation} ON {left_key.label} = {right_key.label}"
+            yield from describe(left, depth + 1)
+            yield from describe(right, depth + 1)
         case Filter(child, _):
             yield f"{indent}Filter WHERE"
             yield from describe(child, depth + 1)
@@ -251,12 +292,28 @@ class Database:
         return tuple(BoundColumn(index, alias, name, kind)
                      for index, (name, kind) in enumerate(table.columns, offset))
 
-    def plan(self, query: Query) -> Plan:
+    def plan(self, query: Query, *, join: str = "auto") -> Plan:
+        if join not in ("auto", "nested", "hash"):
+            raise SQLError("join strategy must be auto, nested, or hash")
         table = self.table(query.source.table)
         scope = self.fields(table, query.source.alias)
-        source: Operator = TableScan(table, query.source.alias)
+        left = TableScan(table, query.source.alias)
+        source: Operator = left
         if query.join is not None:
-            raise SQLError("JOIN requires a join operator")
+            clause = query.join
+            right = TableScan(self.table(clause.source.table), clause.source.alias)
+            if left.alias == right.alias:
+                raise SQLError(f"duplicate table alias: {left.alias}")
+            scope += self.fields(right.table, right.alias, len(scope))
+            lhs, rhs = resolve(clause.left, scope), resolve(clause.right, scope)
+            if lhs.alias == rhs.alias or lhs.kind is not rhs.kind:
+                raise SQLError("JOIN needs same-typed columns from opposite inputs")
+            if lhs.alias != left.alias:
+                lhs, rhs = rhs, lhs
+            algorithm = join
+            if join == "auto":
+                algorithm = "nested" if len(table.rows) * len(right.table.rows) <= 64 else "hash"
+            source = EqualityJoin(left, right, lhs, rhs, algorithm)
         if query.where is not None:
             source = Filter(source, bind(query.where, scope))
         if query.order:
@@ -265,10 +322,10 @@ class Database:
         columns = scope if query.columns is None else tuple(resolve(col, scope) for col in query.columns)
         return Plan(Project(source, columns))
 
-    def prepare(self, sql: str) -> Plan:
-        return self.plan(parse(sql))
+    def prepare(self, sql: str, *, join: str = "auto") -> Plan:
+        return self.plan(parse(sql), join=join)
 
-    def run(self, sql: str) -> list[Row] | str:
+    def run(self, sql: str, *, join: str = "auto") -> list[Row] | str:
         query = parse(sql)
-        plan = self.plan(query)
+        plan = self.plan(query, join=join)
         return plan.explain() if query.explain else plan.execute()
