@@ -13,6 +13,7 @@
 | Dockerの権限・容量・後片付け、公開トンネルや外部サービスを使う試験 | [実行環境と運用](environment-and-operations.md) |
 | WALデータベースのバックアップと復元、旧端末の再参加 | [バックアップと復元](environment-and-operations.md#walデータベースのバックアップと復元) |
 | 同期ルートの重複、ファイルとDBの容量上限 | [ファイルシステムの境界と容量](environment-and-operations.md#ファイルシステムの境界と容量) |
+| 分散合意、ログ複製、成功応答と分断からの回復 | [分散合意の確定と成功応答](testing-and-reliability.md#分散合意の確定と成功応答) |
 | 状態モデル、TLA+による有限探索、反例から作る実装回帰 | [形式検証と反例からの回帰試験](formal-verification.md) |
 | 世代ファイルの切替、保存中断、容量不足、再試行 | [世代ファイルの確定と復旧](testing-and-reliability.md#世代ファイルの確定と復旧) |
 | 数理最適化のモデル、整数精度、独立検査、終了状態、比較と再求解 | [数理最適化の設計と検証](optimization-engineering.md) |

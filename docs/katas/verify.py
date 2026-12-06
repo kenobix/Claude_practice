@@ -18,6 +18,8 @@ MUTATIONS = {
     "verification": ("if state.durable and not state.acknowledged:",
                      "if state.written and not state.acknowledged:", "test_normal_model_and_early_ack_counterexample"),
     "minilm": ("keys[:i + 1], values[:i + 1]", "keys, values", "test_causal_prefixes"),
+    "raft-kv": ("terms[index - 1] == term and sum", "sum",
+                "test_old_term_stays_uncommitted_until_current_term_reaches_quorum"),
     "cpu-inference": ("last_use[source] = index", "last_use.setdefault(source, index)",
                       "test_fanout_late_reader"),
 }
