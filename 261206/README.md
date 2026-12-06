@@ -36,15 +36,15 @@ python3 -B tensor_benchmark.py
 
 ## CPU推論ランタイム
 
-[別ディレクトリのCPU推論ランタイム](cpu-inference/README.md)では、固定MLPを前向きに実行し、中間値のバッファー再利用とint8重みを比較します。
+[別ディレクトリのCPU推論ランタイム](../261210/cpu-inference/README.md)では、固定MLPを前向きに実行し、中間値のバッファー再利用とint8重みを比較します。
 
 ## 分散KV・Raft
 
-[分散KV・Raftシミュレーター](raft-kv/README.md)では、固定3ノードの選挙とログ複製を実装し、分断・停止後の復旧を独立検査で確かめます。
+[分散KV・Raftシミュレーター](../261211/raft-kv/README.md)では、固定3ノードの選挙とログ複製を実装し、分断・停止後の復旧を独立検査で確かめます。
 
 ## 自作SQL実行器
 
-[自作SQL実行器](sql-executor/README.md)では、SELECTを構文木、実行計画、実行結果まで追います。2種類の等値結合と走査・索引検索をSQLiteと照合します。
+[自作SQL実行器](../261212/sql-executor/README.md)では、SELECTを構文木、実行計画、実行結果まで追います。2種類の等値結合と走査・索引検索をSQLiteと照合します。
 
 ## 既存成果との違い
 

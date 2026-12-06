@@ -34,6 +34,8 @@
 
 - **ルート `index.html` / `260502` / `260510`**: 完全に静的で外部API呼び出しがない。GitHub Pagesの無料・無制限・追加設定不要というメリットをそのまま享受できる。移行する理由がない。
 
+- **CPU推論ランタイム・分散KV・Raft・自作SQL実行器**。GitHub PagesではREADME、仕様、検証結果を公開します。移行後の公開先と旧URLからの案内は[ルートREADME](https://github.com/kenobix/Claude_practice/blob/main/README.md#github-pages--公開ページ一覧)を参照してください。
+
 ### 現状維持だが、将来の設計変更時にVercelを検討
 
 - **`260521`・`260630`（BYOKチャットアプリ）**: リポジトリ側に秘密情報はなく、現状は「自分のキーを持っている人だけが使う個人用デモ」として問題ない。

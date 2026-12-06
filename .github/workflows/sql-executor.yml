@@ -3,9 +3,9 @@ name: SQL executor
 on:
   push:
     branches: [main]
-    paths: ['261206/sql-executor/**', '.github/workflows/sql-executor.yml']
+    paths: ['261212/**', '.github/workflows/sql-executor.yml']
   pull_request:
-    paths: ['261206/sql-executor/**', '.github/workflows/sql-executor.yml']
+    paths: ['261212/**', '.github/workflows/sql-executor.yml']
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     defaults:
       run:
-        working-directory: '261206/sql-executor'
+        working-directory: '261212/sql-executor'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
