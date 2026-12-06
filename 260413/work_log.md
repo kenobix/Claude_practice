@@ -151,3 +151,17 @@ printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{...}}\n{"jsonrpc
 | 3 | Claude CodeのMCPサーバー設定は `~/.claude/mcp.json` に書く（settings.jsonではない） |
 | 4 | `mcp[cli]` をインストールすればFastMCPが使える。FastMCPを別途インストールする必要はない |
 | 5 | uvはpip+venvの代替。sudoなしでインストールでき、プロジェクトごとに独立した環境を管理できる |
+
+## 2026-12-06 既存MCPサーバーでSkill内のファイルを探す
+
+`list_skill_files(skill_name)` でSkill内のファイルの相対パスを一覧できる。見つけたパスを `read_skill(skill_name, file_name)` に指定すると、そのUTF-8ファイルを読める。たとえば `references/guide.md` を指定できる。ファイル名を省いた場合は従来どおり、Skillの直下にあるMarkdownファイルのうち、名前順で最初のファイルを読む。
+
+参照範囲は設定済みのSkillsディレクトリと指定したSkillの配下。外部を指すシンボリックリンクは一覧・読取りの対象外とした。既存の標準入出力サーバーに読取り機能を追加した。ファイル書込み・外部API接続・エージェント監視は学習計画の案にとどめた。
+
+MCP SDK 1.27.0を使い、専用の合成ディレクトリで実セッションを検証した。ツールの検出、既定ファイル、入れ子のファイル、UTF-8で読めないファイル、対象外を指すパスとリンクを確認した。
+
+```bash
+cd 260413/mcp_server
+uv sync --locked --no-install-project
+uv run --no-sync python -m unittest discover -s tests -v
+```
