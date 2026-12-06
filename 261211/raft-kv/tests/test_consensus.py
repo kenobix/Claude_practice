@@ -103,6 +103,27 @@ class ConsensusTests(unittest.TestCase):
         cluster.run(60)
         self.assertEqual([e["request"] for e in of_kind(cluster, "ack")], ["retry"])
 
+    def test_request_id_depends_on_text_even_for_a_string_subclass(self):
+        class RequestId(str):
+            calls = 0
+
+            def __hash__(self):
+                self.calls += 1
+                if self.calls == 2:
+                    raise ValueError("second hash failed")
+                return super().__hash__()
+
+        cluster = Cluster(SEED)
+        cluster.run(35)
+        request = RequestId("once")
+        cluster.submit("A", request, "put", "x", "v")
+        with self.assertRaisesRegex(ValueError, "new nonempty string"):
+            cluster.submit("A", "once", "put", "y", "v")
+        cluster.run(60)
+        self.assertEqual(request.calls, 0)
+        self.assertEqual([e["request"] for e in of_kind(cluster, "ack")], ["once"])
+        self.assertEqual(cluster.snapshot("C")["kv"], {"x": "v"})
+
     def test_scheduled_actions_cannot_reenter_run(self):
         cluster = Cluster(SEED)
         cluster.at(0, cluster.run, 5)

@@ -130,9 +130,12 @@ class Cluster:
     def _emit(self, kind, node=None, **details):
         self.trace.append({"time": self.now, "kind": kind, "node": node, **details})
 
-    def _enqueue(self, when, action, *args):
+    def _require_queue_space(self):
         if len(self._queue) >= MAX_EVENTS:
             raise RuntimeError("event queue limit exceeded")
+
+    def _enqueue(self, when, action, *args):
+        self._require_queue_space()
         self._sequence += 1
         heappush(self._queue, (when, self._sequence, action, args))
         return self._sequence
@@ -215,6 +218,7 @@ class Cluster:
     def restart(self, node):
         self._check_node(node)
         if node not in self._live:
+            self._require_queue_space()
             self._live[node] = Volatile()
             store = self._store[node]
             self._emit("restart", node, term=store.term, vote=store.vote, log=store.log)
@@ -430,7 +434,9 @@ class Cluster:
     def submit(self, node, request, op, key, value=None):
         """Schedule one synthetic client request at the current virtual time."""
         self._check_node(node)
-        if not isinstance(request, str) or not request or request in self._requests:
+        # Use the string content for ID equality, even for str subclasses.
+        request = str.__str__(request) if isinstance(request, str) else None
+        if not request or request in self._requests:
             raise ValueError("request ID must be a new nonempty string")
         if not isinstance(key, str) or not key:
             raise ValueError("key must be a nonempty string")
