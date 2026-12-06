@@ -1,3 +1,4 @@
+from array import array
 import math
 import unittest
 
@@ -69,11 +70,18 @@ class RuntimeTests(unittest.TestCase):
     def test_invalid_values_and_overflow_do_not_poison_next_run(self):
         weights = Weights.from_floats(1, 1, [2.])
         plan = compile_graph(1, 1, [Linear.from_floats("h", "x", weights, [0.])], ["h"])
-        for inputs in (None, [], b"x", [1, 2], [None], [math.nan], [math.inf], [1e50]):
+        for inputs in (None, [], b"x", [1, 2], [None], [math.nan], [math.inf], [1e50],
+                       {2: math.nan}, {2.}, frozenset([2.])):
             with self.subTest(inputs=inputs), self.assertRaises(ValueError):
                 plan.run(inputs)
         with self.assertRaisesRegex(ValueError, "non-finite result"):
             plan.run([2e38])
-        self.assertEqual(plan.run([2.]), {"h": (4.,)})
+        for inputs in ([2.], (2.,), array("f", [2.])):
+            self.assertEqual(plan.run(inputs), {"h": (4.,)})
+        for values in ({2: math.nan}, {2.}):
+            with self.assertRaisesRegex(ValueError, "sized sequence"):
+                Weights.from_floats(1, 1, values)
+            with self.assertRaisesRegex(ValueError, "sized sequence"):
+                Linear.from_floats("h", "x", weights, values)
         with self.assertRaises(ValueError):
             Weights.from_floats(1, 1, [math.nan])

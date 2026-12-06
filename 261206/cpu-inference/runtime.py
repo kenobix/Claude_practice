@@ -1,6 +1,7 @@
 """A fixed-shape CPU inference runtime for Linear and ReLU graphs."""
 
 from array import array
+from collections.abc import Mapping, Set
 from dataclasses import dataclass
 from heapq import heappop, heappush
 from itertools import islice
@@ -26,7 +27,7 @@ def _bounded_size(value, maximum, label):
 
 
 def _floats(values, size):
-    if isinstance(values, (str, bytes, bytearray)):
+    if isinstance(values, (Mapping, Set, str, bytes, bytearray)):
         raise ValueError("expected a sized sequence of float32 values")
     try:
         count = len(values)
