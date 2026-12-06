@@ -8,11 +8,13 @@
 
 [第4期開発計画案](docs/phase4-plan.md)・[既存成果とコードリーディング](docs/phase4-inventory.md)・[第4期4製品の品質監査](docs/phase4-quality-audit.md)・[実装演習](docs/katas/README.md)
 
+[初学者向け技術用語集](docs/engineering/glossary.md)・[日付別の確認一覧](docs/engineering/glossary-coverage.md)
+
 ## ディレクトリ一覧
 
 | ディレクトリ | 内容 |
 |------------|------|
-| [260330](260330/) | Pythonでテキストアドベンチャーゲーム（Claude Quest）を作成。Claude Codeによるコード生成の初回実践。 |
+| [260330](260330/README.md) | Pythonでテキストアドベンチャーゲーム（Claude Quest）を作成。Claude Codeによるコード生成の初回実践。 |
 | [260331](260331/) | ローカルリポジトリをGitHubにpushするまでの作業記録。PAT認証・メールプライバシー設定・履歴書き換えのエラー対処を含む。 |
 | [260401](260401/) | Claude.aiのコネクタ機能（Google Drive・Gmail・Calendar・GitHub・Notion・TickTick・Figma）を設定し動作確認。 |
 | [260402](260402/) | RemotionとClaude Codeを使いClaude Code紹介動画（MP4・28秒）を作成。WSL環境でのChrome依存ライブラリ・日本語フォント問題の解決含む。 |
@@ -25,7 +27,7 @@
 | [260521](260521/) | GitHub Pages上で動作するチャットアプリを構築。OpenAI API版とGemini API版の2種類を実装。APIキーはlocalStorageのみ保存。Gemini版（gemini-2.5-flash）は無料枠で動作確認済み。 |
 | [260525](260525/README.md) | RAGの学習記録。Phase 1の実装と、Phase 2〜6のChromaDB・LCEL・PDF対応・検索比較・ローカルWeb画面を収録。 |
 | [260630](260630/) | システムプロンプト（プリプロンプト）をユーザーに意識させず自動注入するチャットアプリを構築。Gemini APIの`systemInstruction`を使い「生成AIシステムアーキテクト」専門家AIにチューニング。動作確認済み。 |
-| [260701](260701/) | AI箱庭シミュレーション。複数のAIペルソナを実在の地図（渋谷駅周辺）上で1日分行動させ、架空のコーヒーショップへの購買行動をA/Bテスト・思考ログ(CoT)のJSON化で分析。Python製ターン制シミュレータ(v1)。 |
+| [260701](260701/) | AI箱庭シミュレーション。複数のAIペルソナを実在の地図（渋谷駅周辺）上で1日分行動させ、架空のコーヒーショップへの購買行動をシナリオ間で比較し、モデルが生成した行動理由をJSONで記録。Python製ターン制シミュレータ(v1)。 |
 | [260702](260702/) | ブロックチェーンの学習記録。自作チェーン、Hardhat上のスマートコントラクト、Gemini APIの審査結果をハッシュで照合する実験まで、[フェーズ1〜3](260702/work_log.md#次のステップ)を完了。 |
 | [260804](260804/) | 機械学習・ディープラーニングの学習記録。WSL環境でStage 0（環境構築）からStage 14（音声処理）まで完了。 [ロードマップ](260804/roadmap.md)・[作業ログ](260804/work_log.md) |
 | [260805](260805/) | 静的サイトのホスティング方針（GitHub Pages/Netlify/Vercel使い分け）の調査・整理、および外部エージェントランタイム（ponytail/Hermes Agent等）のGitHub API裏取り調査。 |
@@ -59,6 +61,7 @@
 | ページ | URL |
 |--------|-----|
 | トップ | [kenobix.github.io/Claude_practice/](https://kenobix.github.io/Claude_practice/) |
+| 初学者向け技術用語集 | [docs/engineering/glossary.html](https://kenobix.github.io/Claude_practice/docs/engineering/glossary.html) |
 | ポートフォリオ | [260502/kenshin/ui_kits/portfolio/](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/portfolio/) |
 | 紹介アニメーション | [260502/kenshin/intro/](https://kenobix.github.io/Claude_practice/260502/kenshin/intro/) |
 | 提案デッキ | [260502/kenshin/ui_kits/deck/](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/deck/) |

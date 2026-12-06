@@ -1,5 +1,7 @@
 # CIジョブ実行基盤
 
+[初学者向け用語集](ci_runner/docs/glossary.md)
+
 作業日: 2026-11-17。worktree: `~/work/Claude_practice-261117`、branch: `feat/ci-runner`。
 [開発計画](../261014/plan_ci_runner.md)に沿って、受付APIによる手動投入とGitHub Webhookでジョブを受け付け、管理下の固定fixtureをDockerで隔離して実行する。P0では現在の開発環境で固定fixtureの隔離を検証し、P1では受付から結果保存、単一Workerの停止までを確認した。どちらも受入済み。ヘルスチェック、受付・履歴API、PostgreSQLへの永続化、冪等性はP1前半で実装した。
 

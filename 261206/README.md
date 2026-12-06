@@ -1,5 +1,7 @@
 # Automatic Differentiation Lab
 
+[初学者向け用語集](glossary.md)
+
 スカラーとランク0〜2のテンソルで計算グラフを組み立て、出力から入力へ勾配を伝えて一次微分を計算します。スカラー版ではXORを、テンソル版では2特徴の線形モデルを学習します。 [テンソルの仕様](tensor-spec.md)・[CPU試験と性能](tensor-results.md)・[実装演習](../docs/katas/autodiff/README.md)
 
 ## 実行方法

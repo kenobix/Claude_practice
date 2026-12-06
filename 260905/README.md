@@ -1,5 +1,7 @@
 # 忘却曲線フラッシュカードアプリ
 
+[初学者向け用語集](glossary.md)
+
 エビングハウスの忘却曲線を使った間隔反復（Spaced Repetition）学習アプリ。GitHub Pagesで動作する静的サイト（外部API・ビルド不要）。
 
 **公開URL:** https://kenobix.github.io/Claude_practice/260905/

@@ -1,5 +1,7 @@
 # ファイル同期ソフト
 
+[初学者向け用語集](file-sync/docs/glossary.md)
+
 2つの作業フォルダでファイルの作成・更新・削除を同期する。通信途絶や同時編集が起きたとき、どの版が受理され、元の内容がどこに残るかを確認できる。ハブと2クライアントは同じマシンで動かす。
 
 [静的な紹介ページの公開予定先](https://kenobix.github.io/Claude_practice/261128/)・[Phase 5で収録した日本語字幕付きデモ（4分）](demo/file-sync.mp4)・[台本・再生成](demo/storyboard.md)

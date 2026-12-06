@@ -4,6 +4,7 @@
 
 | 作業 | 読む資料 |
 | --- | --- |
+| 技術用語の意味、製品ごとの使い方 | [初学者向け技術用語集](glossary.md)・[日付別の確認一覧](glossary-coverage.md) |
 | 新規企画の受入条件、継続指示、並列開発、独立レビュー、PRの確認 | [開発の進め方](development-workflow.md) |
 | Workerの競合や再試行、Webhook受付、永続化、復旧 | [テストと信頼性](testing-and-reliability.md) |
 | 永続状態を持つ処理の設計、受理後の反映、容量待ちからの復旧 | [状態遷移の設計](testing-and-reliability.md#状態遷移と観測点)・[個別保留と全体停止](testing-and-reliability.md#個別保留と全体停止) |
