@@ -113,7 +113,7 @@ class Tensor:
                             multiplier: Tensor | None) -> Pullback:
         def reduce(upstream: list[float]) -> list[float]:
             result = [0.0] * len(self._values)
-            contributions = upstream
+            contributions: Iterable[float] = upstream
             if multiplier is not None:
                 contributions = (g * multiplier._values[j]
                                  for g, j in zip(upstream, multiplier._offsets(shape)))
