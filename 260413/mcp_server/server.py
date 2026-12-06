@@ -18,30 +18,30 @@ mcp = FastMCP("claude-skills-server")
 SKILLS_DIR = Path.home() / ".claude" / "skills"
 
 
-def skill_directory(name: str) -> Path | None:
-    entry = Path(name)
-    if entry.parts != (name,) or name == "..":
-        return None
-    root = SKILLS_DIR.resolve()
-    try:
-        directory = (root / entry).resolve(strict=True)
-    except (OSError, RuntimeError, ValueError):
-        return None
-    if directory != root and directory.is_relative_to(root) and directory.is_dir():
-        return directory
-    return None
-
-
-def local_file(directory: Path, path: Path) -> Path | None:
+def contained_path(directory: Path, path: Path) -> Path | None:
     if path.is_absolute() or ".." in path.parts:
         return None
     try:
         target = (directory / path).resolve(strict=True)
     except (OSError, RuntimeError, ValueError):
         return None
-    if target.is_relative_to(directory) and target.is_file():
-        return target
+    return target if target.is_relative_to(directory) else None
+
+
+def skill_directory(name: str) -> Path | None:
+    entry = Path(name)
+    if entry.parts != (name,):
+        return None
+    root = SKILLS_DIR.resolve()
+    directory = contained_path(root, entry)
+    if directory is not None and directory != root and directory.is_dir():
+        return directory
     return None
+
+
+def local_file(directory: Path, path: Path) -> Path | None:
+    target = contained_path(directory, path)
+    return target if target is not None and target.is_file() else None
 
 
 @mcp.tool()
@@ -53,21 +53,20 @@ def list_skills() -> str:
     if not SKILLS_DIR.exists():
         return "skills ディレクトリが見つかりません: ~/.claude/skills/"
 
-    skills = sorted(SKILLS_DIR.iterdir())
-    if not skills:
-        return "インストール済みのSkillはありません。"
-
-    lines = ["インストール済みのSkill一覧:\n"]
-    for skill_path in skills:
-        if skill_path.is_dir():
-            files = [f.name for f in sorted(skill_path.iterdir())]
+    root = SKILLS_DIR.resolve()
+    lines = []
+    for skill_path in sorted(root.iterdir()):
+        directory = skill_directory(skill_path.name)
+        if directory is not None:
             lines.append(f"  [{skill_path.name}]")
-            for f in files:
-                lines.append(f"    - {f}")
-        else:
+            for child in sorted(directory.iterdir()):
+                if contained_path(directory, Path(child.name)) is not None:
+                    lines.append(f"    - {child.name}")
+        elif local_file(root, Path(skill_path.name)) is not None:
             lines.append(f"  {skill_path.name}")
-
-    return "\n".join(lines)
+    if not lines:
+        return "インストール済みのSkillはありません。"
+    return "\n".join(["インストール済みのSkill一覧:\n", *lines])
 
 
 @mcp.tool()
@@ -87,15 +86,24 @@ def list_skill_files(skill_name: str) -> str:
 
 @mcp.tool()
 def read_skill(skill_name: str, file_name: str = "") -> str:
-    """指定したSkillのUTF-8ファイルを読む。file_nameの既定値はSKILL.md。"""
+    """指定したSkillのUTF-8ファイルを読む。file_nameを省略すると、直下の.mdファイルを名前順で最初のものから選ぶ。"""
     directory = skill_directory(skill_name)
     if directory is None:
         return f"Skill '{skill_name}' が見つかりません"
 
-    filename = file_name or "SKILL.md"
-    target = local_file(directory, Path(filename))
-    if target is None:
-        return f"ファイル '{filename}' が '{skill_name}' に見つかりません"
+    if file_name:
+        filename = file_name
+        target = local_file(directory, Path(filename))
+        if target is None:
+            return f"ファイル '{filename}' が '{skill_name}' に見つかりません"
+    else:
+        for candidate in sorted(directory.glob("*.md")):
+            target = local_file(directory, Path(candidate.name))
+            if target is not None:
+                filename = candidate.name
+                break
+        else:
+            return f"'{skill_name}' に .md ファイルが見つかりません。"
 
     try:
         return target.read_text(encoding="utf-8")

@@ -15,6 +15,10 @@ class SkillFilesTest(unittest.IsolatedAsyncioTestCase):
             skills = directory / "skills"
             example = skills / "demo"
             (example / "references").mkdir(parents=True)
+            (example / "README.md").write_text("最初のファイル", encoding="utf-8")
+            (skills / "readme-only").mkdir()
+            (skills / "readme-only" / "README.md").write_text("READMEのみ", encoding="utf-8")
+            (skills / "empty").mkdir()
             (example / "SKILL.md").write_text("試験用のSkill", encoding="utf-8")
             (example / "references" / "guide.md").write_text("手順", encoding="utf-8")
             (example / "data.bin").write_bytes(b"\xff")
@@ -23,6 +27,7 @@ class SkillFilesTest(unittest.IsolatedAsyncioTestCase):
             (example / "external.md").symlink_to(outside)
             (skills / "missing").symlink_to(directory / "missing")
             (skills / "loop").symlink_to("loop")
+            (skills / "linked-outside").symlink_to(directory, target_is_directory=True)
 
             parameters = StdioServerParameters(
                 command=sys.executable,
@@ -45,10 +50,16 @@ class SkillFilesTest(unittest.IsolatedAsyncioTestCase):
                         self.assertFalse(result.isError, result)
                         return result.content[0].text
 
-                    self.assertIn("[demo]", await call("list_skills"))
+                    available = await call("list_skills")
+                    self.assertIn("  [demo]\n    - README.md\n    - SKILL.md", available)
+                    self.assertNotIn("linked-outside", available)
+                    self.assertNotIn("external.md", available)
                     files = await call("list_skill_files", skill_name="demo")
-                    self.assertEqual(files.splitlines(), ["SKILL.md", "data.bin", "references/guide.md"])
-                    self.assertEqual(await call("read_skill", skill_name="demo"), "試験用のSkill")
+                    self.assertEqual(files.splitlines(), ["README.md", "SKILL.md", "data.bin", "references/guide.md"])
+                    self.assertEqual(await call("read_skill", skill_name="demo"), "最初のファイル")
+                    self.assertEqual(await call("read_skill", skill_name="readme-only"), "READMEのみ")
+                    self.assertEqual(await call("read_skill", skill_name="demo", file_name="SKILL.md"), "試験用のSkill")
+                    self.assertIn(".md ファイルが見つかりません", await call("read_skill", skill_name="empty"))
                     guide = await call("read_skill", skill_name="demo", file_name="references/guide.md")
                     self.assertEqual(guide, "手順")
 
