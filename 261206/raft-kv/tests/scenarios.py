@@ -58,3 +58,22 @@ def older_prefix():
     cluster.heal()
     cluster.run(120)
     return cluster
+
+
+def restart_case(point, action):
+    cluster = Cluster(SEED)
+    cluster.run(35)
+    cluster.submit("A", "base", "put", "base", "v1")
+    cluster.run(55)
+    cluster.crash_at("A", point, action)
+    cluster.submit("A", "interrupted", "put", "inflight", "v2")
+    cluster.run(70)
+    stopped_view = cluster.snapshot("A")
+    cluster.run(130)
+    current = leader(cluster, ("B", "C"))
+    cluster.submit(current, "successor", "put", "next", "v3")
+    cluster.run(148)
+    cluster.restart("A")
+    restarted_view = cluster.snapshot("A")
+    cluster.run(225)
+    return cluster, stopped_view, restarted_view
