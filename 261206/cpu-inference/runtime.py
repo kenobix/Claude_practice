@@ -174,9 +174,62 @@ def _relu(source, dest):
 
 
 @dataclass(frozen=True)
+class BufferStats:
+    allocations: int
+    peak_live_bytes: int
+    peak_buffer_bytes: int
+
+
+@dataclass(frozen=True)
 class _Step:
     node: Linear | Relu
     size: int
+    source_slot: int
+    slot: int
+    release_source: bool
+
+
+def _plan_buffers(ordered, sizes, outputs, reuse, cap):
+    last_use = {}
+    for index, node in enumerate(ordered):
+        last_use[node.source] = index
+    for name in outputs:
+        last_use[name] = len(ordered)
+
+    free_by_size = {}
+    slots = {INPUT: 0}
+    allocations = 1
+    live = held = sizes[INPUT] * FLOAT_BYTES
+    peak_live = peak_held = live
+    steps = []
+    for index, node in enumerate(ordered):
+        size = sizes[node.name]
+        free = free_by_size.get(size)
+        if free:
+            slot = free.pop()
+        else:
+            slot = allocations
+            allocations += 1
+            held += size * FLOAT_BYTES
+        if held > cap:
+            raise ValueError("activation capacity exceeded")
+        live += size * FLOAT_BYTES
+        peak_live = max(peak_live, live)
+        peak_held = max(peak_held, held)
+
+        source_slot = slots[node.source]
+        slots[node.name] = slot
+        release = last_use[node.source] == index
+        steps.append(_Step(node, size, source_slot, slot, release))
+        if release:
+            source_size = sizes[node.source]
+            live -= source_size * FLOAT_BYTES
+            if reuse:
+                free_by_size.setdefault(source_size, []).append(source_slot)
+            else:
+                held -= source_size * FLOAT_BYTES
+    return tuple(steps), tuple(slots[name] for name in outputs), BufferStats(
+        allocations, peak_live, peak_held)
 
 
 @dataclass(frozen=True)
@@ -185,34 +238,48 @@ class Plan:
     input_width: int
     steps: tuple[_Step, ...]
     outputs: tuple[str, ...]
+    output_slots: tuple[int, ...]
+    reuse: bool
+    stats: BufferStats
 
     def run(self, inputs):
         """Return flat, immutable float32 values for each declared output."""
-        buffers = {INPUT: _floats(inputs, self.batch * self.input_width)}
+        return self._run(inputs, _linear, _relu)
+
+    def _run(self, inputs, linear, relu):
+        buffers = {0: _floats(inputs, self.batch * self.input_width)}
         for step in self.steps:
             node = step.node
-            source = buffers[node.source]
-            dest = array("f", [0.]) * step.size
+            dest = buffers.get(step.slot)
+            if dest is None:
+                dest = buffers[step.slot] = array("f", [0.]) * step.size
+            source = buffers[step.source_slot]
             if isinstance(node, Linear):
-                _linear(source, dest, self.batch, node.weights, node.bias)
+                linear(source, dest, self.batch, node.weights, node.bias)
             else:
-                _relu(source, dest)
+                relu(source, dest)
             if not all(map(isfinite, dest)):
                 raise ValueError(f"non-finite result at {node.name}")
-            buffers[node.name] = dest
-        return {name: tuple(buffers[name]) for name in self.outputs}
+            if step.release_source and not self.reuse:
+                del buffers[step.source_slot]
+            # Drop the local references as well, before the next destination allocation.
+            del source, dest
+        return {name: tuple(buffers[slot]) for name, slot in
+                zip(self.outputs, self.output_slots, strict=True)}
 
 
-def compile_graph(batch, input_width, nodes, outputs, *,
+def compile_graph(batch, input_width, nodes, outputs, *, reuse=True,
                   max_activation_bytes=MAX_BYTES, max_parameter_bytes=MAX_BYTES):
-    """Check a graph and prepare its execution order without allocating activations."""
+    """Check the graph and compute its slot schedule without allocating activations."""
     _bounded_size(batch, MAX_BATCH, "batch")
     _bounded_size(input_width, MAX_WIDTH, "input width")
     _bounded_size(max_activation_bytes, MAX_BYTES, "activation cap")
     _bounded_size(max_parameter_bytes, MAX_BYTES, "parameter cap")
+    if type(reuse) is not bool:
+        raise ValueError("reuse must be a bool")
     ordered = _graph_order(nodes, outputs)
+    outputs = tuple(outputs)
     widths = _output_widths(ordered, input_width, max_parameter_bytes)
-    if sum(widths.values()) * batch * FLOAT_BYTES > max_activation_bytes:
-        raise ValueError("activation capacity exceeded")
-    steps = tuple(_Step(node, batch * widths[node.name]) for node in ordered)
-    return Plan(batch, input_width, steps, tuple(outputs))
+    sizes = {name: batch * width for name, width in widths.items()}
+    steps, slots, stats = _plan_buffers(ordered, sizes, outputs, reuse, max_activation_bytes)
+    return Plan(batch, input_width, steps, outputs, slots, reuse, stats)
