@@ -131,8 +131,25 @@
       </div>
     </form>
 
+    <div class="deck-controls">
+      <label for="deck-frequency">頻度
+        <select id="deck-frequency">
+          <option value="">すべて</option>
+          <option value="high">高</option>
+          <option value="medium">中</option>
+          <option value="low">低</option>
+          <option value="none">未設定</option>
+        </select>
+      </label>
+      <label for="deck-sort">並び順
+        <select id="deck-sort">
+          <option value="due">次回復習が早い順</option>
+          <option value="frequency">頻度が高い順</option>
+        </select>
+      </label>
+    </div>
     <ul id="card-list" class="card-list"></ul>
-    <p id="card-list-empty" class="empty-state" hidden>カードがまだありません。上のフォームから追加してください。</p>
+    <p id="card-list-empty" class="empty-state" role="status" hidden>カードがまだありません。上のフォームから追加してください。</p>
   </section>
 
 </main>

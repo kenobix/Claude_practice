@@ -7,15 +7,34 @@ function setNameFor(setId, cardSets) {
   return cardSets.find((s) => s.id === setId)?.name ?? setId;
 }
 
-let frontInput, backInput, editIdInput, submitBtn, cancelBtn, cardForm;
+const frequencyLabels = new Map([["high", "高"], ["medium", "中"], ["low", "低"]]);
+const frequencyScores = new Map([["high", 3], ["medium", 2], ["low", 1]]);
+const frequencyScore = (card) => frequencyScores.get(card.frequency) ?? 0;
+
+export function orderDeck(cards, filter, sort) {
+  return cards.filter((card) => {
+    if (filter === "") return true;
+    if (filter === "none") return frequencyScore(card) === 0;
+    return card.frequency === filter;
+  }).sort((a, b) => {
+    const byFrequency = sort === "frequency" ? frequencyScore(b) - frequencyScore(a) : 0;
+    return byFrequency || a.dueAt - b.dueAt;
+  });
+}
+
+let frontInput, backInput, editIdInput, submitBtn, cancelBtn, cardForm, frequencyFilter, deckSort;
 
 export function renderDeck() {
   const list = document.getElementById("card-list");
   const emptyMsg = document.getElementById("card-list-empty");
-  const cards = getCards();
+  const allCards = getCards();
+  const cards = orderDeck(allCards, frequencyFilter.value, deckSort.value);
   list.innerHTML = "";
 
   if (cards.length === 0) {
+    emptyMsg.textContent = allCards.length
+      ? "指定した頻度に該当するカードはありません。"
+      : "カードがまだありません。上のフォームから追加してください。";
     emptyMsg.hidden = false;
     return;
   }
@@ -23,16 +42,18 @@ export function renderDeck() {
 
   const now = Date.now();
   const cardSets = getCardSets();
-  cards.slice().sort((a, b) => a.dueAt - b.dueAt).forEach((card) => {
+  cards.forEach((card) => {
     const r = retentionAt(card, now);
     const setName = setNameFor(card.setId, cardSets);
     const sourceLabel = [setName, card.unit].filter(Boolean).join(" / ") || "自分で追加したカード";
+    const frequency = frequencyLabels.get(card.frequency);
+    const location = frequency ? `${sourceLabel} / 頻度 ${frequency}` : sourceLabel;
     const imageBadge = (card.image || card.diagram) ? `<span class="card-row-image-badge">図あり</span>` : "";
     const li = document.createElement("li");
     li.className = "card-row";
     li.innerHTML = `
       <div class="card-row-text">
-        <div class="card-row-source">${escapeHtml(sourceLabel)}${imageBadge}</div>
+        <div class="card-row-source">${escapeHtml(location)}${imageBadge}</div>
         <div class="card-row-front" style="color:${inkForRetention(r)}">${escapeHtml(card.front)}</div>
         <div class="card-row-meta">次回復習: ${formatDate(card.dueAt)}（保持率 約${Math.round(r * 100)}%）</div>
       </div>
@@ -119,6 +140,10 @@ function initSetImport() {
 }
 
 export function initDeck() {
+  frequencyFilter = document.getElementById("deck-frequency");
+  deckSort = document.getElementById("deck-sort");
+  frequencyFilter.addEventListener("change", renderDeck);
+  deckSort.addEventListener("change", renderDeck);
   initCardForm();
   initSetImport();
 }
