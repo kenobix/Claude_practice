@@ -50,14 +50,8 @@ def chunks_from(directory: Path, size: int = 500, overlap: int = 50,
         chunk_size=size, chunk_overlap=overlap,
         separators=["\n\n", "\n", "。", ". ", " ", ""],
     )
-    for path in sorted(directory.rglob("*")):
-        relative = path.relative_to(directory)
-        if (
-            path.suffix.lower() not in EXTENSIONS or path.is_symlink()
-            or not path.is_file() or any(part.startswith(".") for part in relative.parts)
-        ):
-            continue
-        source = relative.as_posix()
+    for path in document_paths(directory):
+        source = path.relative_to(directory).as_posix()
         for page, text in pages(path):
             parts: Iterable[str] = (
                 splitter.split_text(text) if strategy == "recursive"
@@ -66,6 +60,19 @@ def chunks_from(directory: Path, size: int = 500, overlap: int = 50,
             for ordinal, part in enumerate(parts, 1):
                 identifier = sha256(f"{source}\0{page}\0{ordinal}".encode()).hexdigest()
                 yield Chunk(identifier, source, page, ordinal, part)
+
+
+def document_paths(directory: Path) -> Iterator[Path]:
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
+    for root, directories, filenames in directory.walk(on_error=raise_walk_error):
+        directories[:] = sorted(name for name in directories if not name.startswith("."))
+        for name in sorted(filenames):
+            path = root / name
+            if (not name.startswith(".") and path.suffix.lower() in EXTENSIONS
+                    and not path.is_symlink() and path.is_file()):
+                yield path
 
 
 def fixed_chunks(text: str, size: int, overlap: int) -> Iterator[str]:

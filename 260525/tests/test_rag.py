@@ -1,9 +1,11 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
@@ -96,6 +98,27 @@ class RagTest(unittest.TestCase):
         build(self.db, chunks_from(self.corpus))
         self.assertEqual(Search(self.db).search("radio", "bm25", 3), [])
         self.assertTrue(previous.search("radio", "bm25", 3))
+
+    def test_unreadable_directory_does_not_publish_an_incomplete_corpus(self):
+        directory = self.corpus / "restricted"
+        directory.mkdir()
+        (directory / "notes.md").write_text("Archived notes from the observatory.", encoding="utf-8")
+        (self.corpus / ".hidden").mkdir()
+        (self.corpus / ".hidden" / "notes.md").write_text("Hidden chapter.", encoding="utf-8")
+        (self.corpus / "link").symlink_to(directory, target_is_directory=True)
+        generation = build(self.db, chunks_from(self.corpus))
+        self.assertEqual(Search(self.db).count, 2)
+        scandir = os.scandir
+
+        def denied(path):
+            if Path(path) == directory:
+                raise PermissionError("injected directory read failure")
+            return scandir(path)
+
+        with patch("os.scandir", side_effect=denied), self.assertRaises(PermissionError):
+            build(self.db, chunks_from(self.corpus))
+        self.assertEqual((self.db / "CURRENT").read_text().strip(), generation)
+        self.assertEqual(Search(self.db).search("archived", "bm25", 1)[0].source, "restricted/notes.md")
 
     def test_partial_write_is_not_selected(self):
         generation = build(self.db, chunks_from(self.corpus))
