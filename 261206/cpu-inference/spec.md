@@ -1,7 +1,9 @@
 # CPU推論ランタイムの仕様を移動しました
 
-<a id="relocated-page" href="../../261210/cpu-inference/spec.html">仕様を開く</a>
+<div id="relocated-page" markdown="1">
 
-[GitHubで仕様を読む](../../261210/cpu-inference/spec.md)
+[仕様を開く](../../261210/cpu-inference/spec.md)
+
+</div>
 
 <script src="../product-relocation.js" defer></script>

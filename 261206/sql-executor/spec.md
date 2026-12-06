@@ -1,7 +1,9 @@
 # 自作SQL実行器の仕様を移動しました
 
-<a id="relocated-page" href="../../261212/sql-executor/spec.html">仕様を開く</a>
+<div id="relocated-page" markdown="1">
 
-[GitHubで仕様を読む](../../261212/sql-executor/spec.md)
+[仕様を開く](../../261212/sql-executor/spec.md)
+
+</div>
 
 <script src="../product-relocation.js" defer></script>

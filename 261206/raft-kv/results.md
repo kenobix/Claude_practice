@@ -1,7 +1,9 @@
 # 分散KV・Raftシミュレーターの検証・測定結果を移動しました
 
-<a id="relocated-page" href="../../261211/raft-kv/results.html">検証・測定結果を開く</a>
+<div id="relocated-page" markdown="1">
 
-[GitHubで検証・測定結果を読む](../../261211/raft-kv/results.md)
+[検証・測定結果を開く](../../261211/raft-kv/results.md)
+
+</div>
 
 <script src="../product-relocation.js" defer></script>
