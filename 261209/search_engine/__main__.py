@@ -8,14 +8,21 @@ from pathlib import Path
 from .index import Index
 
 
+def unique_object(fields):
+    result = dict(fields)
+    if len(result) != len(fields):
+        raise ValueError("duplicate object key")
+    return result
+
+
 def corpus(lines: Iterable[str]) -> Iterator[tuple[str, str]]:
     for line_number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
-            document = json.loads(line)
-        except json.JSONDecodeError as error:
-            raise ValueError(f"line {line_number}: {error.msg}") from error
+            document = json.loads(line, object_pairs_hook=unique_object)
+        except ValueError as error:
+            raise ValueError(f"line {line_number}: {error}") from error
         if not isinstance(document, dict) or document.keys() != {"id", "text"}:
             raise ValueError(f"line {line_number}: expected an object with id and text")
         yield document["id"], document["text"]

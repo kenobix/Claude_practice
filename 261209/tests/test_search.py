@@ -47,6 +47,14 @@ class SearchTests(unittest.TestCase):
         index = Index(reversed(DOCUMENTS))
         self.assertEqual(index.search("delta", 1)[0][0], "c")
 
+    def test_equal_term_contributions_tie_when_added_in_a_different_order(self):
+        documents = [("b", "x x y y y y y y z"), ("a", "x y y z z z z z z")]
+        index = Index(documents)
+        results = index.search("x y z", 2)
+        self.assertEqual(results[0][1], results[1][1])
+        self.assert_rankings_close(index.search("x y z", 1), FullScan(documents).search("x y z", 1))
+        self.assertEqual(results[0][0], "a")
+
     def test_reference_on_varied_document_lengths(self):
         generator = random.Random(71)
         vocabulary = ["alpha", "beta", "gamma", "delta", "sigma", "Straße"]
@@ -95,6 +103,7 @@ class CommandLineTests(unittest.TestCase):
             path = Path(directory) / "corpus.jsonl"
             for data, diagnostic in ((b'{"id":"a","text":""}\n{', "line 2"),
                                      (b'{"id":"a"}', "id and text"),
+                                     (b'{"id":"a","id":"b","text":""}', "duplicate object key"),
                                      (b'{"id":"a","text":""}\n{"id":"a","text":"x"}', "duplicate"),
                                      (b'\xff', "decode")):
                 with self.subTest(diagnostic=diagnostic):

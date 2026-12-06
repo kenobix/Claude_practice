@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from heapq import nsmallest
-from math import log1p
+from math import fsum, log1p
 
 
 class Index:
@@ -40,12 +40,14 @@ class Index:
         if type(k) is not int or k < 1:
             raise ValueError("k must be a positive integer")
 
-        scores: dict[str, float] = defaultdict(float)
+        contributions: dict[str, list[float]] = defaultdict(list)
         for term in sorted(set(query.casefold().split())):
             if term not in self._postings:
                 continue
             weight = self._idf[term] * 2.2
             for document_id, frequency in self._postings[term].items():
-                scores[document_id] += weight * frequency / (frequency + self._normalization[document_id])
+                score = weight * frequency / (frequency + self._normalization[document_id])
+                contributions[document_id].append(score)
 
-        return nsmallest(k, scores.items(), key=lambda match: (-match[1], match[0]))
+        totals = ((document_id, fsum(scores)) for document_id, scores in contributions.items())
+        return nsmallest(k, totals, key=lambda match: (-match[1], match[0]))
