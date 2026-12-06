@@ -14,6 +14,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: '🏠' },
   { to: '/tasks', label: 'Tasks', icon: '✓' },
+  { to: '/reports', label: 'Reports', icon: '▤' },
 ]
 
 export default function Layout({ children }: LayoutProps) {

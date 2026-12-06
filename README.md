@@ -15,7 +15,7 @@
 | [260401](260401/) | Claude.aiのコネクタ機能（Google Drive・Gmail・Calendar・GitHub・Notion・TickTick・Figma）を設定し動作確認。 |
 | [260402](260402/) | RemotionとClaude Codeを使いClaude Code紹介動画（MP4・28秒）を作成。WSL環境でのChrome依存ライブラリ・日本語フォント問題の解決含む。 |
 | [260405](260405/) | スマホからClaude Codeを操作する2つの方法（Remote Control・Dispatch）を調査・設定。WSLとWindowsの制約と使い分けを整理。 |
-| [260406](260406/) | Claude Codeのサブエージェント・エージェントチームを活用して個人開発管理ダッシュボード（React + Hono + SQLite）をフルスタックで構築。 |
+| [260406](260406/dashboard/README.md) | 個人開発管理ダッシュボード（React・Hono・SQLite）。Claude Codeで構築したタスク管理とタイマーに、日次・週次レポート、タスク検索、タグ絞り込みを追加。 |
 | [260413](260413/) | Anthropic Academyの学習スケジュール再構成。作業ログをもとに済み分を除外し、残り課題（agent skills・MCPサーバー自作）を整理。 |
 | [260427](260427/) | WSL2上にOpenClaw（AIエージェントフレームワーク）とOllama（ローカルLLM）を構築。qwen2.5モデルの動作確認・パラメータ調整を記録。Gemini 2.5 Flash APIへの移行も実施。 |
 | [260502](260502/) | Claude Designを調査・実践。Kenshinデザインシステム（ポートフォリオ・提案デッキ・ワンページャー・紹介アニメーション）をClaude Designハンドオフから実装。 |
