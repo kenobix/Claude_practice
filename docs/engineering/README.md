@@ -9,6 +9,7 @@
 | 永続状態を持つ処理の設計、受理後の反映、容量待ちからの復旧 | [状態遷移の設計](testing-and-reliability.md#状態遷移と観測点)・[個別保留と全体停止](testing-and-reliability.md#個別保留と全体停止) |
 | 共同編集や同期の設計、再接続、権限失効、下書きの復元 | [テストと信頼性](testing-and-reliability.md#同期する本文と削除の検証) |
 | 言語処理系や解析器の設計、ソース位置、資源上限、独立期待値 | [入力の扱いと位置](testing-and-reliability.md#解析の対象範囲と途中結果)・[期待値と検証範囲](testing-and-reliability.md#期待値の根拠と検証範囲) |
+| SQLの解析、実行計画、結合と索引の比較 | [SQLの実行計画と結果の照合](testing-and-reliability.md#sqlの実行計画と結果の照合) |
 | ブラウザの入力試験、OSのIME | [ブラウザとOSの入力試験](testing-and-reliability.md#ブラウザとosの入力試験) |
 | Dockerの権限・容量・後片付け、公開トンネルや外部サービスを使う試験 | [実行環境と運用](environment-and-operations.md) |
 | WALデータベースのバックアップと復元、旧端末の再参加 | [バックアップと復元](environment-and-operations.md#walデータベースのバックアップと復元) |

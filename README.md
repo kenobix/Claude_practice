@@ -44,7 +44,7 @@
 | [261202](261202/) | MiniLM Lab（正式受入済み）。小規模な言語モデルのデータ分割、Tokenizer、学習と評価を検証し、CPU推論でKV Cacheの有無を比較する。 |
 | [261204](261204/) | 第3期開発。GPU Performance Labの予備計測と正式保留、[成果とコードリーディング](261204/README.md#第3期の総括)。 |
 | [261205](261205/) | Optimization Lab。合成データの勤務シフトを求める探索法と独立検査器を実装し、求解結果を比較した。 |
-| [261206](261206/) | スカラー・テンソル自動微分と、[CPU推論ランタイム](261206/cpu-inference/README.md)。固定MLPの実行順、活性バッファーの再利用、int8重みの精度と性能を検証する。 [分散KV・Raft](261206/raft-kv/README.md)では選挙、ログ複製、障害復旧を試す。 |
+| [261206](261206/) | スカラー・テンソル自動微分と、[CPU推論ランタイム](261206/cpu-inference/README.md)。固定MLPの実行順、活性バッファーの再利用、int8重みの精度と性能を検証する。 [分散KV・Raft](261206/raft-kv/README.md)では選挙、ログ複製、障害復旧を試す。[自作SQL実行器](261206/sql-executor/README.md)ではSQLの解析、結合、索引を比較する。 |
 | [261207](261207/) | Token Efficiency Lab。Codexの観測トークンを集計し、品質を維持する効率化の比較を計画。 |
 | [261208](261208/) | Stream Processing Engine。イベント時刻とwatermarkで窓を確定し、遅延・重複イベントを扱うCPU向け集計器。 |
 | [261209](261209/) | Search Engine MVP（正式受入済み）。転置索引とBM25の順位を、手計算と全件走査で照合した。 |
@@ -68,3 +68,4 @@
 | CI Runner デモ | [261117/demo/](https://kenobix.github.io/Claude_practice/261117/demo/) |
 | CPU推論ランタイム | [261206/cpu-inference/](https://kenobix.github.io/Claude_practice/261206/cpu-inference/) |
 | 分散KV・Raft | [261206/raft-kv/](https://kenobix.github.io/Claude_practice/261206/raft-kv/) |
+| 自作SQL実行器 | [261206/sql-executor/](https://kenobix.github.io/Claude_practice/261206/sql-executor/) |
