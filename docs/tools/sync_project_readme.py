@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PAGES_BASE = "https://kenobix.github.io/Claude_practice/"
 DATED_DIRECTORY = re.compile(r"[0-9]{6}")
+FENCED_BLOCK = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.MULTILINE | re.DOTALL)
 
 
 def unique_keys(pairs):
@@ -29,12 +30,17 @@ def require_text(record, field, context):
     return value
 
 
+def split_link(value, context):
+    if any(character.isspace() or character in "<>()" for character in value):
+        raise ValueError(f"{context}: encode spaces and delimiters in link {value!r}")
+    return urlsplit(value)
+
+
 def relative_target(value, context, *, allow_root=False):
-    url = urlsplit(value)
+    url = split_link(value, context)
     path = unquote(url.path)
     if (
-        value != value.strip() or any(character in value for character in "\r\n\t")
-        or url.scheme or url.netloc or path.startswith("/") or "//" in path
+        url.scheme or url.netloc or path.startswith("/") or "//" in path
         or "\\" in path or any(part in {".", ".."} for part in path.split("/"))
         or (not path and not (allow_root and value == ""))
     ):
@@ -64,6 +70,7 @@ def validate_date_coverage(projects, readme):
     for block in ("PROJECT CATALOG", "PROJECT STUDIES"):
         readme = replace_block(readme, block, "")
     readme = re.sub(r"<!--.*?-->", "", readme, flags=re.DOTALL)
+    readme = FENCED_BLOCK.sub("", readme)
     for value in re.findall(r"\]\(((?:\./)?[0-9]{6}/[^\s)]*)\)", readme):
         target = relative_target(value.removeprefix("./"), "README.md")
         if target.exists():
@@ -132,7 +139,7 @@ def validate_catalog(catalog):
             if field not in project:
                 continue
             value = require_text(project, field, key)
-            url = urlsplit(value)
+            url = split_link(value, f"{key}.{field}")
             if field == "evidence" and url.scheme == "https" and url.hostname and url.username is None:
                 continue
             if not relative_target(value, f"{key}.{field}").exists():
@@ -165,6 +172,15 @@ def validate_catalog(catalog):
             if destination in paths:
                 raise ValueError(f"{key}: duplicate Pages path {path}")
             paths.add(destination)
+
+    home = pages.get("home", {})
+    if home.get("category") != "entry" or home.get("path") != "":
+        raise ValueError("pages.home must be a site entry point at the Pages root")
+    portfolio = pages.get("portfolio", {})
+    path = portfolio.get("path", "")
+    if portfolio.get("category") != "entry" or not path.endswith("/") or "?" in path or "#" in path:
+        raise ValueError("pages.portfolio must be a site entry point at a directory URL")
+    validate_pages_target(path + "project/", "portfolio project detail page")
 
 
 def link(title, path):

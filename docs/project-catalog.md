@@ -13,7 +13,9 @@ python3 docs/tools/sync_project_readme.py
 python3 docs/tools/sync_project_readme.py --check
 ```
 
-`Project catalog` はPRとmainへのpushで `--check` を実行します。Pythonの標準ライブラリでJSONの重複キー、必須項目、日英の文言、内部リンクのパス、Pagesの配信元ファイル、READMEの生成結果を照合します。リポジトリのルートにある6桁の日付ディレクトリは、プロジェクトの `date` またはREADMEの手書き部分にある有効なリンクで案内します。公開カタログの対象外となる環境構築や運用の記録は後者に記載します。
+`Project catalog` はPRとmainへのpushで `--check` を実行します。Pythonの標準ライブラリでJSONの重複キー、必須項目、日英の文言、内部リンクのパス、Pagesの配信元ファイル、READMEの生成結果を照合します。分類と状態の英語ラベルや、ポートフォリオの事例・開発履歴が参照するプロジェクトIDは `node 261207/pages-portfolio/check_catalog.mjs` で照合します。
+
+リポジトリのルートにある6桁の日付ディレクトリは、プロジェクトの `date` またはREADMEの手書き部分にある有効なリンクで案内します。公開カタログの対象外となる環境構築や運用の記録は後者に記載します。カタログのリンクに空白や括弧、山括弧を含める場合はパーセントエンコードします。
 
 Pagesの配信元は静的ファイル、ディレクトリの `index.html`・`index.md`・`README.md`、または `.html` に対応するMarkdownを確認します。CIの判定はローカルで完結します。実際の配信、アンカー、日英の表示や操作は、公開後に [ブラウザ試験とHTTPリンク検査](../261207/pages-portfolio/README.md#試験の再現)で確認します。
 

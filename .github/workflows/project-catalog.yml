@@ -17,3 +17,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B docs/tools/sync_project_readme.py --check
+      - run: node 261207/pages-portfolio/check_catalog.mjs
