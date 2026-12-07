@@ -71,7 +71,7 @@
         "Byte-level BPE",
         "KV Cache"
       ],
-      "documentation": "261202/README.md",
+      "documentation": "261202/docs/l4_inference.md",
       "implementation": "261202/src/",
       "validation": "同じ方法で作った合成文の固定テストで評価し、CPUのFP32で有効な全位置の出力をKV Cacheの有無で照合。",
       "evidence": "261130/README.md#minilm-labのcpu推論とkv-cache",
@@ -347,7 +347,7 @@
         "TLC",
         "Go"
       ],
-      "documentation": "261201/README.md",
+      "documentation": "261201/docs/mapping.md",
       "implementation": "261201/spec/Durability.tla",
       "validation": "有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。",
       "evidence": "261130/README.md#system-verification-labのgo回帰試験",
@@ -696,7 +696,7 @@
         "PyTorch Profiler",
         "CUDA"
       ],
-      "documentation": "261204/p0.md",
+      "documentation": "261204/README.md#第3期の総括",
       "implementation": "261204/tools/",
       "validation": "P0の予備計測を受入。P1〜P5は正式保留。",
       "evidence": "https://github.com/kenobix/Claude_practice/pull/37"
@@ -757,7 +757,7 @@
       "category": "demo",
       "title": "OpenAIチャット",
       "path": "260521/",
-      "description": "利用にはOpenAIのAPIキーが必要です。",
+      "description": "利用にはOpenAIのAPIキーが必要です。開発時の記録ではAPI応答は未確認です。",
       "project": "api-chat"
     },
     "api-chat-gemini": {
@@ -892,17 +892,17 @@
     },
     "minilm": {
       "category": "technical",
-      "title": "MiniLM Labの再現手順",
-      "path": "261202/",
-      "description": "合成データ、トークナイザー、学習から推論までの手順を読めます。",
+      "title": "MiniLM LabのCPU推論",
+      "path": "261130/#minilm-labのcpu推論とkv-cache",
+      "description": "最終受入の記録と、CPUでのテキスト生成・KV Cache比較の手順を読めます。",
       "project": "minilm",
       "featured_label": "公開解説"
     },
     "system-verification": {
       "category": "technical",
-      "title": "KVエンジンの形式検証",
-      "path": "261201/",
-      "description": "早期応答の反例と回帰試験への反映を読めます。",
+      "title": "KVエンジンの形式検証と回帰試験",
+      "path": "261130/#system-verification-labのgo回帰試験",
+      "description": "早期応答の反例を回帰試験に反映した手順と、最終受入の記録を読めます。",
       "project": "system-verification",
       "featured_label": "公開解説"
     },

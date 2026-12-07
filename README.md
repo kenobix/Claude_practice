@@ -11,7 +11,7 @@
 | プロジェクト | 実装と検証の範囲 | 資料 |
 | --- | --- | --- |
 | CPU推論ランタイム | 固定形状の多層パーセプトロンを実行し、中間バッファーを再利用します。int8の重みにも対応します。<br>固定の合成入力で独立した参照計算と照合し、量子化による誤差とCPU上の実行時間を測定。 | [実装](261210/cpu-inference/runtime.py)・[技術資料](261210/cpu-inference/README.md)・[検証記録](261210/cpu-inference/results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261210/cpu-inference/) |
-| MiniLM Lab | 合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。<br>同じ方法で作った合成文の固定テストで評価し、CPUのFP32で有効な全位置の出力をKV Cacheの有無で照合。 | [実装](261202/src/)・[技術資料](261202/README.md)・[検証記録](261130/README.md#minilm-labのcpu推論とkv-cache)・[公開解説](https://kenobix.github.io/Claude_practice/261202/) |
+| MiniLM Lab | 合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。<br>同じ方法で作った合成文の固定テストで評価し、CPUのFP32で有効な全位置の出力をKV Cacheの有無で照合。 | [実装](261202/src/)・[技術資料](261202/docs/l4_inference.md)・[検証記録](261130/README.md#minilm-labのcpu推論とkv-cache)・[公開解説](https://kenobix.github.io/Claude_practice/261130/#minilm-labのcpu推論とkv-cache) |
 | 自動微分エンジン | スカラーとランク0〜2のテンソルを対象に、計算グラフを逆向きにたどって一次微分を求めます。<br>スカラーを手計算と中心差分で、テンソルをCPU版PyTorchで照合。 | [実装](261206/autodiff_lab/)・[技術資料](261206/README.md)・[検証記録](261206/tensor-results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261206/) |
 | 自作SQL実行器 | メモリ内の表を対象にSELECTを解析し、索引による等値検索や2表の等値結合を実行します。<br>固定入力で三値論理や結合の結果をSQLiteと照合し、索引の有無で実行時間を比較。 | [実装](261212/sql-executor/mini_sql/)・[技術資料](261212/sql-executor/README.md)・[検証記録](261212/sql-executor/results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261212/sql-executor/) |
 | 検索エンジン | 転置索引とBM25で文書を採点し、上位の検索結果を返します。<br>固定の合成文書とクエリを使い、順位とスコアを手計算と独立した全件走査で照合。 | [実装](261209/search_engine/)・[技術資料](261209/README.md#実行方法)・[検証記録](261209/work_log.md#検証結果)・[公開手順](https://kenobix.github.io/Claude_practice/261209/#実行方法) |
@@ -19,7 +19,7 @@
 | 分散KV・Raftシミュレーター | 固定3ノードでリーダー選挙、ログ複製、保存状態からの再起動をシミュレートします。<br>分断と停止後の回復を決定的な入力で試し、TLCで有限の状態・故障モデルを検査。 | [実装](261211/raft-kv/raft.py)・[技術資料](261211/raft-kv/README.md)・[検証記録](261211/raft-kv/results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261211/raft-kv/) |
 | ファイル同期ソフト | 単一ハブを介して作成・更新・削除を同期し、同時編集の競合と再送を扱います。<br>同一マシン上の2クライアントと1ハブで、競合・削除・障害復旧を検証。 | [実装](261128/file-sync/)・[技術資料](261128/README.md)・[検証記録](261128/file-sync/docs/acceptance.md)・[紹介・動画](https://kenobix.github.io/Claude_practice/261128/) |
 | 自作言語とVM | 整数と真偽値を扱う言語を解析し、構文木の評価とスタックVMの両方で実行します。<br>固定例と生成例で2つの実行経路を照合し、不正な命令列を拒否することを確認。 | [実装](261126/tiny_language/)・[技術資料](261126/README.md)・[検証記録](261126/docs/acceptance.md)・[公開解説](https://kenobix.github.io/Claude_practice/261126/) |
-| System Verification Lab | 単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。<br>有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。 | [実装](261201/spec/Durability.tla)・[技術資料](261201/README.md)・[検証記録](261130/README.md#system-verification-labのgo回帰試験)・[公開解説](https://kenobix.github.io/Claude_practice/261201/) |
+| System Verification Lab | 単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。<br>有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。 | [実装](261201/spec/Durability.tla)・[技術資料](261201/docs/mapping.md)・[検証記録](261130/README.md#system-verification-labのgo回帰試験)・[公開解説](https://kenobix.github.io/Claude_practice/261130/#system-verification-labのgo回帰試験) |
 | CI Runner | GitHub Webhookでジョブを受け付け、固定の試験用コードをDockerで実行します。停止したWorkerのジョブは引き継げます。<br>GitHubの実配送と停止後の復旧を別々に試し、失効した実行権を持つWorkerの結果が採用されないことを確認。 | [実装](261117/ci_runner/src/)・[技術資料](261117/README.md)・[検証記録](261117/ci_runner/docs/p5-validation.md)・[復旧デモ](https://kenobix.github.io/Claude_practice/261117/demo/) |
 | 自転車需要予測のMLOps基盤 | 時系列で学習・評価を分け、モデルの登録、版固定の予測、承認付き切り替え、遅延ラベルの監視を実装しました。<br>合成入力で運用経路を試験し、実データの候補は精度条件と配信判断を個別に評価。候補の配信は見送り。 | [実装](261021/src/bike_mlops/)・[技術資料](261021/docs/README.md)・[検証記録](261021/docs/evidence.md)・[公開解説](https://kenobix.github.io/Claude_practice/261021/) |
 | リアルタイム共同編集アプリ | テキストの共同編集、切断中の端末内保存、再接続後の変更の合流を実装しました。<br>切断後の再同期、権限の失効、SQLiteのバックアップと復元を確認。 | [実装](261125/app/)・[技術資料](261125/README.md)・[検証記録](261125/docs/acceptance.md)・[紹介・動画](https://kenobix.github.io/Claude_practice/261125/) |
@@ -29,7 +29,7 @@
 ### AI・機械学習・LLM
 
 - [CPU推論ランタイム](261210/cpu-inference/README.md)（受入済み · 261210）　固定形状の多層パーセプトロンを実行し、中間バッファーを再利用します。int8の重みにも対応します。
-- [MiniLM Lab](261202/README.md)（受入済み · 261202）　合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。
+- [MiniLM Lab](261202/docs/l4_inference.md)（受入済み · 261202）　合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。
 - [自動微分エンジン](261206/README.md)（受入済み · 261206）　スカラーとランク0〜2のテンソルを対象に、計算グラフを逆向きにたどって一次微分を求めます。
 - [AI箱庭シミュレーション](260701/README.md)（試作 · 260701）　複数の生成エージェントの行動をターン制で進め、合成シナリオの購買行動を集計・比較します。
 
@@ -50,7 +50,7 @@
 ### ソフトウェア基盤・言語処理系
 
 - [自作言語とVM](261126/README.md)（受入済み · 261126）　整数と真偽値を扱う言語を解析し、構文木の評価とスタックVMの両方で実行します。
-- [System Verification Lab](261201/README.md)（受入済み · 261201）　単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。
+- [System Verification Lab](261201/docs/mapping.md)（受入済み · 261201）　単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。
 
 ### ネットワーク・セキュリティ
 
@@ -88,7 +88,7 @@
 
 - [忘却曲線フラッシュカード](https://kenobix.github.io/Claude_practice/260905/)　ブラウザで復習と忘却曲線の表示を試せます。
 - [CI Runnerの障害復旧デモ](https://kenobix.github.io/Claude_practice/261117/demo/)　記録済みの例を使い、Worker停止からジョブの結果確定までを順に確認できます。
-- [OpenAIチャット](https://kenobix.github.io/Claude_practice/260521/)　利用にはOpenAIのAPIキーが必要です。
+- [OpenAIチャット](https://kenobix.github.io/Claude_practice/260521/)　利用にはOpenAIのAPIキーが必要です。開発時の記録ではAPI応答は未確認です。
 - [Geminiチャット](https://kenobix.github.io/Claude_practice/260521/gemini.html)　利用にはGeminiのAPIキーが必要です。
 - [生成AIシステムアーキテクト相談室](https://kenobix.github.io/Claude_practice/260630/)　システム指示付きのチャットです。利用にはGeminiのAPIキーが必要です。
 
@@ -100,8 +100,8 @@
 - [分散KV・Raftシミュレーター](https://kenobix.github.io/Claude_practice/261211/raft-kv/)　固定3ノードで選挙、複製、分断からの復旧を追えます。 [実行例](https://kenobix.github.io/Claude_practice/261211/raft-kv/#実行例)・[仕様](https://kenobix.github.io/Claude_practice/261211/raft-kv/spec.html)・[検証結果](https://kenobix.github.io/Claude_practice/261211/raft-kv/results.html)
 - [自作SQL実行器](https://kenobix.github.io/Claude_practice/261212/sql-executor/)　SELECTの解析から、結合や索引を使った実行までを追えます。 [実行例](https://kenobix.github.io/Claude_practice/261212/sql-executor/#実行例)・[仕様](https://kenobix.github.io/Claude_practice/261212/sql-executor/spec.html)・[検証結果](https://kenobix.github.io/Claude_practice/261212/sql-executor/results.html)
 - [自動微分の実行例](https://kenobix.github.io/Claude_practice/261206/)　スカラーとテンソルの逆伝播の例を確認できます。 [テンソルの検証結果](https://kenobix.github.io/Claude_practice/261206/tensor-results.html)
-- [MiniLM Labの再現手順](https://kenobix.github.io/Claude_practice/261202/)　合成データ、トークナイザー、学習から推論までの手順を読めます。
-- [KVエンジンの形式検証](https://kenobix.github.io/Claude_practice/261201/)　早期応答の反例と回帰試験への反映を読めます。
+- [MiniLM LabのCPU推論](https://kenobix.github.io/Claude_practice/261130/#minilm-labのcpu推論とkv-cache)　最終受入の記録と、CPUでのテキスト生成・KV Cache比較の手順を読めます。
+- [KVエンジンの形式検証と回帰試験](https://kenobix.github.io/Claude_practice/261130/#system-verification-labのgo回帰試験)　早期応答の反例を回帰試験に反映した手順と、最終受入の記録を読めます。
 - [検索エンジンの実行方法](https://kenobix.github.io/Claude_practice/261209/#実行方法)　転置索引とBM25による検索を手元で試す手順です。
 - [永続KVエンジンの解説](https://kenobix.github.io/Claude_practice/261118/)　ログの保存、索引の再構築、復旧の試し方を読めます。
 - [ストリーム処理エンジンの仕様](https://kenobix.github.io/Claude_practice/261208/)　イベント時刻で窓を確定する条件と、遅延・重複の扱いを説明しています。
@@ -146,7 +146,7 @@ CPU推論ランタイム、分散KV・Raft、自作SQL実行器の旧公開ペ�
 
 - [機械学習・深層学習の実装学習](260804/roadmap.md)（学習完了 · 260804）　環境構築から音声処理までの段階別実装と、手法ごとの再現手順を記録しました。
 - [ブロックチェーン実装実験](260702/work_log.md)（学習完了 · 260702）　ハッシュ連鎖と署名検証を自作し、スマートコントラクトでAIの応答結果のハッシュを照合しました。
-- [GPU Performance Lab](261204/p0.md)（後続工程は保留 · 261204）　GPU演算の実行時間と起動待ちを測り、モデル全体の実行時間への寄与を調べました。
+- [GPU Performance Lab](261204/README.md#第3期の総括)（後続工程は保留 · 261204）　GPU演算の実行時間と起動待ちを測り、モデル全体の実行時間への寄与を調べました。
 - [Token Efficiency Lab](261207/README.md#実務比較)（後続工程は保留 · 261207）　開発作業の観測トークンを集計し、品質条件をそろえて比較する手順を整えました。
 
 <!-- END PROJECT STUDIES -->
