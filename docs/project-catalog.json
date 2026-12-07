@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "reviewed_main_sha": "cbaa2d87b54dc69898a3c20900ebb621909003e6",
+  "reviewed_main_date": "2026-12-07",
   "pages_base_url": "https://kenobix.github.io/Claude_practice/",
   "categories": {
     "ai-ml": "AI・機械学習・LLM",
@@ -51,7 +52,8 @@
       "implementation": "261210/cpu-inference/runtime.py",
       "validation": "固定の合成入力で独立した参照計算と照合し、量子化による誤差とCPU上の実行時間を測定。",
       "evidence": "261210/cpu-inference/results.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Compared fixed synthetic inputs with an independent reference and measured quantization error and CPU execution time."
     },
     "minilm": {
       "date": "261202",
@@ -75,7 +77,8 @@
       "implementation": "261202/src/",
       "validation": "同じ方法で作った合成文の固定テストで評価し、CPUのFP32で有効な全位置の出力をKV Cacheの有無で照合。",
       "evidence": "261130/README.md#minilm-labのcpu推論とkv-cache",
-      "featured": true
+      "featured": true,
+      "validation_en": "Evaluated on a fixed test set from the same synthetic text generator and checked all valid output positions with and without the KV cache in CPU FP32."
     },
     "autodiff": {
       "date": "261206",
@@ -98,7 +101,8 @@
       "implementation": "261206/autodiff_lab/",
       "validation": "スカラーを手計算と中心差分で、テンソルをCPU版PyTorchで照合。",
       "evidence": "261206/tensor-results.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Checked scalars against hand calculations and central differences, and tensors against CPU PyTorch."
     },
     "ai-sandbox": {
       "date": "260701",
@@ -119,7 +123,8 @@
       "documentation": "260701/README.md",
       "implementation": "260701/simulate.py",
       "validation": "合成シナリオでの実行と可視化を確認。",
-      "evidence": "260701/work_log.md"
+      "evidence": "260701/work_log.md",
+      "validation_en": "Checked execution and visualization on synthetic scenarios."
     },
     "sql-executor": {
       "date": "261212",
@@ -142,7 +147,8 @@
       "implementation": "261212/sql-executor/mini_sql/",
       "validation": "固定入力で三値論理や結合の結果をSQLiteと照合し、索引の有無で実行時間を比較。",
       "evidence": "261212/sql-executor/results.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Checked three-valued logic and joins against SQLite on fixed inputs and compared execution times with and without indexes."
     },
     "search": {
       "date": "261209",
@@ -166,7 +172,8 @@
       "implementation": "261209/search_engine/",
       "validation": "固定の合成文書とクエリを使い、順位とスコアを手計算と独立した全件走査で照合。",
       "evidence": "261209/work_log.md#検証結果",
-      "featured": true
+      "featured": true,
+      "validation_en": "Checked ranks and scores for synthetic documents and fixed queries against hand calculations and an independent full scan."
     },
     "kv-engine": {
       "date": "261118",
@@ -189,7 +196,8 @@
       "implementation": "261118/kv-engine/",
       "validation": "プロセス強制終了とI/O障害を使い、同期後に成功を返した更新の復旧を検証。",
       "evidence": "261118/kv-engine/docs/mvp-acceptance.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Used forced process termination and I/O failures to check recovery of writes acknowledged after syncing."
     },
     "stream-processing": {
       "date": "261208",
@@ -211,7 +219,8 @@
       "documentation": "261208/README.md",
       "implementation": "261208/stream_engine/",
       "validation": "単一プロセスのメモリ内処理について、順不同・遅延・重複・容量上限を固定入力と変異試験で確認。",
-      "evidence": "261208/work_log.md#検証"
+      "evidence": "261208/work_log.md#検証",
+      "validation_en": "Used fixed inputs and mutation tests for out-of-order events, late arrivals, duplicates and capacity in a single in-memory process."
     },
     "local-rag": {
       "date": "260525",
@@ -236,7 +245,8 @@
       "documentation": "260525/README.md",
       "implementation": "260525/rag/",
       "validation": "Phase 2〜6では固定ベクトルや模擬回答で検索・出典・再起動を検証。",
-      "evidence": "https://github.com/kenobix/Claude_practice/pull/42"
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/42",
+      "validation_en": "Phases 2–6 used fixed vectors and mock answers to verify retrieval, citations and restart behavior."
     },
     "optimization": {
       "date": "261205",
@@ -258,7 +268,8 @@
       "documentation": "261205/README.md",
       "implementation": "261205/src/",
       "validation": "固定入力で探索法とCP-SATを比較し、実行可能解と最適性の判定を分けて確認。",
-      "evidence": "261205/docs/o4-results.md"
+      "evidence": "261205/docs/o4-results.md",
+      "validation_en": "Compared search methods and CP-SAT on fixed inputs, assessing feasibility and optimality separately."
     },
     "raft-kv": {
       "date": "261211",
@@ -282,7 +293,8 @@
       "implementation": "261211/raft-kv/raft.py",
       "validation": "分断と停止後の回復を決定的な入力で試し、TLCで有限の状態・故障モデルを検査。",
       "evidence": "261211/raft-kv/results.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Tested recovery after partitions and crashes on deterministic inputs, and checked a finite state and fault model with TLC."
     },
     "file-sync": {
       "date": "261128",
@@ -305,7 +317,8 @@
       "implementation": "261128/file-sync/",
       "validation": "同一マシン上の2クライアントと1ハブで、競合・削除・障害復旧を検証。",
       "evidence": "261128/file-sync/docs/acceptance.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Checked conflicts, deletion and recovery with two clients and one hub on the same machine."
     },
     "language-vm": {
       "date": "261126",
@@ -328,7 +341,8 @@
       "implementation": "261126/tiny_language/",
       "validation": "固定例と生成例で2つの実行経路を照合し、不正な命令列を拒否することを確認。",
       "evidence": "261126/docs/acceptance.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Compared both execution paths on fixed and generated examples and verified rejection of invalid instructions."
     },
     "system-verification": {
       "date": "261201",
@@ -351,7 +365,8 @@
       "implementation": "261201/spec/Durability.tla",
       "validation": "有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。",
       "evidence": "261130/README.md#system-verification-labのgo回帰試験",
-      "featured": true
+      "featured": true,
+      "validation_en": "Found a counterexample for early acknowledgment in a finite-state model and used it in a process-failure test of a pinned KV engine revision."
     },
     "pcap-analyzer": {
       "date": "261119",
@@ -373,7 +388,9 @@
       "documentation": "261119/README.md",
       "implementation": "261119/pcap_analyzer/src/",
       "validation": "合成入力と保存済みPCAPで欠測や容量上限を含む集計結果を検証。",
-      "evidence": "261119/pcap_analyzer/docs/mvp_acceptance.md"
+      "evidence": "261119/pcap_analyzer/docs/mvp_acceptance.md",
+      "validation_en": "Used synthetic inputs and saved PCAPs to verify summaries, including missing observations and capacity limits.",
+      "featured": true
     },
     "linux-permissions": {
       "date": "260510",
@@ -417,7 +434,8 @@
       "implementation": "261117/ci_runner/src/",
       "validation": "GitHubの実配送と停止後の復旧を別々に試し、失効した実行権を持つWorkerの結果が採用されないことを確認。",
       "evidence": "261117/ci_runner/docs/p5-validation.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Tested actual GitHub delivery and recovery after termination separately and verified rejection of results from a worker with an expired lease."
     },
     "bike-mlops": {
       "date": "261021",
@@ -441,7 +459,8 @@
       "implementation": "261021/src/bike_mlops/",
       "validation": "合成入力で運用経路を試験し、実データの候補は精度条件と配信判断を個別に評価。候補の配信は見送り。",
       "evidence": "261021/docs/evidence.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Checked operation paths on synthetic inputs. The real-data candidate was evaluated against accuracy and deployment criteria separately and was not deployed."
     },
     "skills-mcp": {
       "date": "260413",
@@ -463,7 +482,8 @@
       "documentation": "260413/work_log.md",
       "implementation": "260413/mcp_server/",
       "validation": "SDKクライアントで既存の呼び出しとの互換性とファイル参照の境界を確認。",
-      "evidence": "https://github.com/kenobix/Claude_practice/pull/43"
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/43",
+      "validation_en": "Used an SDK client to check compatibility with existing calls and file access boundaries."
     },
     "collaborative-editor": {
       "date": "261125",
@@ -487,7 +507,8 @@
       "implementation": "261125/app/",
       "validation": "切断後の再同期、権限の失効、SQLiteのバックアップと復元を確認。",
       "evidence": "261125/docs/acceptance.md",
-      "featured": true
+      "featured": true,
+      "validation_en": "Checked resynchronization after disconnects, permission revocation and SQLite backup and restore."
     },
     "dev-dashboard": {
       "date": "260406",
@@ -510,7 +531,8 @@
       "documentation": "260406/dashboard/README.md",
       "implementation": "260406/dashboard/",
       "validation": "日付の境界、検索条件の組み合わせ、旧データとの互換性を合成DBとブラウザで確認。",
-      "evidence": "https://github.com/kenobix/Claude_practice/pull/39"
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/39",
+      "validation_en": "Checked date boundaries, combined search filters and existing data compatibility with synthetic databases and a browser."
     },
     "flashcards": {
       "date": "260905",
@@ -533,7 +555,8 @@
       "documentation": "260905/README.md",
       "implementation": "260905/js/",
       "validation": "カードの絞り込みと並び順、既存の復習履歴との互換性を確認。",
-      "evidence": "https://github.com/kenobix/Claude_practice/pull/40"
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/40",
+      "validation_en": "Checked card filtering, ordering and compatibility with existing review history."
     },
     "api-chat": {
       "date": "260521",
@@ -555,7 +578,8 @@
       ],
       "documentation": "260521/README.md",
       "implementation": "260521/",
-      "validation": "開発時にGemini版のAPI応答を確認。OpenAI版の実API応答は記録上未確認。"
+      "validation": "開発時にGemini版のAPI応答を確認。OpenAI版の実API応答は記録上未確認。",
+      "validation_en": "Development records verify a Gemini API response. They do not verify an actual OpenAI API response."
     },
     "architect-chat": {
       "date": "260630",
@@ -576,7 +600,8 @@
       ],
       "documentation": "260630/work_log.md",
       "implementation": "260630/index.html",
-      "validation": "開発時にシステム指示を指定したAPI呼び出しと応答を確認。"
+      "validation": "開発時にシステム指示を指定したAPI呼び出しと応答を確認。",
+      "validation_en": "Development records confirm a call with system instructions and its response."
     },
     "design-system": {
       "date": "260502",
@@ -656,7 +681,8 @@
       ],
       "documentation": "260804/roadmap.md",
       "validation": "Stage 0〜14の実行を記録。",
-      "evidence": "260804/work_log.md"
+      "evidence": "260804/work_log.md",
+      "validation_en": "Documented execution of stages 0–14."
     },
     "blockchain-study": {
       "date": "260702",
@@ -699,7 +725,8 @@
       "documentation": "261204/README.md#第3期の総括",
       "implementation": "261204/tools/",
       "validation": "P0の予備計測を受入。P1〜P5は正式保留。",
-      "evidence": "https://github.com/kenobix/Claude_practice/pull/37"
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/37",
+      "validation_en": "Accepted the P0 preliminary measurement. Phases P1–P5 are formally on hold."
     },
     "token-efficiency": {
       "date": "261207",
@@ -721,7 +748,8 @@
       "documentation": "261207/README.md#実務比較",
       "implementation": "261207/measure.py",
       "validation": "基準計測と比較準備は受入済み。正式なA/B比較は保留。",
-      "evidence": "https://github.com/kenobix/Claude_practice/pull/34"
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/34",
+      "validation_en": "Baseline measurement and comparison setup were accepted. The formal A/B comparison is on hold."
     }
   },
   "pages": {
@@ -729,21 +757,26 @@
       "category": "entry",
       "title": "GitHub Pagesトップ",
       "path": "",
-      "description": "公開ページを探せます。"
+      "description": "プロジェクト、公開デモ、開発記録を探せます。",
+      "title_en": "GitHub Pages project index",
+      "description_en": "Browse the technical projects, public demos and development records."
     },
     "portfolio": {
       "category": "entry",
-      "title": "ポートフォリオ",
-      "path": "260502/kenshin/ui_kits/portfolio/",
-      "description": "デザインシステムを使ったポートフォリオです。",
-      "project": "design-system"
+      "title": "kenobix 技術ポートフォリオ",
+      "path": "260502/kenobix/ui_kits/portfolio/",
+      "description": "代表プロジェクトの設計、実装、検証結果を読めます。",
+      "title_en": "kenobix technical portfolio",
+      "description_en": "Read about the design, implementation and verification of selected projects."
     },
     "flashcards": {
       "category": "demo",
       "title": "忘却曲線フラッシュカード",
       "path": "260905/",
       "description": "ブラウザで復習と忘却曲線の表示を試せます。",
-      "project": "flashcards"
+      "project": "flashcards",
+      "title_en": "Spaced-repetition flashcards",
+      "description_en": "Review flashcards and view forgetting curves in the browser."
     },
     "ci-runner": {
       "category": "demo",
@@ -751,28 +784,36 @@
       "path": "261117/demo/",
       "description": "記録済みの例を使い、Worker停止からジョブの結果確定までを順に確認できます。",
       "project": "ci-runner",
-      "featured_label": "復旧デモ"
+      "featured_label": "復旧デモ",
+      "title_en": "CI Runner recovery demo",
+      "description_en": "Step through a recorded example from worker termination to final job result."
     },
     "api-chat-openai": {
       "category": "demo",
       "title": "OpenAIチャット",
       "path": "260521/",
       "description": "利用にはOpenAIのAPIキーが必要です。開発時の記録ではAPI応答は未確認です。",
-      "project": "api-chat"
+      "project": "api-chat",
+      "title_en": "OpenAI chat",
+      "description_en": "Requires an OpenAI API key. An API response was not verified in the development record."
     },
     "api-chat-gemini": {
       "category": "demo",
       "title": "Geminiチャット",
       "path": "260521/gemini.html",
       "description": "利用にはGeminiのAPIキーが必要です。",
-      "project": "api-chat"
+      "project": "api-chat",
+      "title_en": "Gemini chat",
+      "description_en": "Requires a Gemini API key."
     },
     "architect-chat": {
       "category": "demo",
       "title": "生成AIシステムアーキテクト相談室",
       "path": "260630/",
       "description": "システム指示付きのチャットです。利用にはGeminiのAPIキーが必要です。",
-      "project": "architect-chat"
+      "project": "architect-chat",
+      "title_en": "Generative AI architecture chat",
+      "description_en": "Chat with system instructions. Requires a Gemini API key."
     },
     "collaborative-editor": {
       "category": "technical",
@@ -783,18 +824,23 @@
       "links": [
         {
           "title": "共同編集の動画",
-          "path": "261125/demo/collaboration.mp4"
+          "path": "261125/demo/collaboration.mp4",
+          "title_en": "Collaboration video"
         },
         {
           "title": "再起動の動画",
-          "path": "261125/demo/restart.mp4"
+          "path": "261125/demo/restart.mp4",
+          "title_en": "Restart video"
         },
         {
           "title": "計測結果",
-          "path": "261125/docs/experiments.html"
+          "path": "261125/docs/experiments.html",
+          "title_en": "Measurements"
         }
       ],
-      "featured_label": "紹介・動画"
+      "featured_label": "紹介・動画",
+      "title_en": "Real-time collaborative editor",
+      "description_en": "See reconnection and restart demos and measurements. To use the editor, start a local server."
     },
     "file-sync": {
       "category": "technical",
@@ -805,10 +851,13 @@
       "links": [
         {
           "title": "デモ動画",
-          "path": "261128/demo/file-sync.mp4"
+          "path": "261128/demo/file-sync.mp4",
+          "title_en": "Demo video"
         }
       ],
-      "featured_label": "紹介・動画"
+      "featured_label": "紹介・動画",
+      "title_en": "File sync overview",
+      "description_en": "Watch conflict handling and recovery in the demo video. Run the sync tool locally."
     },
     "cpu-inference": {
       "category": "technical",
@@ -819,18 +868,23 @@
       "links": [
         {
           "title": "実行例",
-          "path": "261210/cpu-inference/#実行例"
+          "path": "261210/cpu-inference/#実行例",
+          "title_en": "Run examples"
         },
         {
           "title": "仕様",
-          "path": "261210/cpu-inference/spec.html"
+          "path": "261210/cpu-inference/spec.html",
+          "title_en": "Specification"
         },
         {
           "title": "検証結果",
-          "path": "261210/cpu-inference/results.html"
+          "path": "261210/cpu-inference/results.html",
+          "title_en": "Verification results"
         }
       ],
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "CPU Inference Runtime",
+      "description_en": "Read about operator ordering, buffer reuse and how int8 weights are handled."
     },
     "raft-kv": {
       "category": "technical",
@@ -841,18 +895,23 @@
       "links": [
         {
           "title": "実行例",
-          "path": "261211/raft-kv/#実行例"
+          "path": "261211/raft-kv/#実行例",
+          "title_en": "Run examples"
         },
         {
           "title": "仕様",
-          "path": "261211/raft-kv/spec.html"
+          "path": "261211/raft-kv/spec.html",
+          "title_en": "Specification"
         },
         {
           "title": "検証結果",
-          "path": "261211/raft-kv/results.html"
+          "path": "261211/raft-kv/results.html",
+          "title_en": "Verification results"
         }
       ],
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "Distributed KV and Raft simulator",
+      "description_en": "Follow elections, replication and partition recovery in a fixed three-node cluster."
     },
     "sql-executor": {
       "category": "technical",
@@ -863,18 +922,23 @@
       "links": [
         {
           "title": "実行例",
-          "path": "261212/sql-executor/#実行例"
+          "path": "261212/sql-executor/#実行例",
+          "title_en": "Run examples"
         },
         {
           "title": "仕様",
-          "path": "261212/sql-executor/spec.html"
+          "path": "261212/sql-executor/spec.html",
+          "title_en": "Specification"
         },
         {
           "title": "検証結果",
-          "path": "261212/sql-executor/results.html"
+          "path": "261212/sql-executor/results.html",
+          "title_en": "Verification results"
         }
       ],
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "SQL Executor",
+      "description_en": "Follow SELECT statements from parsing to join and index execution."
     },
     "autodiff": {
       "category": "technical",
@@ -885,10 +949,13 @@
       "links": [
         {
           "title": "テンソルの検証結果",
-          "path": "261206/tensor-results.html"
+          "path": "261206/tensor-results.html",
+          "title_en": "Tensor verification results"
         }
       ],
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "Automatic differentiation examples",
+      "description_en": "See backward-pass examples for scalars and tensors."
     },
     "minilm": {
       "category": "technical",
@@ -896,7 +963,9 @@
       "path": "261130/#minilm-labのcpu推論とkv-cache",
       "description": "最終受入の記録と、CPUでのテキスト生成・KV Cache比較の手順を読めます。",
       "project": "minilm",
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "MiniLM Lab CPU inference",
+      "description_en": "Read the final acceptance record and the steps for CPU text generation and KV-cache comparison."
     },
     "system-verification": {
       "category": "technical",
@@ -904,7 +973,9 @@
       "path": "261130/#system-verification-labのgo回帰試験",
       "description": "早期応答の反例を回帰試験に反映した手順と、最終受入の記録を読めます。",
       "project": "system-verification",
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "KV engine model checking and regression tests",
+      "description_en": "See how a counterexample for early acknowledgment became a regression test and read the final acceptance record."
     },
     "search": {
       "category": "technical",
@@ -912,7 +983,9 @@
       "path": "261209/#実行方法",
       "description": "転置索引とBM25による検索を手元で試す手順です。",
       "project": "search",
-      "featured_label": "公開手順"
+      "featured_label": "公開手順",
+      "title_en": "Search engine run instructions",
+      "description_en": "Try an inverted index and BM25 search locally."
     },
     "kv-engine": {
       "category": "technical",
@@ -920,21 +993,27 @@
       "path": "261118/",
       "description": "ログの保存、索引の再構築、復旧の試し方を読めます。",
       "project": "kv-engine",
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "Persistent KV engine overview",
+      "description_en": "Read about log persistence, index reconstruction and recovery exercises."
     },
     "stream-processing": {
       "category": "technical",
       "title": "ストリーム処理エンジンの仕様",
       "path": "261208/",
       "description": "イベント時刻で窓を確定する条件と、遅延・重複の扱いを説明しています。",
-      "project": "stream-processing"
+      "project": "stream-processing",
+      "title_en": "Stream processing engine specification",
+      "description_en": "Read how event time closes windows and how late or duplicate events are handled."
     },
     "pcap-analyzer": {
       "category": "technical",
       "title": "PCAP Analyzerの解説",
       "path": "261119/",
       "description": "保存済みパケットからフローとDNSを集計する手順です。",
-      "project": "pcap-analyzer"
+      "project": "pcap-analyzer",
+      "title_en": "PCAP Analyzer overview",
+      "description_en": "Read how to summarize flows and DNS from saved packet captures."
     },
     "language-vm": {
       "category": "technical",
@@ -942,7 +1021,9 @@
       "path": "261126/",
       "description": "構文木の評価とバイトコード実行を比較する手順です。",
       "project": "language-vm",
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "Programming language and VM overview",
+      "description_en": "Compare evaluation of a syntax tree with bytecode execution."
     },
     "bike-mlops": {
       "category": "technical",
@@ -950,75 +1031,97 @@
       "path": "261021/",
       "description": "学習、配信の判断、監視の構成を読めます。",
       "project": "bike-mlops",
-      "featured_label": "公開解説"
+      "featured_label": "公開解説",
+      "title_en": "Demand forecasting MLOps overview",
+      "description_en": "Read how training, deployment decisions and monitoring fit together."
     },
     "local-rag": {
       "category": "technical",
       "title": "ローカルRAGの再現手順",
       "path": "260525/",
       "description": "検索と出典表示を手元で試す手順です。",
-      "project": "local-rag"
+      "project": "local-rag",
+      "title_en": "Local RAG reproduction guide",
+      "description_en": "Try search and source attribution locally."
     },
     "optimization": {
       "category": "technical",
       "title": "勤務シフト最適化の検証結果",
       "path": "261205/docs/o4-results.html",
       "description": "合成シフトの固定入力で探索法とCP-SATの結果を比較しています。",
-      "project": "optimization"
+      "project": "optimization",
+      "title_en": "Shift scheduling optimization results",
+      "description_en": "Compare the search methods and CP-SAT on a fixed synthetic schedule."
     },
     "dev-dashboard": {
       "category": "technical",
       "title": "開発管理ダッシュボードの解説",
       "path": "260406/dashboard/",
       "description": "構成、起動方法、レポートの仕様を確認できます。",
-      "project": "dev-dashboard"
+      "project": "dev-dashboard",
+      "title_en": "Development dashboard overview",
+      "description_en": "Read about the application structure, startup steps and report specifications."
     },
     "glossary": {
       "category": "technical",
       "title": "初学者向け技術用語集",
       "path": "docs/engineering/glossary.html",
-      "description": "分野ごとの用語と、このリポジトリでの適用例を引けます。"
+      "description": "分野ごとの用語と、このリポジトリでの適用例を引けます。",
+      "title_en": "Technical glossary",
+      "description_en": "Look up terms by domain and see where they are used in this repository."
     },
     "phase4-audit": {
       "category": "technical",
       "title": "第4期プロダクトの品質監査",
       "path": "docs/phase4-quality-audit.html",
-      "description": "自動微分、CPU推論、Raft、SQLの再現・回帰試験をまとめています。"
+      "description": "自動微分、CPU推論、Raft、SQLの再現・回帰試験をまとめています。",
+      "title_en": "Phase 4 project quality audit",
+      "description_en": "Review reproduction and regression checks for autodiff, CPU inference, Raft and SQL."
     },
     "linux-permissions": {
       "category": "tutorial",
       "title": "Linux権限ラボ",
       "path": "260510/01_linux_permissions/",
       "description": "模擬端末で権限とプロセス分離を体験できます。",
-      "project": "linux-permissions"
+      "project": "linux-permissions",
+      "title_en": "Linux permissions lab",
+      "description_en": "Practice permissions and process isolation in a simulated terminal."
     },
     "intro-animation": {
       "category": "design",
-      "title": "紹介アニメーション",
+      "title": "紹介アニメーションのデザイン見本",
       "path": "260502/kenshin/intro/",
-      "description": "デザインシステムを使ったブラウザ再生用の紹介映像です。",
-      "project": "design-system"
+      "description": "架空の職歴と案件を使った、ブラウザ再生用のデザイン見本です。",
+      "project": "design-system",
+      "title_en": "Introduction animation sample",
+      "description_en": "A browser animation sample using fictional career history and projects."
     },
     "proposal-deck": {
       "category": "design",
       "title": "提案デッキ",
       "path": "260502/kenshin/ui_kits/deck/",
-      "description": "複数枚の提案資料のデザイン例です。",
-      "project": "design-system"
+      "description": "複数枚の提案資料のデザイン見本です。連絡先はサンプルです。",
+      "project": "design-system",
+      "title_en": "Proposal deck",
+      "description_en": "A multi-slide proposal design sample with placeholder contact details."
     },
     "one-pager": {
       "category": "design",
       "title": "ワンページャー",
       "path": "260502/kenshin/ui_kits/onepager/",
-      "description": "1枚にまとめた提案資料のデザイン例です。",
-      "project": "design-system"
+      "description": "架空の実績とサンプルの連絡先を使った、1枚の提案資料のデザイン見本です。",
+      "project": "design-system",
+      "title_en": "One-pager",
+      "description_en": "A one-page proposal design sample with fictional accomplishments and placeholder contact details."
     },
     "remotion-video": {
       "category": "design",
       "title": "Remotionで作った紹介動画",
       "path": "260402/out/ClaudeCodeVideo.mp4",
       "description": "Reactで組み立て、書き出したMP4です。",
-      "project": "remotion-video"
+      "project": "remotion-video",
+      "title_en": "Introduction video built with Remotion",
+      "description_en": "An MP4 built with React and exported from Remotion."
     }
   }
 }

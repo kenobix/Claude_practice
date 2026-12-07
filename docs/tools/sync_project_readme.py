@@ -1,6 +1,7 @@
 """Regenerate the project and Pages listings in the repository README."""
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -30,6 +31,9 @@ def validate_catalog(catalog):
         raise ValueError("Unsupported catalog schema version")
     if not re.fullmatch(r"[0-9a-f]{40}", catalog["reviewed_main_sha"]):
         raise ValueError("reviewed_main_sha must be a full Git SHA")
+    reviewed_date = catalog["reviewed_main_date"]
+    if datetime.date.fromisoformat(reviewed_date).isoformat() != reviewed_date:
+        raise ValueError("reviewed_main_date must be in YYYY-MM-DD format")
     if base.scheme != "https" or not base.netloc or not base.path.endswith("/") or base.query or base.fragment:
         raise ValueError("pages_base_url must be an HTTPS directory URL")
 
@@ -42,6 +46,8 @@ def validate_catalog(catalog):
         for field in ("name", "summary"):
             if not all(project[field][language].strip() for language in ("ja", "en")):
                 raise ValueError(f"{key}: {field} must contain Japanese and English text")
+        if bool(project.get("validation")) != bool(project.get("validation_en", "").strip()):
+            raise ValueError(f"{key}: validation must contain Japanese and English text")
         if project.get("featured") and not all(project.get(field) for field in ("implementation", "validation", "evidence")):
             raise ValueError(f"{key}: a featured project needs implementation, validation and evidence")
         for field in ("documentation", "implementation", "evidence"):
@@ -61,7 +67,11 @@ def validate_catalog(catalog):
             raise ValueError(f"{key}: unknown page category or project")
         if "featured_label" in page and not projects.get(page.get("project"), {}).get("featured"):
             raise ValueError(f"{key}: featured_label requires a featured project")
+        if not all(page[field].strip() for field in ("description", "description_en")):
+            raise ValueError(f"{key}: descriptions must contain Japanese and English text")
         for item in (page, *page.get("links", [])):
+            if not all(item[field].strip() for field in ("title", "title_en")):
+                raise ValueError(f"{key}: link titles must contain Japanese and English text")
             path = item["path"]
             url = urlsplit(path)
             if url.scheme or url.netloc or path.startswith("/") or ".." in Path(url.path).parts:
