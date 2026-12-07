@@ -2,6 +2,8 @@
 
 ## ポートフォリオWebサイト（`ui_kits/portfolio/`）
 
+旧URLは[kenobix 技術ポートフォリオ](https://kenobix.github.io/Claude_practice/260502/kenobix/ui_kits/portfolio/)へ移動します。以下は旧UIキットの記録です。[旧実装のソース](https://github.com/kenobix/Claude_practice/tree/7d5430e18ceafd327648a99e7a26796686742bc3/260502/kenshin/ui_kits/portfolio)
+
 Kenshin向けのフルページReactポートフォリオサイト。セクション間のスムーススクロールナビゲーションを備えたインタラクティブなクリックスルー。
 
 ### コンポーネント

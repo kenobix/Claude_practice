@@ -20,6 +20,7 @@
 | ファイル同期ソフト | 単一ハブを介して作成・更新・削除を同期し、同時編集の競合と再送を扱います。<br>同一マシン上の2クライアントと1ハブで、競合・削除・障害復旧を検証。 | [実装](261128/file-sync/)・[技術資料](261128/README.md)・[検証記録](261128/file-sync/docs/acceptance.md)・[紹介・動画](https://kenobix.github.io/Claude_practice/261128/) |
 | 自作言語とVM | 整数と真偽値を扱う言語を解析し、構文木の評価とスタックVMの両方で実行します。<br>固定例と生成例で2つの実行経路を照合し、不正な命令列を拒否することを確認。 | [実装](261126/tiny_language/)・[技術資料](261126/README.md)・[検証記録](261126/docs/acceptance.md)・[公開解説](https://kenobix.github.io/Claude_practice/261126/) |
 | System Verification Lab | 単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。<br>有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。 | [実装](261201/spec/Durability.tla)・[技術資料](261201/docs/mapping.md)・[検証記録](261130/README.md#system-verification-labのgo回帰試験)・[公開解説](https://kenobix.github.io/Claude_practice/261130/#system-verification-labのgo回帰試験) |
+| PCAP Analyzer | 保存済みPCAPから双方向フローやDNSの問い合わせ・応答を集計し、表やJSONで出力します。<br>合成入力と保存済みPCAPで欠測や容量上限を含む集計結果を検証。 | [実装](261119/pcap_analyzer/src/)・[技術資料](261119/README.md)・[検証記録](261119/pcap_analyzer/docs/mvp_acceptance.md) |
 | CI Runner | GitHub Webhookでジョブを受け付け、固定の試験用コードをDockerで実行します。停止したWorkerのジョブは引き継げます。<br>GitHubの実配送と停止後の復旧を別々に試し、失効した実行権を持つWorkerの結果が採用されないことを確認。 | [実装](261117/ci_runner/src/)・[技術資料](261117/README.md)・[検証記録](261117/ci_runner/docs/p5-validation.md)・[復旧デモ](https://kenobix.github.io/Claude_practice/261117/demo/) |
 | 自転車需要予測のMLOps基盤 | 時系列で学習・評価を分け、モデルの登録、版固定の予測、承認付き切り替え、遅延ラベルの監視を実装しました。<br>合成入力で運用経路を試験し、実データの候補は精度条件と配信判断を個別に評価。候補の配信は見送り。 | [実装](261021/src/bike_mlops/)・[技術資料](261021/docs/README.md)・[検証記録](261021/docs/evidence.md)・[公開解説](https://kenobix.github.io/Claude_practice/261021/) |
 | リアルタイム共同編集アプリ | テキストの共同編集、切断中の端末内保存、再接続後の変更の合流を実装しました。<br>切断後の再同期、権限の失効、SQLiteのバックアップと復元を確認。 | [実装](261125/app/)・[技術資料](261125/README.md)・[検証記録](261125/docs/acceptance.md)・[紹介・動画](https://kenobix.github.io/Claude_practice/261125/) |
@@ -81,8 +82,8 @@
 
 ### サイト入口
 
-- [GitHub Pagesトップ](https://kenobix.github.io/Claude_practice/)　公開ページを探せます。
-- [ポートフォリオ](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/portfolio/)　デザインシステムを使ったポートフォリオです。
+- [GitHub Pagesトップ](https://kenobix.github.io/Claude_practice/)　プロジェクト、公開デモ、開発記録を探せます。
+- [kenobix 技術ポートフォリオ](https://kenobix.github.io/Claude_practice/260502/kenobix/ui_kits/portfolio/)　代表プロジェクトの設計、実装、検証結果を読めます。
 
 ### 動作する製品・デモ
 
@@ -126,6 +127,8 @@
 - [Remotionで作った紹介動画](https://kenobix.github.io/Claude_practice/260402/out/ClaudeCodeVideo.mp4)　Reactで組み立て、書き出したMP4です。
 
 <!-- END PROJECT CATALOG -->
+
+ポートフォリオの旧URLは新しいサイトへ案内します。[刷新の記録](261207/pages-portfolio/README.md)
 
 CPU推論ランタイム、分散KV・Raft、自作SQL実行器の旧公開ページは、現行の概要・仕様・検証結果へ案内します。旧ソースや固定データへの直リンクは現行のパスに更新してください。[移行前のツリー](https://github.com/kenobix/Claude_practice/tree/564b999fb1a3b9baa541d764480edb11e18a594b/261206)
 

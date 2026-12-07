@@ -1,6 +1,6 @@
 # 公開プロジェクトカタログの更新
 
-[公開カタログ](project-catalog.json)に、公開できるプロジェクトの概要、実装・資料の場所、GitHub Pagesの公開先を記録します。ルートREADMEの一覧を生成する元データです。GitHub Pagesトップとポートフォリオでも、同じJSONを参照できます。
+[公開カタログ](project-catalog.json)に、公開できるプロジェクトの概要、実装・資料の場所、GitHub Pagesの公開先を記録します。ルートREADMEの一覧を生成し、GitHub Pagesトップと技術ポートフォリオも同じJSONを読みます。
 
 ## 更新手順
 
@@ -18,8 +18,16 @@ python3 docs/tools/sync_project_readme.py --check
 ## 項目
 
 - `projects` と `pages` のキーは安定したIDです。 `pages.*.project` に対応するプロジェクトIDを指定できます。 `featured` を付けたプロジェクトは主要一覧に掲載します。この一覧から直接案内する公開ページには `featured_label` を付けます。
-- プロジェクトの `name` と `summary` は日英の組です。 `date` は日付ディレクトリのIDです。状態は `statuses` のキーで指定します。`learning` 分野はREADMEの折りたたみ欄に掲載します。
+- プロジェクトの `name` と `summary` は日英の組です。`validation` がある場合は `validation_en` も書きます。`date` は日付ディレクトリのIDです。状態は `statuses` のキーで指定します。`learning` 分野はREADMEの折りたたみ欄に掲載します。
 - `implementation` と `documentation` はリポジトリルートからの相対パスです。 `evidence` には同じ形式か、公開された受入PRなどのHTTPS URLを使います。
-- `pages.*.path` と `pages.*.links[].path` は `pages_base_url` からの相対パスです。ブラウザで動くアプリ、動画や資料、ローカルで動かすための解説は、リンク先で利用できる内容に応じて記述します。
+- `pages.*.path` と `pages.*.links[].path` は `pages_base_url` からの相対パスです。動くアプリ、動画や資料、手元での実行手順を区別して、リンク先でできることを `description` と `description_en` に書きます。見出しと関連リンク名は `title` と `title_en` に書きます。
 - `reviewed_main_sha` はカタログ全体を棚卸しした基準mainの完全SHAです。全体を再確認したときに更新します。各検証の対象版と条件はリンク先の記録で確認してください。
 - 契約情報、資格試験、個人的な目的、非公開ログはカタログの対象外です。環境構築や運用の過去ログはリンクをルートREADMEの折りたたみ欄で管理します。
+
+## 集計
+
+サイトはプロジェクトIDごとに1件を主分野1つに数えます。`learning` 分野は保留中の案件を含めて別枠に表示します。公開デモ・資料の件数は `pages` のIDで数え、`entry` と付随リンクを除きます。棚卸しの基準SHAは `reviewed_main_sha` です。
+
+## サイト表示の更新
+
+通常のプロジェクト追加ではカタログを更新し、READMEを再生成します。代表事例の設計、処理フロー、実測値と出典を変える場合は [cases.mjs](../assets/portfolio/cases.mjs) を更新します。分類や共通文言の英訳を追加する場合は [labels.mjs](../assets/portfolio/labels.mjs) を更新します。既存の分類と技術を使うプロジェクトでは表示コードの更新は不要です。[デザイン方針と再現手順](../261207/pages-portfolio/README.md)

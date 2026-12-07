@@ -181,6 +181,9 @@
 ## UIキット
 
 ### ポートフォリオWebサイト（`ui_kits/portfolio/index.html`）
+
+現在の[kenobix 技術ポートフォリオ](https://kenobix.github.io/Claude_practice/260502/kenobix/ui_kits/portfolio/)へ旧URLから移動できます。以下は旧UIキットの記録です。[旧実装のソース](https://github.com/kenobix/Claude_practice/tree/7d5430e18ceafd327648a99e7a26796686742bc3/260502/kenshin/ui_kits/portfolio)
+
 インタラクティブなReactポートフォリオ。セクション：ヒーロー、サービス（6カード）、プロジェクト（タブ式ケーススタディ）、アバウト、コンタクトフォーム。アクティブセクション追跡付きスムーススクロールナビ。
 **コンポーネント：** `Nav.jsx`、`Hero.jsx`、`Services.jsx`、`Projects.jsx`、`About.jsx`、`Contact.jsx`、`App.jsx`
 

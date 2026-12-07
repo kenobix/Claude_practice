@@ -42,6 +42,8 @@ def validate_catalog(catalog):
         for field in ("name", "summary"):
             if not all(project[field][language].strip() for language in ("ja", "en")):
                 raise ValueError(f"{key}: {field} must contain Japanese and English text")
+        if bool(project.get("validation")) != bool(project.get("validation_en", "").strip()):
+            raise ValueError(f"{key}: validation must contain Japanese and English text")
         if project.get("featured") and not all(project.get(field) for field in ("implementation", "validation", "evidence")):
             raise ValueError(f"{key}: a featured project needs implementation, validation and evidence")
         for field in ("documentation", "implementation", "evidence"):
@@ -61,7 +63,11 @@ def validate_catalog(catalog):
             raise ValueError(f"{key}: unknown page category or project")
         if "featured_label" in page and not projects.get(page.get("project"), {}).get("featured"):
             raise ValueError(f"{key}: featured_label requires a featured project")
+        if not all(page[field].strip() for field in ("description", "description_en")):
+            raise ValueError(f"{key}: descriptions must contain Japanese and English text")
         for item in (page, *page.get("links", [])):
+            if not all(item[field].strip() for field in ("title", "title_en")):
+                raise ValueError(f"{key}: link titles must contain Japanese and English text")
             path = item["path"]
             url = urlsplit(path)
             if url.scheme or url.netloc or path.startswith("/") or ".." in Path(url.path).parts:
