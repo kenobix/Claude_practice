@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kenshin — Consulting One-Pager</title>
+<title>Kenshin — One-Pager Design Sample</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
@@ -27,6 +27,14 @@
     overflow: hidden;
     box-shadow: 0 8px 40px rgba(0,0,0,0.5);
   }
+
+  .sample-notice {
+    padding: 10px 24px;
+    border-bottom: 1px solid #2A2A38;
+    font-size: 14px;
+    text-align: center;
+  }
+  .sample-notice span { display: inline-block; }
 
   /* ── Header band ─────────────────────────────── */
   .page-header {
@@ -209,6 +217,11 @@
 <body>
 <div class="page">
 
+  <p class="sample-notice">
+    Design sample. Career history, accomplishments and contact details are fictional.
+    <span lang="ja">デザイン見本です。職歴・実績・連絡先は架空です。</span>
+  </p>
+
   <!-- Header -->
   <div class="page-header">
     <div class="header-inner">
@@ -227,8 +240,8 @@
         </h1>
       </div>
       <div class="header-contact">
-        <div class="contact-item"><i data-lucide="mail"></i> hello@kenshin.dev</div>
-        <div class="contact-item"><i data-lucide="globe"></i> kenshin.dev</div>
+        <div class="contact-item"><i data-lucide="mail"></i> hello@example.com</div>
+        <div class="contact-item"><i data-lucide="globe"></i> example.com</div>
         <div class="contact-item"><i data-lucide="map-pin"></i> Tokyo / Remote</div>
         <div class="contact-item"><i data-lucide="calendar"></i> Available from June 2026</div>
       </div>
@@ -299,7 +312,7 @@
 
       <!-- Stats -->
       <div>
-        <div class="section-title">Track record</div>
+        <div class="section-title">Fictional track record</div>
         <div class="stats-grid">
           <div class="stat-box">
             <div class="stat-num">12<span style="font-size:16px;color:#5A5A72;">yr</span></div>
@@ -361,11 +374,11 @@
 
   <!-- Footer -->
   <div class="page-footer">
-    <span class="footer-note">Kenshin · IT Engineer &amp; Business Consultant · kenshin.dev · 2026</span>
-    <a href="mailto:hello@kenshin.dev" class="footer-cta">
-      Get in touch
+    <span class="footer-note">Kenshin · IT Engineer &amp; Business Consultant · Design sample</span>
+    <span class="footer-cta">
+      Sample contact button
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-    </a>
+    </span>
   </div>
 
 </div>

@@ -122,7 +122,7 @@
 ### デザイン実験・その他
 
 - [紹介アニメーションのデザイン見本](https://kenobix.github.io/Claude_practice/260502/kenshin/intro/)　架空の職歴と案件を使った、ブラウザ再生用のデザイン見本です。
-- [提案デッキ](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/deck/)　複数枚の提案資料のデザイン見本です。連絡先はサンプルです。
+- [提案デッキ](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/deck/)　架空の顧客と提案内容を使った、複数枚の提案資料のデザイン見本です。
 - [ワンページャー](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/onepager/)　架空の実績とサンプルの連絡先を使った、1枚の提案資料のデザイン見本です。
 - [Remotionで作った紹介動画](https://kenobix.github.io/Claude_practice/260402/out/ClaudeCodeVideo.mp4)　Reactで組み立て、書き出したMP4です。
 

@@ -1100,10 +1100,10 @@
       "category": "design",
       "title": "提案デッキ",
       "path": "260502/kenshin/ui_kits/deck/",
-      "description": "複数枚の提案資料のデザイン見本です。連絡先はサンプルです。",
+      "description": "架空の顧客と提案内容を使った、複数枚の提案資料のデザイン見本です。",
       "project": "design-system",
       "title_en": "Proposal deck",
-      "description_en": "A multi-slide proposal design sample with placeholder contact details."
+      "description_en": "A multi-slide proposal design sample using a fictional client and proposal."
     },
     "one-pager": {
       "category": "design",

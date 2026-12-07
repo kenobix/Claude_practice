@@ -1,0 +1,16 @@
+.design-sample {
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: 6px 12px;
+  background: #16161f;
+  color: #f0eef8;
+  font: 14px/1.4 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.design-sample span {
+  display: inline-block;
+}
