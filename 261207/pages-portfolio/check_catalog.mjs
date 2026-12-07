@@ -6,6 +6,10 @@ import { categoriesEn, pageCategoriesEn, statusesEn } from '../../assets/portfol
 const catalog = JSON.parse(await readFile(new URL('../../docs/project-catalog.json', import.meta.url), 'utf8'));
 const projectIds = new Set([...Object.keys(cases), ...milestones.flatMap(({ projects }) => projects)]);
 
+// The Pages home and portfolio show these cases before rendering the catalog.
+assert.ok(cases.minilm?.measurement, 'The Pages home requires the MiniLM measurement');
+assert.ok(cases['kv-engine'], 'The portfolio requires the Database Engine case');
+
 for (const id of projectIds) {
   assert.ok(Object.hasOwn(catalog.projects, id), `Missing project used by the portfolio: ${id}`);
 }

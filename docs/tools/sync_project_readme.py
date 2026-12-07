@@ -11,7 +11,11 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PAGES_BASE = "https://kenobix.github.io/Claude_practice/"
 DATED_DIRECTORY = re.compile(r"[0-9]{6}")
-FENCED_BLOCK = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.MULTILINE | re.DOTALL)
+FENCED_BLOCK = re.compile(
+    r"^ {0,3}(?P<fence>(?P<marker>`|~)(?P=marker){2,})[^\n]*\n"
+    r".*?(?:^ {0,3}(?P=fence)(?P=marker)*[ \t]*$|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 def unique_keys(pairs):
