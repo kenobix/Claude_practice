@@ -1,0 +1,1024 @@
+{
+  "schema_version": 1,
+  "reviewed_main_sha": "cbaa2d87b54dc69898a3c20900ebb621909003e6",
+  "pages_base_url": "https://kenobix.github.io/Claude_practice/",
+  "categories": {
+    "ai-ml": "AI・機械学習・LLM",
+    "data": "データベース・情報検索・データ処理",
+    "distributed": "分散システム・並列処理",
+    "systems": "ソフトウェア基盤・言語処理系",
+    "network": "ネットワーク・セキュリティ",
+    "dev-tools": "CI/CD・MLOps・開発ツール",
+    "web": "Webアプリ・UI・デザイン",
+    "learning": "学習・技術調査",
+    "media": "ゲーム・映像制作"
+  },
+  "statuses": {
+    "accepted": "受入済み",
+    "implemented": "実装済み",
+    "prototype": "試作",
+    "study-complete": "学習完了",
+    "on-hold": "後続工程は保留",
+    "accepted-update": "機能追加を受入"
+  },
+  "page_categories": {
+    "entry": "サイト入口",
+    "demo": "動作する製品・デモ",
+    "technical": "技術解説・検証結果",
+    "tutorial": "インタラクティブ教材",
+    "design": "デザイン実験・その他"
+  },
+  "projects": {
+    "cpu-inference": {
+      "date": "261210",
+      "category": "ai-ml",
+      "status": "accepted",
+      "name": {
+        "ja": "CPU推論ランタイム",
+        "en": "CPU Inference Runtime"
+      },
+      "summary": {
+        "ja": "固定形状の多層パーセプトロンを実行し、中間バッファーを再利用します。int8の重みにも対応します。",
+        "en": "Runs fixed-shape multilayer perceptrons with reusable intermediate buffers and optional int8 weights."
+      },
+      "technologies": [
+        "Python",
+        "NumPy",
+        "CPU",
+        "int8"
+      ],
+      "documentation": "261210/cpu-inference/README.md",
+      "implementation": "261210/cpu-inference/runtime.py",
+      "validation": "固定の合成入力で独立した参照計算と照合し、量子化による誤差とCPU上の実行時間を測定。",
+      "evidence": "261210/cpu-inference/results.md",
+      "featured": true
+    },
+    "minilm": {
+      "date": "261202",
+      "category": "ai-ml",
+      "status": "accepted",
+      "name": {
+        "ja": "MiniLM Lab",
+        "en": "MiniLM Lab"
+      },
+      "summary": {
+        "ja": "合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。",
+        "en": "Implements synthetic-text splitting, tokenization, training and resumption, and generation for a small language model."
+      },
+      "technologies": [
+        "Python",
+        "PyTorch",
+        "Byte-level BPE",
+        "KV Cache"
+      ],
+      "documentation": "261202/README.md",
+      "implementation": "261202/src/",
+      "validation": "同じ方法で作った合成文の固定テストで評価し、CPUのFP32で有効な全位置の出力をKV Cacheの有無で照合。",
+      "evidence": "261130/README.md#minilm-labのcpu推論とkv-cache",
+      "featured": true
+    },
+    "autodiff": {
+      "date": "261206",
+      "category": "ai-ml",
+      "status": "accepted",
+      "name": {
+        "ja": "自動微分エンジン",
+        "en": "Automatic Differentiation Lab"
+      },
+      "summary": {
+        "ja": "スカラーとランク0〜2のテンソルを対象に、計算グラフを逆向きにたどって一次微分を求めます。",
+        "en": "Computes first derivatives by reverse traversal of scalar and rank-0–2 tensor computation graphs."
+      },
+      "technologies": [
+        "Python",
+        "逆モード自動微分",
+        "CPU PyTorch"
+      ],
+      "documentation": "261206/README.md",
+      "implementation": "261206/autodiff_lab/",
+      "validation": "スカラーを手計算と中心差分で、テンソルをCPU版PyTorchで照合。",
+      "evidence": "261206/tensor-results.md",
+      "featured": true
+    },
+    "ai-sandbox": {
+      "date": "260701",
+      "category": "ai-ml",
+      "status": "prototype",
+      "name": {
+        "ja": "AI箱庭シミュレーション",
+        "en": "AI Sandbox Simulation"
+      },
+      "summary": {
+        "ja": "複数の生成エージェントの行動をターン制で進め、合成シナリオの購買行動を集計・比較します。",
+        "en": "Runs a turn-based generative-agent simulation and compares purchasing behavior across synthetic scenarios."
+      },
+      "technologies": [
+        "Python",
+        "Gemini API"
+      ],
+      "documentation": "260701/README.md",
+      "implementation": "260701/simulate.py",
+      "validation": "合成シナリオでの実行と可視化を確認。",
+      "evidence": "260701/work_log.md"
+    },
+    "sql-executor": {
+      "date": "261212",
+      "category": "data",
+      "status": "accepted",
+      "name": {
+        "ja": "自作SQL実行器",
+        "en": "SQL Executor"
+      },
+      "summary": {
+        "ja": "メモリ内の表を対象にSELECTを解析し、索引による等値検索や2表の等値結合を実行します。",
+        "en": "Plans and executes a subset of SELECT over in-memory tables, including indexed equality lookup and two-table equijoins."
+      },
+      "technologies": [
+        "Python",
+        "SQL",
+        "SQLite"
+      ],
+      "documentation": "261212/sql-executor/README.md",
+      "implementation": "261212/sql-executor/mini_sql/",
+      "validation": "固定入力で三値論理や結合の結果をSQLiteと照合し、索引の有無で実行時間を比較。",
+      "evidence": "261212/sql-executor/results.md",
+      "featured": true
+    },
+    "search": {
+      "date": "261209",
+      "category": "data",
+      "status": "accepted",
+      "name": {
+        "ja": "検索エンジン",
+        "en": "Search Engine MVP"
+      },
+      "summary": {
+        "ja": "転置索引とBM25で文書を採点し、上位の検索結果を返します。",
+        "en": "Ranks documents with an inverted index and BM25, returning the top matches."
+      },
+      "technologies": [
+        "Python",
+        "転置索引",
+        "BM25",
+        "ヒープ"
+      ],
+      "documentation": "261209/README.md#実行方法",
+      "implementation": "261209/search_engine/",
+      "validation": "固定の合成文書とクエリを使い、順位とスコアを手計算と独立した全件走査で照合。",
+      "evidence": "261209/work_log.md#検証結果",
+      "featured": true
+    },
+    "kv-engine": {
+      "date": "261118",
+      "category": "data",
+      "status": "accepted",
+      "name": {
+        "ja": "永続KVエンジン",
+        "en": "Database Engine"
+      },
+      "summary": {
+        "ja": "追記ログにキーと値を保存し、再起動時に索引を再構築します。",
+        "en": "Persists keys and values in an append-only log and rebuilds the index on reopen."
+      },
+      "technologies": [
+        "Go",
+        "追記ログ",
+        "CRC"
+      ],
+      "documentation": "261118/README.md",
+      "implementation": "261118/kv-engine/",
+      "validation": "プロセス強制終了とI/O障害を使い、同期後に成功を返した更新の復旧を検証。",
+      "evidence": "261118/kv-engine/docs/mvp-acceptance.md",
+      "featured": true
+    },
+    "stream-processing": {
+      "date": "261208",
+      "category": "data",
+      "status": "accepted",
+      "name": {
+        "ja": "ストリーム処理エンジン",
+        "en": "Stream Processing Engine"
+      },
+      "summary": {
+        "ja": "イベント時刻で窓集計し、watermarkで結果を確定します。遅延や重複も扱います。",
+        "en": "Aggregates events in event-time windows and uses watermarks to finalize results while handling late and duplicate events."
+      },
+      "technologies": [
+        "Python",
+        "JSON Lines",
+        "watermark"
+      ],
+      "documentation": "261208/README.md",
+      "implementation": "261208/stream_engine/",
+      "validation": "単一プロセスのメモリ内処理について、順不同・遅延・重複・容量上限を固定入力と変異試験で確認。",
+      "evidence": "261208/work_log.md#検証"
+    },
+    "local-rag": {
+      "date": "260525",
+      "category": "data",
+      "status": "accepted",
+      "name": {
+        "ja": "ローカルRAG",
+        "en": "Local RAG"
+      },
+      "summary": {
+        "ja": "文書のベクトル検索と語句検索を組み合わせ、回答とPDFの出典を返します。",
+        "en": "Combines vector and lexical retrieval and returns answers with PDF citations."
+      },
+      "technologies": [
+        "Python",
+        "ChromaDB",
+        "BM25",
+        "RRF",
+        "LangChain",
+        "FastAPI"
+      ],
+      "documentation": "260525/README.md",
+      "implementation": "260525/rag/",
+      "validation": "Phase 2〜6では固定ベクトルや模擬回答で検索・出典・再起動を検証。",
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/42"
+    },
+    "optimization": {
+      "date": "261205",
+      "category": "data",
+      "status": "accepted",
+      "name": {
+        "ja": "勤務シフト最適化",
+        "en": "Optimization Lab"
+      },
+      "summary": {
+        "ja": "合成シフトの割当を探索し、必須制約と希望休違反の重みを独立に検査します。",
+        "en": "Solves synthetic shift assignments and independently checks hard constraints and penalties for missed preferences."
+      },
+      "technologies": [
+        "Python",
+        "OR-Tools CP-SAT",
+        "整数最適化"
+      ],
+      "documentation": "261205/README.md",
+      "implementation": "261205/src/",
+      "validation": "固定入力で探索法とCP-SATを比較し、実行可能解と最適性の判定を分けて確認。",
+      "evidence": "261205/docs/o4-results.md"
+    },
+    "raft-kv": {
+      "date": "261211",
+      "category": "distributed",
+      "status": "accepted",
+      "name": {
+        "ja": "分散KV・Raftシミュレーター",
+        "en": "Raft KV Simulator"
+      },
+      "summary": {
+        "ja": "固定3ノードでリーダー選挙、ログ複製、保存状態からの再起動をシミュレートします。",
+        "en": "Simulates leader election, log replication, and restart from retained state in a fixed three-node cluster."
+      },
+      "technologies": [
+        "Python",
+        "Raft",
+        "TLA+",
+        "TLC"
+      ],
+      "documentation": "261211/raft-kv/README.md",
+      "implementation": "261211/raft-kv/raft.py",
+      "validation": "分断と停止後の回復を決定的な入力で試し、TLCで有限の状態・故障モデルを検査。",
+      "evidence": "261211/raft-kv/results.md",
+      "featured": true
+    },
+    "file-sync": {
+      "date": "261128",
+      "category": "distributed",
+      "status": "accepted",
+      "name": {
+        "ja": "ファイル同期ソフト",
+        "en": "File Sync"
+      },
+      "summary": {
+        "ja": "単一ハブを介して作成・更新・削除を同期し、同時編集の競合と再送を扱います。",
+        "en": "Syncs creates, updates, and deletes through a single hub, handling concurrent-edit conflicts and retries."
+      },
+      "technologies": [
+        "Go",
+        "SQLite",
+        "HTTP"
+      ],
+      "documentation": "261128/README.md",
+      "implementation": "261128/file-sync/",
+      "validation": "同一マシン上の2クライアントと1ハブで、競合・削除・障害復旧を検証。",
+      "evidence": "261128/file-sync/docs/acceptance.md",
+      "featured": true
+    },
+    "language-vm": {
+      "date": "261126",
+      "category": "systems",
+      "status": "accepted",
+      "name": {
+        "ja": "自作言語とVM",
+        "en": "Tiny Language and VM"
+      },
+      "summary": {
+        "ja": "整数と真偽値を扱う言語を解析し、構文木の評価とスタックVMの両方で実行します。",
+        "en": "Parses a language with integers and booleans and executes it through an AST evaluator and a stack VM."
+      },
+      "technologies": [
+        "Python",
+        "AST",
+        "バイトコード"
+      ],
+      "documentation": "261126/README.md",
+      "implementation": "261126/tiny_language/",
+      "validation": "固定例と生成例で2つの実行経路を照合し、不正な命令列を拒否することを確認。",
+      "evidence": "261126/docs/acceptance.md",
+      "featured": true
+    },
+    "system-verification": {
+      "date": "261201",
+      "category": "systems",
+      "status": "accepted",
+      "name": {
+        "ja": "System Verification Lab",
+        "en": "System Verification Lab"
+      },
+      "summary": {
+        "ja": "単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。",
+        "en": "Models the relationship between success acknowledgments and crash recovery in a single-writer KV engine."
+      },
+      "technologies": [
+        "TLA+",
+        "TLC",
+        "Go"
+      ],
+      "documentation": "261201/README.md",
+      "implementation": "261201/spec/Durability.tla",
+      "validation": "有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。",
+      "evidence": "261130/README.md#system-verification-labのgo回帰試験",
+      "featured": true
+    },
+    "pcap-analyzer": {
+      "date": "261119",
+      "category": "network",
+      "status": "accepted",
+      "name": {
+        "ja": "PCAP Analyzer",
+        "en": "PCAP Analyzer"
+      },
+      "summary": {
+        "ja": "保存済みPCAPから双方向フローやDNSの問い合わせ・応答を集計し、表やJSONで出力します。",
+        "en": "Summarizes bidirectional flows and DNS queries and replies from offline PCAP files as tables or JSON."
+      },
+      "technologies": [
+        "Python",
+        "PCAP",
+        "DNS"
+      ],
+      "documentation": "261119/README.md",
+      "implementation": "261119/pcap_analyzer/src/",
+      "validation": "合成入力と保存済みPCAPで欠測や容量上限を含む集計結果を検証。",
+      "evidence": "261119/pcap_analyzer/docs/mvp_acceptance.md"
+    },
+    "linux-permissions": {
+      "date": "260510",
+      "category": "network",
+      "status": "implemented",
+      "name": {
+        "ja": "Linux権限ラボ",
+        "en": "Linux Permissions Lab"
+      },
+      "summary": {
+        "ja": "ブラウザ内の模擬端末でLinuxの権限とプロセス分離を学べます。",
+        "en": "Teaches Linux permissions and process isolation through a simulated browser terminal."
+      },
+      "technologies": [
+        "HTML",
+        "JavaScript",
+        "Linux"
+      ],
+      "documentation": "260510/01_linux_permissions/",
+      "implementation": "260510/01_linux_permissions/index.html"
+    },
+    "ci-runner": {
+      "date": "261117",
+      "category": "dev-tools",
+      "status": "accepted",
+      "name": {
+        "ja": "CI Runner",
+        "en": "CI Runner"
+      },
+      "summary": {
+        "ja": "GitHub Webhookでジョブを受け付け、固定の試験用コードをDockerで実行します。停止したWorkerのジョブは引き継げます。",
+        "en": "Accepts GitHub webhook jobs, runs controlled fixtures in Docker, and reclaims jobs after a worker stops."
+      },
+      "technologies": [
+        "Python",
+        "PostgreSQL",
+        "Docker",
+        "GitHub Webhooks"
+      ],
+      "documentation": "261117/README.md",
+      "implementation": "261117/ci_runner/src/",
+      "validation": "GitHubの実配送と停止後の復旧を別々に試し、失効した実行権を持つWorkerの結果が採用されないことを確認。",
+      "evidence": "261117/ci_runner/docs/p5-validation.md",
+      "featured": true
+    },
+    "bike-mlops": {
+      "date": "261021",
+      "category": "dev-tools",
+      "status": "implemented",
+      "name": {
+        "ja": "自転車需要予測のMLOps基盤",
+        "en": "Bike Demand Forecasting MLOps"
+      },
+      "summary": {
+        "ja": "時系列で学習・評価を分け、モデルの登録、版固定の予測、承認付き切り替え、遅延ラベルの監視を実装しました。",
+        "en": "Implements chronological train and evaluation splits, model registration, versioned predictions, approval-gated promotion, and delayed-label monitoring."
+      },
+      "technologies": [
+        "Python",
+        "MLflow",
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "documentation": "261021/docs/README.md",
+      "implementation": "261021/src/bike_mlops/",
+      "validation": "合成入力で運用経路を試験し、実データの候補は精度条件と配信判断を個別に評価。候補の配信は見送り。",
+      "evidence": "261021/docs/evidence.md",
+      "featured": true
+    },
+    "skills-mcp": {
+      "date": "260413",
+      "category": "dev-tools",
+      "status": "accepted-update",
+      "name": {
+        "ja": "Skills MCPサーバー",
+        "en": "Skills MCP Server"
+      },
+      "summary": {
+        "ja": "スキル本文と付属ファイルの一覧・読み取りを標準入出力で提供します。",
+        "en": "Exposes skill text and supporting-file listing and reading over standard input and output."
+      },
+      "technologies": [
+        "Python",
+        "MCP",
+        "stdio"
+      ],
+      "documentation": "260413/work_log.md",
+      "implementation": "260413/mcp_server/",
+      "validation": "SDKクライアントで既存の呼び出しとの互換性とファイル参照の境界を確認。",
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/43"
+    },
+    "collaborative-editor": {
+      "date": "261125",
+      "category": "web",
+      "status": "accepted",
+      "name": {
+        "ja": "リアルタイム共同編集アプリ",
+        "en": "Real-time Collaborative Editor"
+      },
+      "summary": {
+        "ja": "テキストの共同編集、切断中の端末内保存、再接続後の変更の合流を実装しました。",
+        "en": "Supports collaborative text editing, local persistence while disconnected, and merging after reconnect."
+      },
+      "technologies": [
+        "TypeScript",
+        "Yjs",
+        "IndexedDB",
+        "SQLite"
+      ],
+      "documentation": "261125/README.md",
+      "implementation": "261125/app/",
+      "validation": "切断後の再同期、権限の失効、SQLiteのバックアップと復元を確認。",
+      "evidence": "261125/docs/acceptance.md",
+      "featured": true
+    },
+    "dev-dashboard": {
+      "date": "260406",
+      "category": "web",
+      "status": "accepted-update",
+      "name": {
+        "ja": "開発管理ダッシュボード",
+        "en": "Development Dashboard"
+      },
+      "summary": {
+        "ja": "ローカルでタスクと作業時間を管理し、日次・週次レポートとタスク検索を提供します。",
+        "en": "Manages tasks and tracked time locally, with daily and weekly reports and task search."
+      },
+      "technologies": [
+        "React",
+        "Hono",
+        "Drizzle",
+        "SQLite"
+      ],
+      "documentation": "260406/dashboard/README.md",
+      "implementation": "260406/dashboard/",
+      "validation": "日付の境界、検索条件の組み合わせ、旧データとの互換性を合成DBとブラウザで確認。",
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/39"
+    },
+    "flashcards": {
+      "date": "260905",
+      "category": "web",
+      "status": "accepted-update",
+      "name": {
+        "ja": "忘却曲線フラッシュカード",
+        "en": "Spaced Repetition Flashcards"
+      },
+      "summary": {
+        "ja": "復習間隔を調整し、カードごとの忘却曲線を表示します。復習履歴はブラウザに保存します。",
+        "en": "Adjusts review intervals, visualizes forgetting curves per card, and stores review history in the browser."
+      },
+      "technologies": [
+        "HTML",
+        "JavaScript",
+        "SVG",
+        "localStorage"
+      ],
+      "documentation": "260905/README.md",
+      "implementation": "260905/js/",
+      "validation": "カードの絞り込みと並び順、既存の復習履歴との互換性を確認。",
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/40"
+    },
+    "api-chat": {
+      "date": "260521",
+      "category": "web",
+      "status": "implemented",
+      "name": {
+        "ja": "OpenAI・Geminiチャット",
+        "en": "OpenAI and Gemini Chat"
+      },
+      "summary": {
+        "ja": "利用者が入力したAPIキーで各サービスを呼び出す、ブラウザ用チャットアプリです。",
+        "en": "Browser chat apps that call each provider with an API key supplied by the user."
+      },
+      "technologies": [
+        "HTML",
+        "JavaScript",
+        "OpenAI API",
+        "Gemini API"
+      ],
+      "documentation": "260521/README.md",
+      "implementation": "260521/",
+      "validation": "開発時にGemini版のAPI応答を確認。OpenAI版の実API応答は記録上未確認。"
+    },
+    "architect-chat": {
+      "date": "260630",
+      "category": "web",
+      "status": "implemented",
+      "name": {
+        "ja": "生成AIシステムアーキテクト相談室",
+        "en": "AI Systems Architect Chat"
+      },
+      "summary": {
+        "ja": "Geminiのシステム指示で応答の役割を設定するブラウザ用チャットアプリです。",
+        "en": "A browser chat app that sets the assistant role through a Gemini system instruction."
+      },
+      "technologies": [
+        "HTML",
+        "JavaScript",
+        "Gemini API"
+      ],
+      "documentation": "260630/work_log.md",
+      "implementation": "260630/index.html",
+      "validation": "開発時にシステム指示を指定したAPI呼び出しと応答を確認。"
+    },
+    "design-system": {
+      "date": "260502",
+      "category": "web",
+      "status": "implemented",
+      "name": {
+        "ja": "デザインシステムとUIキット",
+        "en": "Design System and UI Kits"
+      },
+      "summary": {
+        "ja": "共通の配色・書体・余白を使い、ポートフォリオ、提案資料、紹介アニメーションを制作しました。",
+        "en": "Applies shared colors, typography, and spacing to a portfolio, presentation templates, and an introduction animation."
+      },
+      "technologies": [
+        "Claude Design",
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "documentation": "260502/kenshin/README.md",
+      "implementation": "260502/kenshin/"
+    },
+    "remotion-video": {
+      "date": "260402",
+      "category": "media",
+      "status": "implemented",
+      "name": {
+        "ja": "Remotion紹介動画",
+        "en": "Remotion Introduction Video"
+      },
+      "summary": {
+        "ja": "Reactで時間軸と画面を組み立て、Claude Codeの紹介動画をMP4に出力しました。",
+        "en": "Composes text and scenes over time in React, rendering an introduction to Claude Code as an MP4."
+      },
+      "technologies": [
+        "Remotion",
+        "React",
+        "TypeScript"
+      ],
+      "documentation": "260402/remotion_guide.md",
+      "implementation": "260402/src/"
+    },
+    "claude-quest": {
+      "date": "260330",
+      "category": "media",
+      "status": "prototype",
+      "name": {
+        "ja": "Claude Quest",
+        "en": "Claude Quest"
+      },
+      "summary": {
+        "ja": "コマンドで移動やアイテム使用を指示するテキストアドベンチャーです。",
+        "en": "A text adventure controlled by movement and item-use commands."
+      },
+      "technologies": [
+        "Python"
+      ],
+      "documentation": "260330/README.md",
+      "implementation": "260330/claude_quest/"
+    },
+    "ml-study": {
+      "date": "260804",
+      "category": "learning",
+      "status": "study-complete",
+      "name": {
+        "ja": "機械学習・深層学習の実装学習",
+        "en": "Machine Learning and Deep Learning Exercises"
+      },
+      "summary": {
+        "ja": "環境構築から音声処理までの段階別実装と、手法ごとの再現手順を記録しました。",
+        "en": "Records implementations and reproduction steps from environment setup through audio processing."
+      },
+      "technologies": [
+        "Python",
+        "NumPy",
+        "PyTorch"
+      ],
+      "documentation": "260804/roadmap.md",
+      "validation": "Stage 0〜14の実行を記録。",
+      "evidence": "260804/work_log.md"
+    },
+    "blockchain-study": {
+      "date": "260702",
+      "category": "learning",
+      "status": "study-complete",
+      "name": {
+        "ja": "ブロックチェーン実装実験",
+        "en": "Blockchain Implementation Experiments"
+      },
+      "summary": {
+        "ja": "ハッシュ連鎖と署名検証を自作し、スマートコントラクトでAIの応答結果のハッシュを照合しました。",
+        "en": "Implements hash chaining and signature checks and verifies hashes of AI responses with a smart contract."
+      },
+      "technologies": [
+        "Python",
+        "ECDSA",
+        "Solidity",
+        "Hardhat"
+      ],
+      "documentation": "260702/work_log.md",
+      "implementation": "260702/blockchain/"
+    },
+    "gpu-performance": {
+      "date": "261204",
+      "category": "learning",
+      "status": "on-hold",
+      "name": {
+        "ja": "GPU Performance Lab",
+        "en": "GPU Performance Lab"
+      },
+      "summary": {
+        "ja": "GPU演算の実行時間と起動待ちを測り、モデル全体の実行時間への寄与を調べました。",
+        "en": "Profiles GPU operations and launch delays to assess their contribution to end-to-end model latency."
+      },
+      "technologies": [
+        "Python",
+        "PyTorch Profiler",
+        "CUDA"
+      ],
+      "documentation": "261204/p0.md",
+      "implementation": "261204/tools/",
+      "validation": "P0の予備計測を受入。P1〜P5は正式保留。",
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/37"
+    },
+    "token-efficiency": {
+      "date": "261207",
+      "category": "learning",
+      "status": "on-hold",
+      "name": {
+        "ja": "Token Efficiency Lab",
+        "en": "Token Efficiency Lab"
+      },
+      "summary": {
+        "ja": "開発作業の観測トークンを集計し、品質条件をそろえて比較する手順を整えました。",
+        "en": "Aggregates measured development tokens and defines a comparison procedure with fixed quality criteria."
+      },
+      "technologies": [
+        "Python",
+        "JSON",
+        "Codex"
+      ],
+      "documentation": "261207/README.md#実務比較",
+      "implementation": "261207/measure.py",
+      "validation": "基準計測と比較準備は受入済み。正式なA/B比較は保留。",
+      "evidence": "https://github.com/kenobix/Claude_practice/pull/34"
+    }
+  },
+  "pages": {
+    "home": {
+      "category": "entry",
+      "title": "GitHub Pagesトップ",
+      "path": "",
+      "description": "公開ページを探せます。"
+    },
+    "portfolio": {
+      "category": "entry",
+      "title": "ポートフォリオ",
+      "path": "260502/kenshin/ui_kits/portfolio/",
+      "description": "デザインシステムを使ったポートフォリオです。",
+      "project": "design-system"
+    },
+    "flashcards": {
+      "category": "demo",
+      "title": "忘却曲線フラッシュカード",
+      "path": "260905/",
+      "description": "ブラウザで復習と忘却曲線の表示を試せます。",
+      "project": "flashcards"
+    },
+    "ci-runner": {
+      "category": "demo",
+      "title": "CI Runnerの障害復旧デモ",
+      "path": "261117/demo/",
+      "description": "記録済みの例を使い、Worker停止からジョブの結果確定までを順に確認できます。",
+      "project": "ci-runner",
+      "featured_label": "復旧デモ"
+    },
+    "api-chat-openai": {
+      "category": "demo",
+      "title": "OpenAIチャット",
+      "path": "260521/",
+      "description": "利用にはOpenAIのAPIキーが必要です。",
+      "project": "api-chat"
+    },
+    "api-chat-gemini": {
+      "category": "demo",
+      "title": "Geminiチャット",
+      "path": "260521/gemini.html",
+      "description": "利用にはGeminiのAPIキーが必要です。",
+      "project": "api-chat"
+    },
+    "architect-chat": {
+      "category": "demo",
+      "title": "生成AIシステムアーキテクト相談室",
+      "path": "260630/",
+      "description": "システム指示付きのチャットです。利用にはGeminiのAPIキーが必要です。",
+      "project": "architect-chat"
+    },
+    "collaborative-editor": {
+      "category": "technical",
+      "title": "リアルタイム共同編集の紹介",
+      "path": "261125/",
+      "description": "切断復帰や再起動の実演と計測を確認できます。アプリを試すには手元でサーバーを起動します。",
+      "project": "collaborative-editor",
+      "links": [
+        {
+          "title": "共同編集の動画",
+          "path": "261125/demo/collaboration.mp4"
+        },
+        {
+          "title": "再起動の動画",
+          "path": "261125/demo/restart.mp4"
+        },
+        {
+          "title": "計測結果",
+          "path": "261125/docs/experiments.html"
+        }
+      ],
+      "featured_label": "紹介・動画"
+    },
+    "file-sync": {
+      "category": "technical",
+      "title": "ファイル同期の紹介",
+      "path": "261128/",
+      "description": "デモ動画で競合と障害復旧の操作を確認できます。同期は手元で実行します。",
+      "project": "file-sync",
+      "links": [
+        {
+          "title": "デモ動画",
+          "path": "261128/demo/file-sync.mp4"
+        }
+      ],
+      "featured_label": "紹介・動画"
+    },
+    "cpu-inference": {
+      "category": "technical",
+      "title": "CPU推論ランタイム",
+      "path": "261210/cpu-inference/",
+      "description": "演算順、バッファー再利用、int8重みの扱いを確認できます。",
+      "project": "cpu-inference",
+      "links": [
+        {
+          "title": "実行例",
+          "path": "261210/cpu-inference/#実行例"
+        },
+        {
+          "title": "仕様",
+          "path": "261210/cpu-inference/spec.html"
+        },
+        {
+          "title": "検証結果",
+          "path": "261210/cpu-inference/results.html"
+        }
+      ],
+      "featured_label": "公開解説"
+    },
+    "raft-kv": {
+      "category": "technical",
+      "title": "分散KV・Raftシミュレーター",
+      "path": "261211/raft-kv/",
+      "description": "固定3ノードで選挙、複製、分断からの復旧を追えます。",
+      "project": "raft-kv",
+      "links": [
+        {
+          "title": "実行例",
+          "path": "261211/raft-kv/#実行例"
+        },
+        {
+          "title": "仕様",
+          "path": "261211/raft-kv/spec.html"
+        },
+        {
+          "title": "検証結果",
+          "path": "261211/raft-kv/results.html"
+        }
+      ],
+      "featured_label": "公開解説"
+    },
+    "sql-executor": {
+      "category": "technical",
+      "title": "自作SQL実行器",
+      "path": "261212/sql-executor/",
+      "description": "SELECTの解析から、結合や索引を使った実行までを追えます。",
+      "project": "sql-executor",
+      "links": [
+        {
+          "title": "実行例",
+          "path": "261212/sql-executor/#実行例"
+        },
+        {
+          "title": "仕様",
+          "path": "261212/sql-executor/spec.html"
+        },
+        {
+          "title": "検証結果",
+          "path": "261212/sql-executor/results.html"
+        }
+      ],
+      "featured_label": "公開解説"
+    },
+    "autodiff": {
+      "category": "technical",
+      "title": "自動微分の実行例",
+      "path": "261206/",
+      "description": "スカラーとテンソルの逆伝播の例を確認できます。",
+      "project": "autodiff",
+      "links": [
+        {
+          "title": "テンソルの検証結果",
+          "path": "261206/tensor-results.html"
+        }
+      ],
+      "featured_label": "公開解説"
+    },
+    "minilm": {
+      "category": "technical",
+      "title": "MiniLM Labの再現手順",
+      "path": "261202/",
+      "description": "合成データ、トークナイザー、学習から推論までの手順を読めます。",
+      "project": "minilm",
+      "featured_label": "公開解説"
+    },
+    "system-verification": {
+      "category": "technical",
+      "title": "KVエンジンの形式検証",
+      "path": "261201/",
+      "description": "早期応答の反例と回帰試験への反映を読めます。",
+      "project": "system-verification",
+      "featured_label": "公開解説"
+    },
+    "search": {
+      "category": "technical",
+      "title": "検索エンジンの実行方法",
+      "path": "261209/#実行方法",
+      "description": "転置索引とBM25による検索を手元で試す手順です。",
+      "project": "search",
+      "featured_label": "公開手順"
+    },
+    "kv-engine": {
+      "category": "technical",
+      "title": "永続KVエンジンの解説",
+      "path": "261118/",
+      "description": "ログの保存、索引の再構築、復旧の試し方を読めます。",
+      "project": "kv-engine",
+      "featured_label": "公開解説"
+    },
+    "stream-processing": {
+      "category": "technical",
+      "title": "ストリーム処理エンジンの仕様",
+      "path": "261208/",
+      "description": "イベント時刻で窓を確定する条件と、遅延・重複の扱いを説明しています。",
+      "project": "stream-processing"
+    },
+    "pcap-analyzer": {
+      "category": "technical",
+      "title": "PCAP Analyzerの解説",
+      "path": "261119/",
+      "description": "保存済みパケットからフローとDNSを集計する手順です。",
+      "project": "pcap-analyzer"
+    },
+    "language-vm": {
+      "category": "technical",
+      "title": "自作言語とVMの解説",
+      "path": "261126/",
+      "description": "構文木の評価とバイトコード実行を比較する手順です。",
+      "project": "language-vm",
+      "featured_label": "公開解説"
+    },
+    "bike-mlops": {
+      "category": "technical",
+      "title": "需要予測MLOps基盤の解説",
+      "path": "261021/",
+      "description": "学習、配信の判断、監視の構成を読めます。",
+      "project": "bike-mlops",
+      "featured_label": "公開解説"
+    },
+    "local-rag": {
+      "category": "technical",
+      "title": "ローカルRAGの再現手順",
+      "path": "260525/",
+      "description": "検索と出典表示を手元で試す手順です。",
+      "project": "local-rag"
+    },
+    "optimization": {
+      "category": "technical",
+      "title": "勤務シフト最適化の検証結果",
+      "path": "261205/docs/o4-results.html",
+      "description": "合成シフトの固定入力で探索法とCP-SATの結果を比較しています。",
+      "project": "optimization"
+    },
+    "dev-dashboard": {
+      "category": "technical",
+      "title": "開発管理ダッシュボードの解説",
+      "path": "260406/dashboard/",
+      "description": "構成、起動方法、レポートの仕様を確認できます。",
+      "project": "dev-dashboard"
+    },
+    "glossary": {
+      "category": "technical",
+      "title": "初学者向け技術用語集",
+      "path": "docs/engineering/glossary.html",
+      "description": "分野ごとの用語と、このリポジトリでの適用例を引けます。"
+    },
+    "phase4-audit": {
+      "category": "technical",
+      "title": "第4期プロダクトの品質監査",
+      "path": "docs/phase4-quality-audit.html",
+      "description": "自動微分、CPU推論、Raft、SQLの再現・回帰試験をまとめています。"
+    },
+    "linux-permissions": {
+      "category": "tutorial",
+      "title": "Linux権限ラボ",
+      "path": "260510/01_linux_permissions/",
+      "description": "模擬端末で権限とプロセス分離を体験できます。",
+      "project": "linux-permissions"
+    },
+    "intro-animation": {
+      "category": "design",
+      "title": "紹介アニメーション",
+      "path": "260502/kenshin/intro/",
+      "description": "デザインシステムを使ったブラウザ再生用の紹介映像です。",
+      "project": "design-system"
+    },
+    "proposal-deck": {
+      "category": "design",
+      "title": "提案デッキ",
+      "path": "260502/kenshin/ui_kits/deck/",
+      "description": "複数枚の提案資料のデザイン例です。",
+      "project": "design-system"
+    },
+    "one-pager": {
+      "category": "design",
+      "title": "ワンページャー",
+      "path": "260502/kenshin/ui_kits/onepager/",
+      "description": "1枚にまとめた提案資料のデザイン例です。",
+      "project": "design-system"
+    },
+    "remotion-video": {
+      "category": "design",
+      "title": "Remotionで作った紹介動画",
+      "path": "260402/out/ClaudeCodeVideo.mp4",
+      "description": "Reactで組み立て、書き出したMP4です。",
+      "project": "remotion-video"
+    }
+  }
+}
