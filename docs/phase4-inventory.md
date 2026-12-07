@@ -1,6 +1,20 @@
 # 既存成果とコードリーディング計画
 
-基準mainの全36日付ディレクトリを、ルートREADME、各期の計画・終了記録、代表実装と受入記録で照合した。試験・性能は取得したコミットと条件に適用する。今回は既存証跡を参照し、製品試験やGPU計測を再実行していない。 [第1期の終了点](../261130/next_project_plan.md#第1期から引き継ぐもの)・[第2期の成果と再現](../261130/README.md)・[第3期の観測](../261204/README.md#第3期の総括)・[第4期開発計画](phase4-plan.md)
+当初は[第4期開発計画](phase4-plan.md)の基準mainにある全36日付ディレクトリを、ルートREADME、各期の計画・終了記録、代表実装と受入記録で照合した。試験・性能は取得したコミットと条件に適用する。当初の棚卸しでは既存証跡を参照し、製品試験やGPU計測を再実行していない。 [第1期の終了点](../261130/next_project_plan.md#第1期から引き継ぐもの)・[第2期の成果と再現](../261130/README.md)・[第3期の観測](../261204/README.md#第3期の総括)
+
+## 2026-12-07時点の棚卸し
+
+確認基準は main の `cdd53d60a51b56f6c7fefde867214da8545572b5` です。実装・受入記録と公開カタログを照合し、製品試験は既存の証跡を参照しました。
+
+| 状態 | 対象と根拠 |
+| --- | --- |
+| 正式受入済み | [テンソル自動微分](../261206/tensor-results.md)（[#47](https://github.com/kenobix/Claude_practice/pull/47)）、[CPU推論ランタイム](../261210/cpu-inference/results.md)（[#48](https://github.com/kenobix/Claude_practice/pull/48)）、[分散KV・Raft](../261211/raft-kv/results.md)（[#49](https://github.com/kenobix/Claude_practice/pull/49)）、[自作SQL実行器](../261212/sql-executor/results.md)（[#50](https://github.com/kenobix/Claude_practice/pull/50)）。 |
+| 正式受入済み | 独立ディレクトリへの移行（[#51](https://github.com/kenobix/Claude_practice/pull/51)）、[4製品の品質監査](phase4-quality-audit.md)（[#52](https://github.com/kenobix/Claude_practice/pull/52)）、[用語集](engineering/glossary.md)（[#53](https://github.com/kenobix/Claude_practice/pull/53)）、[READMEと公開カタログ](project-catalog.md)（[#54](https://github.com/kenobix/Claude_practice/pull/54)）、[GitHub Pages刷新](../261207/pages-portfolio/README.md)（[#55](https://github.com/kenobix/Claude_practice/pull/55)）。 |
+| 未検証 | 4製品の実測・保証は各成果資料に記載した環境と条件に限ります。Raftの実ネットワークと実ディスク、CPU推論での実モデルへの一般化などは既存の検証範囲外です。 |
+| 正式保留 | 正式B1（0/6）、GPU Performance LabのP1〜P5、Agent Benchmark LabのG2、MLOpsの時計逆行と配信試験・実配信。GPUのP0は受入済みです。 [従来の判断と根拠](#学習基盤過去の判断) |
+| 不採用・未採択 | MLOpsのCapital候補の配信は不採用。Agent Guardは未採択です。 [従来の判断と根拠](#学習基盤過去の判断) |
+| 任意拡張・後回し | B+TreeとMVCCは後回しとします。受入済みMVPの拡張は、必要になった時点で別途判断します。 |
+| 重複する未統合PR | 旧Draft [#27](https://github.com/kenobix/Claude_practice/pull/27)の成果は統合済みの [#29](https://github.com/kenobix/Claude_practice/pull/29) に収録されています。終了扱いにする場合は、#29を参照して #27 をクローズできます。 |
 
 ## 移行後の配置
 
@@ -10,7 +24,7 @@
 
 配置移行後の4製品と既存製品の比較、回帰試験、改善結果は[第4期4製品の品質監査](phase4-quality-audit.md)にまとめました。
 
-以下の棚卸しは、冒頭に記した基準mainを対象とします。
+以下の棚卸しは2026-12-06の計画時点の記録です。
 
 ## 実装済みの成果
 
@@ -46,6 +60,8 @@
 - 本リポジトリに自作OS、複数レプリカの合意、汎用テンソル自動微分、汎用CPU推論ランタイム、近似ベクトル索引の自作、メモリアロケータ、カーネル上のコンテナ実行器の受入記録は見当たらない。既存のPyTorch利用、手書きMLP、ChromaDB、Docker、PCAPや同期の経験と区別する。本人のリポジトリ外での経験は未確認。 [第4期の候補比較](phase4-plan.md#候補比較)
 
 ## 本人によるコードリーディング
+
+この節は当時の学習案です。現在の開発開始条件は[共通の開発手順](engineering/development-workflow.md#プロダクトの配置と公開)と各案件の承認済み計画で確認できます。
 
 製品の実装・CI・独立レビューは技術証跡。本人が説明・再現した範囲は本人の記録で確認する。DB Engineには、書込み順、応答前の終了、末尾復旧について本人の書面回答と判定がある。260630には本人の動作確認があるが設計説明の証跡までは確認していない。他の成果も本人の理解を製品受入から推定しない。 [DBの本人説明](../261118/kv-engine/docs/mvp-acceptance.md#本人による書面での設計説明)・[260630の動作確認](../260630/work_log.md#動作確認)
 

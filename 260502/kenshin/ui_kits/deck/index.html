@@ -4,11 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kenshin — Proposal Deck Template</title>
+<link rel="stylesheet" href="../../assets/design-sample.css">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="deck-stage.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+
+  @media screen {
+    deck-stage { position: relative; inset: auto; }
+  }
 
   .slide {
     width: 100%; height: 100%;
@@ -100,6 +105,10 @@
 </style>
 </head>
 <body>
+<p class="design-sample">
+  Design sample. The client, proposal and contact details are fictional.
+  <span lang="ja">デザイン見本です。顧客・提案内容・連絡先は架空です。</span>
+</p>
 <deck-stage>
 
   <!-- 01 Title -->
@@ -116,7 +125,7 @@
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1E1E2A;padding-top:28px;position:relative;z-index:1;">
       <span class="caption">Prepared by Kenshin · May 2026</span>
-      <span class="caption">Confidential</span>
+      <span class="caption">Design sample</span>
     </div>
     <div class="slide-num">01</div>
   </section>
@@ -364,8 +373,8 @@
         </div>
       </div>
       <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center;">
-        <a href="mailto:hello@kenshin.dev" style="background:#6C63FF;color:#fff;padding:16px 40px;border-radius:8px;font-size:18px;font-weight:600;text-decoration:none;font-family:'DM Sans',sans-serif;">Schedule a call</a>
-        <span style="font-size:18px;color:#8B8A9E;">hello@kenshin.dev</span>
+        <span style="background:#6C63FF;color:#fff;padding:16px 40px;border-radius:8px;font-size:18px;font-weight:600;font-family:'DM Sans',sans-serif;">Sample call button</span>
+        <span style="font-size:18px;color:#8B8A9E;">hello@example.com</span>
       </div>
     </div>
     <div class="slide-num">08</div>

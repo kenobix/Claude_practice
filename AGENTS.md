@@ -32,6 +32,7 @@ GitHub PagesのベースURLは`https://kenobix.github.io/Claude_practice/`です
 ## 共通技術資料
 
 - 新規計画、重要な設計変更、過去と似た障害の調査では、[共通技術資料の索引](docs/engineering/README.md)から必要な節を選びます。完了時に再利用できる知見があれば、[知見の追加と更新](docs/engineering/README.md#知見の追加と更新)に従います。
+- プロダクトを追加するときや公開物を更新するときは、[プロダクトの配置と公開](docs/engineering/development-workflow.md#プロダクトの配置と公開)を確認します。
 - 新規企画・重要な設計変更の計画、独立レビュー、PR統合では [engineering-workflow](.agents/skills/engineering-workflow/SKILL.md) を使います。状態遷移、形式検証、永続化・復旧の試験には [reliability-testing](.agents/skills/reliability-testing/SKILL.md)、学習データ、モデル、評価、推論には [ml-engineering](.agents/skills/ml-engineering/SKILL.md) を使います。該当する工程に絞って参照します。
 
 ## 秘密情報
