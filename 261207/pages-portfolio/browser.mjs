@@ -218,6 +218,14 @@ async function acceptance() {
   await waitFor('document.documentElement.dataset.ready === "true"');
   assert.equal(await js('document.getElementById("results-count").textContent'), `1 of ${keys.length - byCategory.learning.length} projects`);
   await screenshotAt('#catalog', 'catalog-en-desktop');
+  await activate('#project-results [data-project="raft-kv"] a');
+  await waitFor('document.documentElement.dataset.ready === "true" && new URL(location.href).searchParams.get("id") === "raft-kv"');
+  assert.equal(await js('document.querySelector(".back-link a").textContent'), 'Back to project catalog');
+  await activate('.back-link a');
+  await waitFor('document.documentElement.dataset.ready === "true" && location.hash === "#catalog"');
+  assert.equal(await js('document.getElementById("results-count").textContent'), `1 of ${keys.length - byCategory.learning.length} projects`);
+  assert.deepEqual(await js(`[document.querySelector('[name=q]').value, document.querySelector('[name=category]').value,
+    document.querySelector('[name=tech]').value]`), ['ｒａｆｔ', 'distributed', 'Python']);
   await enterValue('input[name="q"]', 'no-project-matches-this');
   assert.match(await js('document.querySelector(".empty").textContent'), /No projects match/);
   await activate('button[type="reset"]');
@@ -231,6 +239,11 @@ async function acceptance() {
   await enterValue('select[name="category"]', 'network');
   assert.equal(await js('document.querySelectorAll("#project-results [data-project]").length'), byCategory.network.length);
   await screenshotAt('#catalog', 'catalog-en-mobile');
+  await activate('#project-results [data-project="linux-permissions"] a');
+  await waitFor('document.documentElement.dataset.ready === "true" && new URL(location.href).searchParams.get("id") === "linux-permissions"');
+  await activate('.back-link a');
+  await waitFor('document.documentElement.dataset.ready === "true" && location.hash === "#catalog"');
+  assert.equal(await js('document.querySelector("select[name=category]").value'), 'network');
 
   const destinations = new Set();
   for (const id of keys) {
@@ -267,6 +280,8 @@ async function acceptance() {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await navigate(portfolio);
   await waitFor('document.documentElement.dataset.ready === "true"');
+  const timelineSources = await js('[...document.querySelectorAll(".timeline-source a")].map(item => item.href)');
+  timelineSources.forEach(url => destinations.add(url));
   await screenshotAt('#selected', 'portfolio-selected-desktop');
   await screenshotAt('#history', 'portfolio-history-desktop');
   return { projects: keys.length, publicResources: groups.length, contrast, detailLinks: [...destinations].sort(), legacy: newPath };

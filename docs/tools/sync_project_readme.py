@@ -1,6 +1,7 @@
 """Regenerate the project and Pages listings in the repository README."""
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -30,6 +31,9 @@ def validate_catalog(catalog):
         raise ValueError("Unsupported catalog schema version")
     if not re.fullmatch(r"[0-9a-f]{40}", catalog["reviewed_main_sha"]):
         raise ValueError("reviewed_main_sha must be a full Git SHA")
+    reviewed_date = catalog["reviewed_main_date"]
+    if datetime.date.fromisoformat(reviewed_date).isoformat() != reviewed_date:
+        raise ValueError("reviewed_main_date must be in YYYY-MM-DD format")
     if base.scheme != "https" or not base.netloc or not base.path.endswith("/") or base.query or base.fragment:
         raise ValueError("pages_base_url must be an HTTPS directory URL")
 

@@ -6,6 +6,7 @@ const repository = 'https://github.com/kenobix/Claude_practice';
 const profile = 'https://github.com/kenobix';
 const view = document.body.dataset.view;
 const main = document.getElementById('main');
+const filterKeys = ['q', 'category', 'tech'];
 const mark = '<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M7 5v20m1-9L20 5m-8 7 11 13M22 5h3M23 25h3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
 let catalog;
 let language;
@@ -40,10 +41,19 @@ function pageURL(path = '', fragment = '') {
   return url;
 }
 
-function detailURL(id) {
+function detailURL(id, from = '') {
   const url = pageURL(portfolioPath + 'project/');
   url.searchParams.set('id', id);
+  if (from) url.searchParams.set('from', from);
+  if (from === 'catalog') copyFilters(new URL(location.href), url);
   return url;
+}
+
+function copyFilters(source, target) {
+  for (const key of filterKeys) {
+    const value = source.searchParams.get(key);
+    if (value) target.searchParams.set(key, value);
+  }
 }
 
 function repoURL(path) {
@@ -142,8 +152,9 @@ function stats() {
 }
 
 function projectRow(id, project) {
+  const from = project.category === 'learning' ? 'studies' : 'catalog';
   return `<li data-project="${esc(id)}">
-    <a class="project-link" href="${href(detailURL(id))}">${text(project.name)}</a>
+    <a class="project-link" href="${href(detailURL(id, from))}">${text(project.name)}</a>
     <p>${text(project.summary)}</p>
     <div class="row-meta"><span>${status(project.status)}</span><span>${project.technologies.map((key) => esc(technology(key))).join(' / ')}</span></div>
   </li>`;
@@ -157,7 +168,9 @@ function renderCatalog() {
   const domains = Object.keys(catalog.categories).filter((key) => key !== 'learning');
   const domainOptions = domains.filter((key) => products.some(([, item]) => item.category === key));
   return `<section id="catalog" class="page-width section">
-    <div class="section-heading"><h2>${label('catalog')}</h2><p>${label('catalogIntro')}</p></div>
+    <div class="section-heading"><h2>${label('catalog')}</h2>
+      <p>${label('catalogIntro')} ${link('#studies', label('studies'))}</p>
+    </div>
     <div class="catalog-grid">
       <aside class="catalog-domains" aria-label="${label('domain')}">
         <h3>${label('domain')}</h3>
@@ -210,13 +223,15 @@ function resourceSection() {
 
 function studySection() {
   const version = catalog.reviewed_main_sha;
+  const date = esc(catalog.reviewed_main_date);
   const holds = studies.filter(([, item]) => item.status === 'on-hold').length;
   return `<section id="studies" class="section page-width">
     <div class="section-heading"><h2>${label('studies')}</h2><p>${label('studyIntro')}</p></div>
     <ul class="study-grid">${studies.map(([id, project]) => projectRow(id, project)).join('')}</ul>
     <p>${sourceLink('README.md#過去の開発学習ログ', 'archive')}</p>
     <div id="catalog-basis" class="catalog-note"><p>${esc(t.statsBasis(studies.length, holds))}</p>
-      <p>${label('basedOn')} ${link(`${repository}/commit/${version}`, `<code>${esc(version.slice(0, 7))}</code>`)}
+      <p>${label('basedOn')} <time datetime="${date}">${date}</time>
+      ${link(`${repository}/commit/${version}`, `<code>${esc(version.slice(0, 7))}</code>`)}
       <span>${sourceLink('docs/project-catalog.json', 'fallback')}</span></p>
     </div>
   </section>`;
@@ -294,12 +309,25 @@ function currentProject() {
   return Object.hasOwn(projects, id) ? id : '';
 }
 
+function detailBack(project, study) {
+  const current = new URL(location.href);
+  const from = current.searchParams.get('from');
+  if (from === 'studies' || project?.category === 'learning') {
+    return link(pageURL('', 'studies'), label('backStudies'));
+  }
+  if (from === 'catalog' || !study) {
+    const target = pageURL('', 'catalog');
+    copyFilters(current, target);
+    return link(target, label('backCatalog'));
+  }
+  return link(pageURL(portfolioPath, 'selected'), label('backPortfolio'));
+}
+
 function renderDetail() {
   const id = currentProject();
   const project = projects[id];
   const study = cases[id];
-  const back = study ? link(pageURL(portfolioPath, 'selected'), label('backPortfolio'))
-    : link(pageURL('', project?.category === 'learning' ? 'studies' : 'catalog'), label('backCatalog'));
+  const back = detailBack(project, study);
   if (!project) {
     updateMetadata(t.missing, t.catalogIntro);
     return `<div class="page-width section"><h1>${label('missing')}</h1><p>${back}</p></div>`;
