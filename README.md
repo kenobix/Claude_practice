@@ -1,81 +1,168 @@
 # AI & Software Practice
 
-生成AI・機械学習・ソフトウェア開発の学習記録と成果物を、日付ごとに管理するリポジトリです。
+生成AI・機械学習・ソフトウェア基盤の実装と検証をまとめたリポジトリです。各プロジェクトからコード、再現手順、検証結果に進めます。
 
-**GitHub Pages:** https://kenobix.github.io/Claude_practice/
+[主要プロジェクト](#主要プロジェクト) · [技術分野別の一覧](#技術分野別のプロジェクト一覧) · [公開ページ](#github-pages--公開ページ一覧) · [共通資料と用語集](#共通技術資料用語集) · [過去のログ](#過去の開発学習ログ)
 
----
+<!-- BEGIN PROJECT CATALOG -->
 
-[第4期開発計画案](docs/phase4-plan.md)・[既存成果とコードリーディング](docs/phase4-inventory.md)・[第4期4製品の品質監査](docs/phase4-quality-audit.md)・[実装演習](docs/katas/README.md)
+## 主要プロジェクト
 
-[初学者向け技術用語集](docs/engineering/glossary.md)・[日付別の確認一覧](docs/engineering/glossary-coverage.md)
+| プロジェクト | 実装と検証の範囲 | 資料 |
+| --- | --- | --- |
+| CPU推論ランタイム | 固定形状の多層パーセプトロンを実行し、中間バッファーを再利用します。int8の重みにも対応します。<br>固定の合成入力で独立した参照計算と照合し、量子化による誤差とCPU上の実行時間を測定。 | [実装](261210/cpu-inference/runtime.py)・[技術資料](261210/cpu-inference/README.md)・[検証記録](261210/cpu-inference/results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261210/cpu-inference/) |
+| MiniLM Lab | 合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。<br>同じ方法で作った合成文の固定テストで評価し、CPUのFP32で有効な全位置の出力をKV Cacheの有無で照合。 | [実装](261202/src/)・[技術資料](261202/docs/l4_inference.md)・[検証記録](261130/README.md#minilm-labのcpu推論とkv-cache)・[公開解説](https://kenobix.github.io/Claude_practice/261130/#minilm-labのcpu推論とkv-cache) |
+| 自動微分エンジン | スカラーとランク0〜2のテンソルを対象に、計算グラフを逆向きにたどって一次微分を求めます。<br>スカラーを手計算と中心差分で、テンソルをCPU版PyTorchで照合。 | [実装](261206/autodiff_lab/)・[技術資料](261206/README.md)・[検証記録](261206/tensor-results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261206/) |
+| 自作SQL実行器 | メモリ内の表を対象にSELECTを解析し、索引による等値検索や2表の等値結合を実行します。<br>固定入力で三値論理や結合の結果をSQLiteと照合し、索引の有無で実行時間を比較。 | [実装](261212/sql-executor/mini_sql/)・[技術資料](261212/sql-executor/README.md)・[検証記録](261212/sql-executor/results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261212/sql-executor/) |
+| 検索エンジン | 転置索引とBM25で文書を採点し、上位の検索結果を返します。<br>固定の合成文書とクエリを使い、順位とスコアを手計算と独立した全件走査で照合。 | [実装](261209/search_engine/)・[技術資料](261209/README.md#実行方法)・[検証記録](261209/work_log.md#検証結果)・[公開手順](https://kenobix.github.io/Claude_practice/261209/#実行方法) |
+| 永続KVエンジン | 追記ログにキーと値を保存し、再起動時に索引を再構築します。<br>プロセス強制終了とI/O障害を使い、同期後に成功を返した更新の復旧を検証。 | [実装](261118/kv-engine/)・[技術資料](261118/README.md)・[検証記録](261118/kv-engine/docs/mvp-acceptance.md)・[公開解説](https://kenobix.github.io/Claude_practice/261118/) |
+| 分散KV・Raftシミュレーター | 固定3ノードでリーダー選挙、ログ複製、保存状態からの再起動をシミュレートします。<br>分断と停止後の回復を決定的な入力で試し、TLCで有限の状態・故障モデルを検査。 | [実装](261211/raft-kv/raft.py)・[技術資料](261211/raft-kv/README.md)・[検証記録](261211/raft-kv/results.md)・[公開解説](https://kenobix.github.io/Claude_practice/261211/raft-kv/) |
+| ファイル同期ソフト | 単一ハブを介して作成・更新・削除を同期し、同時編集の競合と再送を扱います。<br>同一マシン上の2クライアントと1ハブで、競合・削除・障害復旧を検証。 | [実装](261128/file-sync/)・[技術資料](261128/README.md)・[検証記録](261128/file-sync/docs/acceptance.md)・[紹介・動画](https://kenobix.github.io/Claude_practice/261128/) |
+| 自作言語とVM | 整数と真偽値を扱う言語を解析し、構文木の評価とスタックVMの両方で実行します。<br>固定例と生成例で2つの実行経路を照合し、不正な命令列を拒否することを確認。 | [実装](261126/tiny_language/)・[技術資料](261126/README.md)・[検証記録](261126/docs/acceptance.md)・[公開解説](https://kenobix.github.io/Claude_practice/261126/) |
+| System Verification Lab | 単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。<br>有限状態モデルで早期応答の反例を見つけ、固定版KVエンジンのプロセス障害試験に反映。 | [実装](261201/spec/Durability.tla)・[技術資料](261201/docs/mapping.md)・[検証記録](261130/README.md#system-verification-labのgo回帰試験)・[公開解説](https://kenobix.github.io/Claude_practice/261130/#system-verification-labのgo回帰試験) |
+| CI Runner | GitHub Webhookでジョブを受け付け、固定の試験用コードをDockerで実行します。停止したWorkerのジョブは引き継げます。<br>GitHubの実配送と停止後の復旧を別々に試し、失効した実行権を持つWorkerの結果が採用されないことを確認。 | [実装](261117/ci_runner/src/)・[技術資料](261117/README.md)・[検証記録](261117/ci_runner/docs/p5-validation.md)・[復旧デモ](https://kenobix.github.io/Claude_practice/261117/demo/) |
+| 自転車需要予測のMLOps基盤 | 時系列で学習・評価を分け、モデルの登録、版固定の予測、承認付き切り替え、遅延ラベルの監視を実装しました。<br>合成入力で運用経路を試験し、実データの候補は精度条件と配信判断を個別に評価。候補の配信は見送り。 | [実装](261021/src/bike_mlops/)・[技術資料](261021/docs/README.md)・[検証記録](261021/docs/evidence.md)・[公開解説](https://kenobix.github.io/Claude_practice/261021/) |
+| リアルタイム共同編集アプリ | テキストの共同編集、切断中の端末内保存、再接続後の変更の合流を実装しました。<br>切断後の再同期、権限の失効、SQLiteのバックアップと復元を確認。 | [実装](261125/app/)・[技術資料](261125/README.md)・[検証記録](261125/docs/acceptance.md)・[紹介・動画](https://kenobix.github.io/Claude_practice/261125/) |
 
-## ディレクトリ一覧
+## 技術分野別のプロジェクト一覧
 
-| ディレクトリ | 内容 |
-|------------|------|
-| [260330](260330/README.md) | Pythonでテキストアドベンチャーゲーム（Claude Quest）を作成。Claude Codeによるコード生成の初回実践。 |
-| [260331](260331/) | ローカルリポジトリをGitHubにpushするまでの作業記録。PAT認証・メールプライバシー設定・履歴書き換えのエラー対処を含む。 |
-| [260401](260401/) | Claude.aiのコネクタ機能（Google Drive・Gmail・Calendar・GitHub・Notion・TickTick・Figma）を設定し動作確認。 |
-| [260402](260402/) | RemotionとClaude Codeを使いClaude Code紹介動画（MP4・28秒）を作成。WSL環境でのChrome依存ライブラリ・日本語フォント問題の解決含む。 |
-| [260405](260405/) | スマホからClaude Codeを操作する2つの方法（Remote Control・Dispatch）を調査・設定。WSLとWindowsの制約と使い分けを整理。 |
-| [260406](260406/dashboard/README.md) | 個人開発管理ダッシュボード（React・Hono・SQLite）。Claude Codeで構築したタスク管理とタイマーに、日次・週次レポート、タスク検索、タグ絞り込みを追加。 |
-| [260413](260413/work_log.md) | Anthropic Academyの学習記録。Claude Codeで使う既存のSkills MCPサーバーに、Skill内のファイル一覧とローカル参照の検証を追加。 |
-| [260427](260427/) | WSL2上にOpenClaw（AIエージェントフレームワーク）とOllama（ローカルLLM）を構築。qwen2.5モデルの動作確認・パラメータ調整を記録。Gemini 2.5 Flash APIへの移行も実施。 |
-| [260502](260502/) | Claude Designを調査・実践。Kenshinデザインシステム（ポートフォリオ・提案デッキ・ワンページャー・紹介アニメーション）をClaude Designハンドオフから実装。 |
-| [260510](260510/) | WSL2セキュリティ学習カリキュラム第1回。Linux権限・プロセス分離をブラウザ上のフェイクターミナルゲーム形式で体験学習（UID/GID・Capability・SUID・sudo・/proc・namespace）。 |
-| [260521](260521/) | GitHub Pages上で動作するチャットアプリを構築。OpenAI API版とGemini API版の2種類を実装。APIキーはlocalStorageのみ保存。Gemini版（gemini-2.5-flash）は無料枠で動作確認済み。 |
-| [260525](260525/README.md) | RAGの学習記録。Phase 1の実装と、Phase 2〜6のChromaDB・LCEL・PDF対応・検索比較・ローカルWeb画面を収録。 |
-| [260630](260630/) | システムプロンプト（プリプロンプト）をユーザーに意識させず自動注入するチャットアプリを構築。Gemini APIの`systemInstruction`を使い「生成AIシステムアーキテクト」専門家AIにチューニング。動作確認済み。 |
-| [260701](260701/) | AI箱庭シミュレーション。複数のAIペルソナを実在の地図（渋谷駅周辺）上で1日分行動させ、架空のコーヒーショップへの購買行動をシナリオ間で比較し、モデルが生成した行動理由をJSONで記録。Python製ターン制シミュレータ(v1)。 |
-| [260702](260702/) | ブロックチェーンの学習記録。自作チェーン、Hardhat上のスマートコントラクト、Gemini APIの審査結果をハッシュで照合する実験まで、[フェーズ1〜3](260702/work_log.md#次のステップ)を完了。 |
-| [260804](260804/) | 機械学習・ディープラーニングの学習記録。WSL環境でStage 0（環境構築）からStage 14（音声処理）まで完了。 [ロードマップ](260804/roadmap.md)・[作業ログ](260804/work_log.md) |
-| [260805](260805/) | 静的サイトのホスティング方針（GitHub Pages/Netlify/Vercel使い分け）の調査・整理、および外部エージェントランタイム（ponytail/Hermes Agent等）のGitHub API裏取り調査。 |
-| [260905](260905/) | 忘却曲線を使う間隔反復フラッシュカードアプリ。UIはAgent Skill `anthropics/skills@frontend-design` を使って設計。データベーススペシャリスト・簿記2級・AZ-900の3セット（計433枚）を収録し、カード一覧の頻度絞り込みと並べ替えに対応。 |
-| [261014](261014/) | Codex移行・GitHub認証・Pages公開の記録と、[今後の開発企画](261014/next_project_plan.md)。広い開発力とAI/MLを重視して7案を再評価し、MLOps・CI基盤・自作DBなどを個別の詳細作業計画に整理。 |
-| [261021](261021/) | UCI Bike Sharingを題材に、時系列リーク対策・再現学習・MLflow登録・版固定API・承認付きモデル切り替え・遅延ラベル監視を扱うMLOps基盤。[最新差分監査](261021/docs/evidence.md#20261030-checkpoint-review)と[優先度・難易度・Sol/Luna別の残作業](261014/plan_mlops.md#remaining-work-20261030)を記録。 |
-| [261109](261109/) | デスクトップAI環境と実験記録。[環境構築・Ollama](261109/environment.md)、[開発AIツール](261109/coding_tools.md)、[ComfyUI画像](261109/image_experiments.md)・[動画](261109/video_experiments.md)、[公開手順の履歴](261109/publishing_history.md)へ種類別に整理。 |
-| [261117](261117/) | CI Runner。GitHub Webhookでジョブを受け付け、Dockerでの隔離実行、Worker停止時の復旧、管理画面での結果確認を扱う。 |
-| [261118](261118/) | Database Engine。自作の永続KVエンジンで追記ログ、索引の再構築、プロセス停止からの復旧を検証する。 |
-| [261119](261119/) | PCAP Analyzer。保存済みPCAPからパケット、双方向フロー、DNSの問い合わせと応答を集計し、端末表やJSONで出力する。 |
-| [261125](261125/) | リアルタイム共同編集アプリのMVPが完成。切断中の編集と再同期、権限の失効、SQLiteのバックアップと復元を検証した。[紹介資料とデモ動画](https://kenobix.github.io/Claude_practice/261125/) |
-| [261126](261126/) | 自作言語とVM。整数と真偽値を持つ小さな言語を設計し、構文木の直接評価とバイトコード実行の結果を比較する。 |
-| [261128](261128/) | ファイル同期ソフト。2クライアントと1ハブで、競合・削除・障害復旧を検証した。[紹介資料とデモ動画](https://kenobix.github.io/Claude_practice/261128/) |
-| [261130](261130/) | 第2期開発計画。主力2企画は正式受入済み。後続のOptimization Labを開始。 |
-| [261201](261201/) | System Verification Lab（正式受入済み）。TLA+モデルで単一writerのKVエンジンの復旧を検証し、早期応答の反例を回帰試験に使う。 |
-| [261202](261202/) | MiniLM Lab（正式受入済み）。小規模な言語モデルのデータ分割、Tokenizer、学習と評価を検証し、CPU推論でKV Cacheの有無を比較する。 |
-| [261204](261204/) | 第3期開発。GPU Performance Labの予備計測と正式保留、[成果とコードリーディング](261204/README.md#第3期の総括)。 |
-| [261205](261205/) | Optimization Lab。合成データの勤務シフトを求める探索法と独立検査器を実装し、求解結果を比較した。 |
-| [261206](261206/) | スカラー・テンソル自動微分。計算グラフの逆伝播、ブロードキャスト、行列積の勾配を固定例で確かめる。 |
-| [261207](261207/) | Token Efficiency Lab。Codexの観測トークンを集計し、品質を維持する効率化の比較を計画。 |
-| [261208](261208/) | Stream Processing Engine。イベント時刻とwatermarkで窓を確定し、遅延・重複イベントを扱うCPU向け集計器。 |
-| [261209](261209/) | Search Engine MVP（正式受入済み）。転置索引とBM25の順位を、手計算と全件走査で照合した。 |
-| [261210](261210/) | CPU推論ランタイム。固定shapeの合成MLPで、演算順、中間値のバッファー再利用、int8重みを検証する。 |
-| [261211](261211/) | 分散KV・Raftシミュレーター。固定3ノードで、リーダー選挙、ログ複製、分断や停止からの復旧を検証する。 |
-| [261212](261212/) | 自作SQL実行器。SELECTの解析から実行までを追い、等値結合と索引検索の結果をSQLiteと照合する。 |
+### AI・機械学習・LLM
 
----
+- [CPU推論ランタイム](261210/cpu-inference/README.md)（受入済み · 261210）　固定形状の多層パーセプトロンを実行し、中間バッファーを再利用します。int8の重みにも対応します。
+- [MiniLM Lab](261202/docs/l4_inference.md)（受入済み · 261202）　合成文の分割、トークナイザー、小規模言語モデルの学習・再開、テキスト生成を実装しました。
+- [自動微分エンジン](261206/README.md)（受入済み · 261206）　スカラーとランク0〜2のテンソルを対象に、計算グラフを逆向きにたどって一次微分を求めます。
+- [AI箱庭シミュレーション](260701/README.md)（試作 · 260701）　複数の生成エージェントの行動をターン制で進め、合成シナリオの購買行動を集計・比較します。
+
+### データベース・情報検索・データ処理
+
+- [自作SQL実行器](261212/sql-executor/README.md)（受入済み · 261212）　メモリ内の表を対象にSELECTを解析し、索引による等値検索や2表の等値結合を実行します。
+- [検索エンジン](261209/README.md#実行方法)（受入済み · 261209）　転置索引とBM25で文書を採点し、上位の検索結果を返します。
+- [永続KVエンジン](261118/README.md)（受入済み · 261118）　追記ログにキーと値を保存し、再起動時に索引を再構築します。
+- [ストリーム処理エンジン](261208/README.md)（受入済み · 261208）　イベント時刻で窓集計し、watermarkで結果を確定します。遅延や重複も扱います。
+- [ローカルRAG](260525/README.md)（受入済み · 260525）　文書のベクトル検索と語句検索を組み合わせ、回答とPDFの出典を返します。
+- [勤務シフト最適化](261205/README.md)（受入済み · 261205）　合成シフトの割当を探索し、必須制約と希望休違反の重みを独立に検査します。
+
+### 分散システム・並列処理
+
+- [分散KV・Raftシミュレーター](261211/raft-kv/README.md)（受入済み · 261211）　固定3ノードでリーダー選挙、ログ複製、保存状態からの再起動をシミュレートします。
+- [ファイル同期ソフト](261128/README.md)（受入済み · 261128）　単一ハブを介して作成・更新・削除を同期し、同時編集の競合と再送を扱います。
+
+### ソフトウェア基盤・言語処理系
+
+- [自作言語とVM](261126/README.md)（受入済み · 261126）　整数と真偽値を扱う言語を解析し、構文木の評価とスタックVMの両方で実行します。
+- [System Verification Lab](261201/docs/mapping.md)（受入済み · 261201）　単一writerのKVエンジンで、成功応答と停止後のデータ復旧の関係をモデル化します。
+
+### ネットワーク・セキュリティ
+
+- [PCAP Analyzer](261119/README.md)（受入済み · 261119）　保存済みPCAPから双方向フローやDNSの問い合わせ・応答を集計し、表やJSONで出力します。
+- [Linux権限ラボ](260510/01_linux_permissions/)（実装済み · 260510）　ブラウザ内の模擬端末でLinuxの権限とプロセス分離を学べます。
+
+### CI/CD・MLOps・開発ツール
+
+- [CI Runner](261117/README.md)（受入済み · 261117）　GitHub Webhookでジョブを受け付け、固定の試験用コードをDockerで実行します。停止したWorkerのジョブは引き継げます。
+- [自転車需要予測のMLOps基盤](261021/docs/README.md)（実装済み · 261021）　時系列で学習・評価を分け、モデルの登録、版固定の予測、承認付き切り替え、遅延ラベルの監視を実装しました。
+- [Skills MCPサーバー](260413/work_log.md)（機能追加を受入 · 260413）　スキル本文と付属ファイルの一覧・読み取りを標準入出力で提供します。
+
+### Webアプリ・UI・デザイン
+
+- [リアルタイム共同編集アプリ](261125/README.md)（受入済み · 261125）　テキストの共同編集、切断中の端末内保存、再接続後の変更の合流を実装しました。
+- [開発管理ダッシュボード](260406/dashboard/README.md)（機能追加を受入 · 260406）　ローカルでタスクと作業時間を管理し、日次・週次レポートとタスク検索を提供します。
+- [忘却曲線フラッシュカード](260905/README.md)（機能追加を受入 · 260905）　復習間隔を調整し、カードごとの忘却曲線を表示します。復習履歴はブラウザに保存します。
+- [OpenAI・Geminiチャット](260521/README.md)（実装済み · 260521）　利用者が入力したAPIキーで各サービスを呼び出す、ブラウザ用チャットアプリです。
+- [生成AIシステムアーキテクト相談室](260630/work_log.md)（実装済み · 260630）　Geminiのシステム指示で応答の役割を設定するブラウザ用チャットアプリです。
+- [デザインシステムとUIキット](260502/kenshin/README.md)（実装済み · 260502）　共通の配色・書体・余白を使い、ポートフォリオ、提案資料、紹介アニメーションを制作しました。
+
+### ゲーム・映像制作
+
+- [Remotion紹介動画](260402/remotion_guide.md)（実装済み · 260402）　Reactで時間軸と画面を組み立て、Claude Codeの紹介動画をMP4に出力しました。
+- [Claude Quest](260330/README.md)（試作 · 260330）　コマンドで移動やアイテム使用を指示するテキストアドベンチャーです。
 
 ## GitHub Pages — 公開ページ一覧
 
-| ページ | URL |
-|--------|-----|
-| トップ | [kenobix.github.io/Claude_practice/](https://kenobix.github.io/Claude_practice/) |
-| 初学者向け技術用語集 | [docs/engineering/glossary.html](https://kenobix.github.io/Claude_practice/docs/engineering/glossary.html) |
-| ポートフォリオ | [260502/kenshin/ui_kits/portfolio/](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/portfolio/) |
-| 紹介アニメーション | [260502/kenshin/intro/](https://kenobix.github.io/Claude_practice/260502/kenshin/intro/) |
-| 提案デッキ | [260502/kenshin/ui_kits/deck/](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/deck/) |
-| ワンページャー | [260502/kenshin/ui_kits/onepager/](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/onepager/) |
-| Linux権限ハッキングラボ（Topic 1） | [260510/01_linux_permissions/](https://kenobix.github.io/Claude_practice/260510/01_linux_permissions/) |
-| OpenAI チャットアプリ | [260521/](https://kenobix.github.io/Claude_practice/260521/) |
-| Gemini チャットアプリ | [260521/gemini.html](https://kenobix.github.io/Claude_practice/260521/gemini.html) |
-| 生成AIシステムアーキテクト相談室 | [260630/](https://kenobix.github.io/Claude_practice/260630/) |
-| 忘却曲線フラッシュカードアプリ | [260905/](https://kenobix.github.io/Claude_practice/260905/) |
-| CI Runner デモ | [261117/demo/](https://kenobix.github.io/Claude_practice/261117/demo/) |
-| CPU推論ランタイム | [261210/cpu-inference/](https://kenobix.github.io/Claude_practice/261210/cpu-inference/) |
-| 分散KV・Raft | [261211/raft-kv/](https://kenobix.github.io/Claude_practice/261211/raft-kv/) |
-| 自作SQL実行器 | [261212/sql-executor/](https://kenobix.github.io/Claude_practice/261212/sql-executor/) |
+### サイト入口
 
-`261210`〜`261212`は配置を示す管理用IDです。開発日と受入日は、各製品の記録を参照してください。
+- [GitHub Pagesトップ](https://kenobix.github.io/Claude_practice/)　公開ページを探せます。
+- [ポートフォリオ](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/portfolio/)　デザインシステムを使ったポートフォリオです。
 
-3製品の旧Pages URL（`261206/<製品>/`）では、入口と仕様・検証結果の移行先を案内します。HTMLページでは、JavaScriptが有効な場合にクエリとフラグメントを引き継ぎます。GitHubの`main`を指す旧ソースファイルURLと、Pages上の旧ソース・固定データの直リンクには、新しいパスを使ってください。移行前の配置は[基準コミットのツリー](https://github.com/kenobix/Claude_practice/tree/564b999fb1a3b9baa541d764480edb11e18a594b/261206)で確認できます。
+### 動作する製品・デモ
+
+- [忘却曲線フラッシュカード](https://kenobix.github.io/Claude_practice/260905/)　ブラウザで復習と忘却曲線の表示を試せます。
+- [CI Runnerの障害復旧デモ](https://kenobix.github.io/Claude_practice/261117/demo/)　記録済みの例を使い、Worker停止からジョブの結果確定までを順に確認できます。
+- [OpenAIチャット](https://kenobix.github.io/Claude_practice/260521/)　利用にはOpenAIのAPIキーが必要です。開発時の記録ではAPI応答は未確認です。
+- [Geminiチャット](https://kenobix.github.io/Claude_practice/260521/gemini.html)　利用にはGeminiのAPIキーが必要です。
+- [生成AIシステムアーキテクト相談室](https://kenobix.github.io/Claude_practice/260630/)　システム指示付きのチャットです。利用にはGeminiのAPIキーが必要です。
+
+### 技術解説・検証結果
+
+- [リアルタイム共同編集の紹介](https://kenobix.github.io/Claude_practice/261125/)　切断復帰や再起動の実演と計測を確認できます。アプリを試すには手元でサーバーを起動します。 [共同編集の動画](https://kenobix.github.io/Claude_practice/261125/demo/collaboration.mp4)・[再起動の動画](https://kenobix.github.io/Claude_practice/261125/demo/restart.mp4)・[計測結果](https://kenobix.github.io/Claude_practice/261125/docs/experiments.html)
+- [ファイル同期の紹介](https://kenobix.github.io/Claude_practice/261128/)　デモ動画で競合と障害復旧の操作を確認できます。同期は手元で実行します。 [デモ動画](https://kenobix.github.io/Claude_practice/261128/demo/file-sync.mp4)
+- [CPU推論ランタイム](https://kenobix.github.io/Claude_practice/261210/cpu-inference/)　演算順、バッファー再利用、int8重みの扱いを確認できます。 [実行例](https://kenobix.github.io/Claude_practice/261210/cpu-inference/#実行例)・[仕様](https://kenobix.github.io/Claude_practice/261210/cpu-inference/spec.html)・[検証結果](https://kenobix.github.io/Claude_practice/261210/cpu-inference/results.html)
+- [分散KV・Raftシミュレーター](https://kenobix.github.io/Claude_practice/261211/raft-kv/)　固定3ノードで選挙、複製、分断からの復旧を追えます。 [実行例](https://kenobix.github.io/Claude_practice/261211/raft-kv/#実行例)・[仕様](https://kenobix.github.io/Claude_practice/261211/raft-kv/spec.html)・[検証結果](https://kenobix.github.io/Claude_practice/261211/raft-kv/results.html)
+- [自作SQL実行器](https://kenobix.github.io/Claude_practice/261212/sql-executor/)　SELECTの解析から、結合や索引を使った実行までを追えます。 [実行例](https://kenobix.github.io/Claude_practice/261212/sql-executor/#実行例)・[仕様](https://kenobix.github.io/Claude_practice/261212/sql-executor/spec.html)・[検証結果](https://kenobix.github.io/Claude_practice/261212/sql-executor/results.html)
+- [自動微分の実行例](https://kenobix.github.io/Claude_practice/261206/)　スカラーとテンソルの逆伝播の例を確認できます。 [テンソルの検証結果](https://kenobix.github.io/Claude_practice/261206/tensor-results.html)
+- [MiniLM LabのCPU推論](https://kenobix.github.io/Claude_practice/261130/#minilm-labのcpu推論とkv-cache)　最終受入の記録と、CPUでのテキスト生成・KV Cache比較の手順を読めます。
+- [KVエンジンの形式検証と回帰試験](https://kenobix.github.io/Claude_practice/261130/#system-verification-labのgo回帰試験)　早期応答の反例を回帰試験に反映した手順と、最終受入の記録を読めます。
+- [検索エンジンの実行方法](https://kenobix.github.io/Claude_practice/261209/#実行方法)　転置索引とBM25による検索を手元で試す手順です。
+- [永続KVエンジンの解説](https://kenobix.github.io/Claude_practice/261118/)　ログの保存、索引の再構築、復旧の試し方を読めます。
+- [ストリーム処理エンジンの仕様](https://kenobix.github.io/Claude_practice/261208/)　イベント時刻で窓を確定する条件と、遅延・重複の扱いを説明しています。
+- [PCAP Analyzerの解説](https://kenobix.github.io/Claude_practice/261119/)　保存済みパケットからフローとDNSを集計する手順です。
+- [自作言語とVMの解説](https://kenobix.github.io/Claude_practice/261126/)　構文木の評価とバイトコード実行を比較する手順です。
+- [需要予測MLOps基盤の解説](https://kenobix.github.io/Claude_practice/261021/)　学習、配信の判断、監視の構成を読めます。
+- [ローカルRAGの再現手順](https://kenobix.github.io/Claude_practice/260525/)　検索と出典表示を手元で試す手順です。
+- [勤務シフト最適化の検証結果](https://kenobix.github.io/Claude_practice/261205/docs/o4-results.html)　合成シフトの固定入力で探索法とCP-SATの結果を比較しています。
+- [開発管理ダッシュボードの解説](https://kenobix.github.io/Claude_practice/260406/dashboard/)　構成、起動方法、レポートの仕様を確認できます。
+- [初学者向け技術用語集](https://kenobix.github.io/Claude_practice/docs/engineering/glossary.html)　分野ごとの用語と、このリポジトリでの適用例を引けます。
+- [第4期プロダクトの品質監査](https://kenobix.github.io/Claude_practice/docs/phase4-quality-audit.html)　自動微分、CPU推論、Raft、SQLの再現・回帰試験をまとめています。
+
+### インタラクティブ教材
+
+- [Linux権限ラボ](https://kenobix.github.io/Claude_practice/260510/01_linux_permissions/)　模擬端末で権限とプロセス分離を体験できます。
+
+### デザイン実験・その他
+
+- [紹介アニメーション](https://kenobix.github.io/Claude_practice/260502/kenshin/intro/)　デザインシステムを使ったブラウザ再生用の紹介映像です。
+- [提案デッキ](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/deck/)　複数枚の提案資料のデザイン例です。
+- [ワンページャー](https://kenobix.github.io/Claude_practice/260502/kenshin/ui_kits/onepager/)　1枚にまとめた提案資料のデザイン例です。
+- [Remotionで作った紹介動画](https://kenobix.github.io/Claude_practice/260402/out/ClaudeCodeVideo.mp4)　Reactで組み立て、書き出したMP4です。
+
+<!-- END PROJECT CATALOG -->
+
+CPU推論ランタイム、分散KV・Raft、自作SQL実行器の旧公開ページは、現行の概要・仕様・検証結果へ案内します。旧ソースや固定データへの直リンクは現行のパスに更新してください。[移行前のツリー](https://github.com/kenobix/Claude_practice/tree/564b999fb1a3b9baa541d764480edb11e18a594b/261206)
+
+## 共通技術資料・用語集
+
+- [共通技術資料の索引](docs/engineering/README.md)で、設計、試験、形式検証、機械学習の資料を探せます。
+- [初学者向け技術用語集](docs/engineering/glossary.md)と[プロジェクトごとの用語集](docs/engineering/glossary-coverage.md)で、用語の意味と実装での使い方を確認できます。
+- プロジェクトと公開ページの一覧は[公開カタログ](docs/project-catalog.json)から生成します。[更新手順](docs/project-catalog.md)
+
+## 過去の開発・学習ログ
+
+日付ディレクトリは作業記録の識別子です。開発日、受入日、当時の実行環境は各記録で確認できます。
+
+<details>
+<summary>学習・技術調査</summary>
+
+<!-- BEGIN PROJECT STUDIES -->
+
+- [機械学習・深層学習の実装学習](260804/roadmap.md)（学習完了 · 260804）　環境構築から音声処理までの段階別実装と、手法ごとの再現手順を記録しました。
+- [ブロックチェーン実装実験](260702/work_log.md)（学習完了 · 260702）　ハッシュ連鎖と署名検証を自作し、スマートコントラクトでAIの応答結果のハッシュを照合しました。
+- [GPU Performance Lab](261204/README.md#第3期の総括)（後続工程は保留 · 261204）　GPU演算の実行時間と起動待ちを測り、モデル全体の実行時間への寄与を調べました。
+- [Token Efficiency Lab](261207/README.md#実務比較)（後続工程は保留 · 261207）　開発作業の観測トークンを集計し、品質条件をそろえて比較する手順を整えました。
+
+<!-- END PROJECT STUDIES -->
+
+</details>
+
+<details>
+<summary>環境構築・運用・開発計画</summary>
+
+- [GitHubへの初回push](260331/work_log.md)（260331）
+- [Claudeのコネクタ設定と動作確認](260401/work_log.md)（260401）
+- [Claude Codeの遠隔操作](260405/work_log.md)（260405）
+- [OpenClawとOllamaの環境構築](260427/README.md)（260427）
+- [静的サイトのホスティング方針](260805/hosting_policy.md)と[調査記録](260805/)（260805）
+- [Codexへの移行と開発企画](261014/README.md)（261014）
+- [デスクトップAIの環境構築と画像・動画実験](261109/README.md)（261109）
+- [第2期の開発計画と成果](261130/README.md)（261130）
+
+</details>
